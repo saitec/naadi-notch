@@ -25,6 +25,29 @@ public enum Names {
         "Uttara Bhadrapada", "Revati",
     ]
 
+    /// The same names in Devanagari, same order.
+    public static let nakshatrasDevanagari = [
+        "अश्विनी", "भरणी", "कृत्तिका", "रोहिणी", "मृगशिरा", "आर्द्रा", "पुनर्वसु", "पुष्य", "आश्लेषा",
+        "मघा", "पूर्वा फाल्गुनी", "उत्तरा फाल्गुनी", "हस्त", "चित्रा", "स्वाति", "विशाखा", "अनुराधा", "ज्येष्ठा",
+        "मूल", "पूर्वाषाढ़ा", "उत्तराषाढ़ा", "श्रवण", "धनिष्ठा", "शतभिषा", "पूर्वा भाद्रपद",
+        "उत्तरा भाद्रपद", "रेवती",
+    ]
+    public static let signsDevanagari = ["मेष", "वृषभ", "मिथुन", "कर्क", "सिंह", "कन्या", "तुला", "वृश्चिक", "धनु", "मकर", "कुम्भ", "मीन"]
+    /// The letters a printed kundli uses.
+    public static func letter(_ graha: Graha) -> String {
+        switch graha {
+        case .sun: return "सू"
+        case .moon: return "चं"
+        case .mars: return "मं"
+        case .mercury: return "बु"
+        case .jupiter: return "गु"
+        case .venus: return "शु"
+        case .saturn: return "श"
+        case .rahu: return "रा"
+        case .ketu: return "के"
+        }
+    }
+
     public static let yogas = [
         "Vishkambha", "Priti", "Ayushman", "Saubhagya", "Shobhana", "Atiganda", "Sukarma", "Dhriti", "Shula", "Ganda",
         "Vriddhi", "Dhruva", "Vyaghata", "Harshana", "Vajra", "Siddhi", "Vyatipata", "Variyana", "Parigha", "Shiva",

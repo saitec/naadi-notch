@@ -62,7 +62,7 @@ public struct NaadiSettingsView: View {
             } header: {
                 Text("Your birth details")
             } footer: {
-                Text("Use the clock time at the place you were born. Everything is stored and worked out on this Mac. Only the city you type is sent, to Apple Maps, to find its coordinates.")
+                Text("Stays on this Mac. Only the city name goes to Apple Maps.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -95,7 +95,7 @@ public struct NaadiSettingsView: View {
             } header: {
                 Text("Today's panchang")
             } footer: {
-                Text("Sunrise decides when the day starts, so update your city when you travel. Lahiri is the standard used by the Indian national calendar.")
+                Text("Update your city when you travel. The day starts at its sunrise.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -112,7 +112,7 @@ public struct NaadiSettingsView: View {
             } header: {
                 Text("In the notch")
             } footer: {
-                Text("The timings are astronomy. The meanings, colours and numbers are Jyotish tradition, offered for reflection and not as medical, legal or money advice.")
+                Text("Timings are astronomy. Meanings are tradition, not advice.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -180,30 +180,38 @@ struct PlaceField: View {
         (searching, message, matches) = (true, nil, [])
         Task {
             defer { searching = false }
-            do {
-                let geocoder = CLGeocoder()
-                let numbers = text.split(separator: ",").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
-                let marks: [CLPlacemark]
-                if numbers.count == 2, abs(numbers[0]) <= 90, abs(numbers[1]) <= 180 {
-                    marks = try await geocoder.reverseGeocodeLocation(CLLocation(latitude: numbers[0], longitude: numbers[1]))
-                } else {
-                    marks = try await geocoder.geocodeAddressString(text)
-                }
-                matches = marks.compactMap { mark in
-                    guard let location = mark.location, let zone = mark.timeZone else { return nil }
-                    var parts: [String] = []
-                    for part in [mark.locality ?? mark.name, mark.administrativeArea, mark.country].compactMap({ $0 }) where !parts.contains(part) {
-                        parts.append(part)
-                    }
-                    return Place(name: parts.joined(separator: ", "), latitude: location.coordinate.latitude,
-                                 longitude: location.coordinate.longitude, timeZoneID: zone.identifier)
-                }
-                if matches.isEmpty { message = "No match. Try adding the state or country." }
-            } catch {
-                message = (error as? CLError)?.code == .network
-                    ? "Couldn't reach Apple Maps. Check your connection and try again."
-                    : "No match. Try adding the state or country."
-            }
+            do { matches = try await PlaceFinder.find(text) } catch { message = error.localizedDescription }
         }
+    }
+}
+
+enum PlaceFinder {
+    struct Failure: LocalizedError { let errorDescription: String? }
+
+    /// Accepts a city name, or "latitude, longitude".
+    static func find(_ text: String) async throws -> [Place] {
+        let geocoder = CLGeocoder()
+        let numbers = text.split(separator: ",").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+        let marks: [CLPlacemark]
+        do {
+            if numbers.count == 2, abs(numbers[0]) <= 90, abs(numbers[1]) <= 180 {
+                marks = try await geocoder.reverseGeocodeLocation(CLLocation(latitude: numbers[0], longitude: numbers[1]))
+            } else {
+                marks = try await geocoder.geocodeAddressString(text)
+            }
+        } catch {
+            throw Failure(errorDescription: (error as? CLError)?.code == .network ? "You seem to be offline" : "No match. Add the country?")
+        }
+        let places: [Place] = marks.compactMap { mark in
+            guard let location = mark.location, let zone = mark.timeZone else { return nil }
+            var parts: [String] = []
+            for part in [mark.locality ?? mark.name, mark.administrativeArea, mark.country].compactMap({ $0 }) where !parts.contains(part) {
+                parts.append(part)
+            }
+            return Place(name: parts.joined(separator: ", "), latitude: location.coordinate.latitude,
+                         longitude: location.coordinate.longitude, timeZoneID: zone.identifier)
+        }
+        if places.isEmpty { throw Failure(errorDescription: "No match. Add the country?") }
+        return places
     }
 }

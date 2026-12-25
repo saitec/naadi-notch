@@ -248,3 +248,12 @@ enum EphemerisFiles {
         return Bundle.module.url(forResource: "sepl_18", withExtension: "se1")?.deletingLastPathComponent().path ?? ""
     }()
 }
+
+public enum MoonPhase {
+    /// Sun to Moon angle in degrees: 0 is new, 180 is full.
+    public static func angle(at date: Date) -> Double {
+        let sky = Ephemeris(ayanamsa: .lahiri)
+        guard let moon = try? sky.longitude(.moon, date), let sun = try? sky.longitude(.sun, date) else { return 0 }
+        return wrap(moon - sun, 360)
+    }
+}

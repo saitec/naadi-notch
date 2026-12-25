@@ -20,16 +20,22 @@ This builds the app, puts it in `~/Applications` and opens it. With full Xcode, 
 
 | Page | What it holds |
 | --- | --- |
-| Today | Headline, meaning, good for, colours, numbers, and the next three things to watch |
-| Timings | Rahu Kaal, Yamaganda, Gulika, Dur Muhurta, Varjyam, Bhadra, Abhijit, Vijaya, Amrit Kaal, Brahma Muhurta, choghadiya and hora |
-| Panchang | Tithi, nakshatra, yoga, karana with end times, month, year, fasts and festivals |
-| Sky | Your birth star, where each graha is from your Moon, current dasha, Sade Sati |
+| Today | Tonight's Moon, your day's score, colours and numbers |
+| Birth chart | Your kundli, star, Moon sign, rising sign and dasha, with today's sky one click away |
+| Timings | How long the current window lasts, the day's good and bad times, and what to skip |
+
+Hover over anything for the detail and the rule behind it.
 
 When the notch is closed it shows tonight's Moon and the day's number on its colour. During Rahu Kaal the number turns into a red ring that drains.
 
-![Timings](docs/timings.png)
-![Panchang](docs/panchang.png)
-![Sky](docs/sky.png)
+![Birth chart](docs/chart.png)
+![Timings](docs/tactical.png)
+
+Setup asks four things, one per screen.
+
+![Setup](docs/onboarding.png)
+
+The controls are native SwiftUI with Liquid Glass on macOS 26, and frosted material before that. The Moon is a small Metal shader that stops drawing when it stops moving.
 
 ## How accurate is it
 
@@ -63,10 +69,10 @@ Birth details stay on your Mac. The only thing sent is the city you type, which 
 | `Packages/NaadiKit/Sources/NaadiKit` | The engine: ephemeris, panchang, birth chart, daily reading |
 | `Packages/NaadiKit/Sources/NaadiUI` | The notch pages and settings |
 | `Packages/NaadiKit/Sources/naadi-check` | The accuracy suite |
-| `boringNotch` | The Boring Notch app, with small edits to host the Naadi tab |
+| `boringNotch` | The Boring Notch app, with small edits to host the Naadi tabs |
 
 To change the wording, edit `Phrases` in `DayReading.swift`. To see every page as an image, run `swift run --package-path Packages/NaadiKit naadi-snapshots out`.
 
 ## Licence
 
-GPL-3.0, like Boring Notch. Swiss Ephemeris is AGPL-3.0, so if you share the app you must share its source too. See `THIRD_PARTY_LICENSES`.
+GPL-3.0, like Boring Notch. Swiss Ephemeris is AGPL-3.0, so if you share the app you must share its source too. The Devanagari typeface is Rozha One, under the SIL Open Font License. See `THIRD_PARTY_LICENSES`.

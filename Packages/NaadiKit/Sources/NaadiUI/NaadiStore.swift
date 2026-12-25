@@ -149,6 +149,14 @@ struct Clock {
         return formatter.string(from: date) + (days > 0 ? " +\(days)" : "")
     }
 
+    /// Start times on the bar: "11:03", no AM or PM.
+    func short(_ date: Date) -> String {
+        let parts = panchang.place.calendar.dateComponents([.hour, .minute], from: date)
+        let is12 = (DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current) ?? "").contains("a")
+        let hour = is12 ? (parts.hour! + 11) % 12 + 1 : parts.hour!
+        return "\(hour):" + String(format: "%02d", parts.minute!)
+    }
+
     func range(_ window: TimeWindow) -> String {
         "\(formatter.string(from: window.start)) – \(time(window.end))"
     }

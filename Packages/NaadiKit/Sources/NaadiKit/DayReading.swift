@@ -20,6 +20,9 @@ public struct Transit: Hashable, Sendable {
 }
 
 public struct Caution: Hashable, Sendable {
+    /// Two words and an SF Symbol: what the notch shows. The rest is on hover.
+    public let short: String
+    public let icon: String
     public let title: String
     public let detail: String
     public let why: String
@@ -45,6 +48,7 @@ public struct Phase: Hashable, Sendable {
 public enum DayStrength: Int, CaseIterable, Sendable {
     case rest, slow, mixed, supportive, strong
     public var label: String { ["Rest day", "Go slow", "Mixed day", "Supportive", "Strong day"][rawValue] }
+    public var short: String { ["Rest", "Slow", "Mixed", "Good", "Strong"][rawValue] }
 }
 
 public struct DayReading: Sendable {
@@ -54,6 +58,8 @@ public struct DayReading: Sendable {
     /// The phase covering most of the waking day.
     public let main: Phase
     public let strength: DayStrength
+    /// The same judgement on a 0 to 100 dial.
+    public let score: Int
     public let headline: String
     public let meaning: String
     public let goodFor: [String]
@@ -125,6 +131,8 @@ public struct DayReading: Sendable {
         // Chandrashtama caps the day whatever else is going on.
         if main.isChandrashtama, strength.rawValue > DayStrength.slow.rawValue { strength = .slow }
         self.strength = strength
+        let dial = [5, 10, 18, 27, 35, 46, 55, 66, 74, 85, 95][score + 6]
+        self.score = main.isChandrashtama ? min(dial, 30) : dial
 
         var reasons = ["\(Names.taras[main.tara]) tara: \(Names.nakshatras[main.nakshatra]) counted from your \(Names.nakshatras[natal])",
                        "Moon in house \(main.house) from your \(Names.signs[natalSign]) Moon"]
@@ -141,30 +149,30 @@ public struct DayReading: Sendable {
         var cautions: [Caution] = []
         for phase in phases where phase.isChandrashtama {
             cautions.append(Caution(
-                title: "Hold big decisions",
+                short: "Big decisions", icon: "signature", title: "Hold big decisions",
                 detail: "Moods run hot and people misread each other. Don't sign, confront or commit if it can wait.",
                 why: "Chandrashtama: Moon in the 8th sign from your Moon", window: phase.window))
         }
         for phase in phases where [2, 4, 6].contains(phase.tara) {
-            let (title, detail) = Phrases.taraCaution[phase.tara]!
-            cautions.append(Caution(title: title, detail: detail,
+            let (short, icon, title, detail) = Phrases.taraCaution[phase.tara]!
+            cautions.append(Caution(short: short, icon: icon, title: title, detail: detail,
                                     why: "\(Names.taras[phase.tara]) tara from your birth star", window: phase.window))
         }
         // The Rahu Kaal line is always there: it is the one people plan around.
         let rahu = panchang.muhurtas.first { $0.kind == .rahu }!
-        cautions.append(Caution(title: "Nothing new in Rahu Kaal", detail: "Carry on with work already under way, but don't begin, buy or book.",
+        cautions.append(Caution(short: "New starts", icon: "play.slash.fill", title: "Nothing new in Rahu Kaal", detail: "Carry on with work already under way, but don't begin, buy or book.",
                                 why: "Rahu Kaal for \(Names.weekdays[panchang.weekday])", window: rahu.window))
         for bhadra in panchang.muhurtas where bhadra.kind == .bhadra {
-            cautions.append(Caution(title: "No launches in Bhadra", detail: "Keep ceremonies, openings and big announcements outside this window.",
+            cautions.append(Caution(short: "Launches", icon: "megaphone.fill", title: "No launches in Bhadra", detail: "Keep ceremonies, openings and big announcements outside this window.",
                                     why: "Vishti karana", window: bhadra.window))
         }
-        cautions.append(Caution(title: Phrases.nature(main.nakshatra).avoid, detail: Phrases.nature(main.nakshatra).avoidDetail,
+        cautions.append(Caution(short: Phrases.nature(main.nakshatra).short, icon: Phrases.nature(main.nakshatra).icon, title: Phrases.nature(main.nakshatra).avoid, detail: Phrases.nature(main.nakshatra).avoidDetail,
                                 why: "\(Names.nakshatras[main.nakshatra]) is a \(Phrases.nature(main.nakshatra).name) nakshatra", window: nil))
         if isRikta {
-            cautions.append(Caution(title: "Don't open new accounts", detail: "Better for clearing, returning and finishing than for starting.",
+            cautions.append(Caution(short: "New accounts", icon: "creditcard.fill", title: "Don't open new accounts", detail: "Better for clearing, returning and finishing than for starting.",
                                     why: "\(Names.tithi(tithi)) is a rikta tithi", window: nil))
         }
-        cautions.append(Caution(title: "Avoid setting out \(panchang.dishaShool)", detail: "If you must, take a first step another way.",
+        cautions.append(Caution(short: "Going \(panchang.dishaShool)", icon: "safari.fill", title: "Avoid setting out \(panchang.dishaShool)", detail: "If you must, take a first step another way.",
                                 why: "Disha shool for \(Names.weekdays[panchang.weekday])", window: nil))
         self.cautions = cautions
 
@@ -240,10 +248,10 @@ enum Phrases {
         "The star of the day is a close friend, and help arrives if you ask.",
     ]
 
-    static let taraCaution: [Int: (String, String)] = [
-        2: ("Expect a hitch", "Double-check bookings, payments and anything you hand over."),
-        4: ("Don't pick the argument", "Pushback is likely. Say it tomorrow and it will land better."),
-        6: ("Skip the risky option", "Avoid gambles, rushing and anything you can't undo."),
+    static let taraCaution: [Int: (String, String, String, String)] = [
+        2: ("Tight plans", "hourglass", "Expect a hitch", "Double-check bookings, payments and anything you hand over."),
+        4: ("Arguments", "bubble.left.and.bubble.right.fill", "Don't pick the argument", "Pushback is likely. Say it tomorrow and it will land better."),
+        6: ("Risks", "dice.fill", "Skip the risky option", "Avoid gambles, rushing and anything you can't undo."),
     ]
 
     /// Tithi families: Nanda, Bhadra, Jaya, Rikta, Purna.
@@ -252,6 +260,8 @@ enum Phrases {
     struct Nature {
         let name: String
         let good: [String]
+        let short: String
+        let icon: String
         let avoid: String
         let avoidDetail: String
     }
@@ -261,25 +271,25 @@ enum Phrases {
         switch nakshatra {
         case 3, 11, 20, 25:
             return Nature(name: "fixed (dhruva)", good: ["Long-term commitments", "Home and property"],
-                          avoid: "Don't change course", avoidDetail: "What you set today tends to stick, so avoid quick fixes.")
+                          short: "Changing course", icon: "arrow.triangle.branch", avoid: "Don't change course", avoidDetail: "What you set today tends to stick, so avoid quick fixes.")
         case 6, 14, 21, 22, 23:
             return Nature(name: "moving (chara)", good: ["Travel", "Vehicles and moving"],
-                          avoid: "Don't lock things in", avoidDetail: "Plans shift under a moving star. Keep an exit.")
+                          short: "Lock-ins", icon: "lock.fill", avoid: "Don't lock things in", avoidDetail: "Plans shift under a moving star. Keep an exit.")
         case 1, 9, 10, 19, 24:
             return Nature(name: "fierce (ugra)", good: ["Hard conversations", "Cutting losses"],
-                          avoid: "Watch your temper", avoidDetail: "Fierce stars sharpen words. Avoid gentle beginnings like proposals.")
+                          short: "Temper", icon: "flame.fill", avoid: "Watch your temper", avoidDetail: "Fierce stars sharpen words. Avoid gentle beginnings like proposals.")
         case 2, 15:
             return Nature(name: "mixed (mishra)", good: ["Routine work", "Cooking and rituals"],
-                          avoid: "Don't expect a clean result", avoidDetail: "Outcomes come out half and half under a mixed star.")
+                          short: "High hopes", icon: "sparkles", avoid: "Don't expect a clean result", avoidDetail: "Outcomes come out half and half under a mixed star.")
         case 0, 7, 12:
             return Nature(name: "swift (kshipra)", good: ["Buying and selling", "Learning and errands"],
-                          avoid: "Don't start the slow, heavy job", avoidDetail: "Swift stars suit quick wins more than long hauls.")
+                          short: "Slow jobs", icon: "tortoise.fill", avoid: "Don't start the slow, heavy job", avoidDetail: "Swift stars suit quick wins more than long hauls.")
         case 4, 13, 16, 26:
             return Nature(name: "gentle (mridu)", good: ["Friends and romance", "Art, music, clothes"],
-                          avoid: "Don't force it", avoidDetail: "Gentle stars dislike pressure. Ask, don't push.")
+                          short: "Forcing it", icon: "hammer.fill", avoid: "Don't force it", avoidDetail: "Gentle stars dislike pressure. Ask, don't push.")
         default:
             return Nature(name: "sharp (tikshna)", good: ["Deep focus", "Fixing and debugging"],
-                          avoid: "Avoid harsh words", avoidDetail: "Sharp stars cut both ways. Leave new friendships and gentle talks for later.")
+                          short: "Harsh words", icon: "quote.bubble.fill", avoid: "Avoid harsh words", avoidDetail: "Sharp stars cut both ways. Leave new friendships and gentle talks for later.")
         }
     }
 }

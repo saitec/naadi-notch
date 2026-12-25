@@ -196,6 +196,7 @@ for place in places {
             check((1...3).contains(r.numbers.count) && r.numbers.allSatisfy { (1...9).contains($0) }, "numbers \(label)")
             check((1...2).contains(r.colours.count) && !r.colours.contains { $0 == r.avoidColour }, "colours \(label)")
             check(abs(r.phases.first!.window.start.timeIntervalSince(p.sunrise)) < 1 && abs(r.phases.last!.window.end.timeIntervalSince(p.nextSunrise)) < 2, "phases \(label)")
+            check((0...100).contains(r.score) && r.cautions.allSatisfy { $0.short.count <= 16 }, "score \(label)")
             if r.main.isChandrashtama { check(r.strength.rawValue <= 1, "chandrashtama cap \(label)") }
         }
     }

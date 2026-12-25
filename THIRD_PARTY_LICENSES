@@ -443,3 +443,10 @@ Full text: Packages/NaadiKit/Sources/CSwissEph/agpl-3.0.txt
 Notice:    Packages/NaadiKit/Sources/CSwissEph/LICENSE
 Source:    https://github.com/aloistr/swisseph at commit
            7311318f62f59e7b91d2021415d80cbcd86579e0, C files unmodified.
+
+-----------------------------------------------------------------------------
+        - Rozha One, Indian Type Foundry
+          (Packages/NaadiKit/Sources/NaadiUI/Resources/RozhaOne-Regular.ttf)
+
+SIL Open Font License 1.1
+Full text: Packages/NaadiKit/Sources/NaadiUI/Resources/RozhaOne-OFL.txt

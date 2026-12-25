@@ -252,6 +252,15 @@ struct ContentView: View {
         }
     }
 
+    /// First run goes to the guided setup, later visits to Settings.
+    private func openNaadi() {
+        if NaadiStore.shared.birth == nil {
+            NotificationCenter.default.post(name: .showNaadiSetup, object: nil)
+        } else {
+            SettingsWindowController.shared.showWindow()
+        }
+    }
+
     @ViewBuilder
     func NotchLayout() -> some View {
         VStack(alignment: .leading) {
@@ -358,7 +367,11 @@ struct ContentView: View {
                 VStack {
                     switch coordinator.currentView {
                     case .naadi:
-                        NaadiNotchView { SettingsWindowController.shared.showWindow() }
+                        NaadiNotchView(page: .today, openSettings: openNaadi)
+                    case .chart:
+                        NaadiNotchView(page: .chart, openSettings: openNaadi)
+                    case .tactical:
+                        NaadiNotchView(page: .tactical, openSettings: openNaadi)
                     case .home:
                         NotchHomeView(albumArtNamespace: albumArtNamespace)
                     case .shelf:
