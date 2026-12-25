@@ -44,6 +44,11 @@ struct IconView: View {
 }
 
 @MainActor
+func places(_ text: String) async {
+    do { for place in try await PlaceFinder.find(text) { print("  \(place.name)  \(place.latitude), \(place.longitude)  \(place.timeZoneID)") } } catch { print("  \(error.localizedDescription)") }
+}
+
+@MainActor
 func run() throws {
     let folder = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "snapshots")
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -62,6 +67,12 @@ func run() throws {
     }
 
     try render(notch(.today), "0-setup", folder)
+    for step in [NaadiOnboarding.Step.hello, .date, .time, .place] {
+        try render(NaadiOnboarding(store: store, step: step) {}.frame(width: 520, height: 680), "setup-0-empty-\(step)", folder, wait: step == .place ? 14 : 1.2)
+    }
+    for scene in [NotchTour.Scene.chart, .hours] {
+        try render(NotchTour(scene: scene).padding(44).frame(width: 520, height: 480).background(.black), "tour-\(scene)", folder)
+    }
     let delhi = Place(name: "New Delhi", latitude: 28.6358, longitude: 77.2245, timeZoneID: "Asia/Kolkata")
     func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
         delhi.calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
@@ -69,7 +80,7 @@ func run() throws {
     // Sample person: the chart cast for India's independence.
     store.birth = BirthDetails(year: 1947, month: 8, day: 15, hour: 0, minute: 0, place: delhi)
     store.refresh(force: true, at: at(25, 9, 30))
-    for (i, step) in [NaadiOnboarding.Step.hello, .date, .time, .place, .star].enumerated() {
+    for (i, step) in [NaadiOnboarding.Step.hello, .tour, .date, .time, .place, .star].enumerated() {
         try render(NaadiOnboarding(store: store, step: step) {}.frame(width: 520, height: 680), "setup-\(i + 1)-\(step)", folder, wait: 1.2)
     }
     for (i, page) in NaadiPage.allCases.enumerated() { try render(notch(page), "\(i + 1)-\(page.rawValue)", folder) }
@@ -85,6 +96,7 @@ func run() throws {
     for (i, angle) in [25.0, 90, 140, 180, 250, 320].enumerated() {
         try render(Sphere(elongation: angle).frame(width: 240, height: 240).background(.black), "moon-\(i)", folder)
     }
+    try render(NaadiSettingsView(store: store).frame(width: 500, height: 900), "settings", folder)
     try render(HStack(spacing: 0) { ForEach(Graha.allCases, id: \.self) { Sphere($0, elongation: 110).frame(width: 220, height: 220) } }.background(.black), "planets", folder)
     // Longest text the pages have to hold, on a Chandrashtama night.
     store.birth = BirthDetails(year: 1990, month: 4, day: 5, timeKnown: false, place: delhi)
@@ -95,5 +107,10 @@ func run() throws {
 MainActor.assumeIsolated {
     NSApplication.shared.setActivationPolicy(.accessory)
     NSApplication.shared.finishLaunching()
+    // naadi-snapshots places bangalore    prints what the birthplace search finds
+    if CommandLine.arguments.count > 2, CommandLine.arguments[1] == "places" {
+        Task { for text in CommandLine.arguments.dropFirst(2) { print(text); await places(text) }; exit(0) }
+        RunLoop.main.run()
+    }
     do { try run() } catch { print(error.localizedDescription); exit(1) }
 }

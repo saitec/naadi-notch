@@ -34,7 +34,7 @@ Point at a planet in the birth chart to see it up close.
 ![A planet up close](docs/planet.png)
 ![Timings](docs/tactical.png)
 
-Setup asks four things, one per screen.
+Setup shows what you get on a mock notch, then asks for your birthday, birth time and birthplace, one per screen. For the place, pick from the list, paste a latitude and longitude, or click the map.
 
 ![Setup](docs/onboarding.png)
 ![The nine grahas](docs/planets.png)
@@ -64,7 +64,7 @@ Things to know:
 
 ## Privacy
 
-Birth details stay on your Mac. The only thing sent is the city you type, which goes to Apple Maps to get its coordinates.
+Birth details stay on your Mac. The only thing sent is the place you type or pin, which goes to Apple Maps to find its name, coordinates and time zone.
 
 ## Where things are
 

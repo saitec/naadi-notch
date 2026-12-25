@@ -16,10 +16,11 @@ public struct Sphere: View {
     let elongation: Double
     /// The Moon starts as a wireframe and turns solid.
     var arrives: Bool
+    var stars: Bool
     @State private var lean = CGPoint.zero
 
-    public init(_ graha: Graha = .moon, elongation: Double = 110, arrives: Bool = false) {
-        (self.graha, self.elongation, self.arrives) = (graha, elongation, arrives)
+    public init(_ graha: Graha = .moon, elongation: Double = 110, arrives: Bool = false, stars: Bool = true) {
+        (self.graha, self.elongation, self.arrives, self.stars) = (graha, elongation, arrives, stars)
     }
 
     public var body: some View {
@@ -47,7 +48,7 @@ public struct Sphere: View {
     private var surface: some View {
         let e = elongation * .pi / 180, x = Float(lean.x), y = Float(lean.y)
         return graha == .moon
-            ? Shaded(shader: .moon, inputs: Inputs(a: SIMD4(Float(cos(e)), Float(sin(e)), x, y), b: SIMD4(0.91, 0.71, 0.31, 1), c: SIMD4(arrives ? 1 : 0, 0, 0, 0)),
+            ? Shaded(shader: .moon, inputs: Inputs(a: SIMD4(Float(cos(e)), Float(sin(e)), x, y), b: SIMD4(0.91, 0.71, 0.31, 1), c: SIMD4(arrives ? 1 : 0, stars ? 1 : 0, 0, 0)),
                      rate: 7, runsFor: arrives ? 2.8 : 0)
             : Shaded(shader: .planet, inputs: Inputs(a: SIMD4(Float(graha.rawValue), 0, x, y)), rate: 7)
     }

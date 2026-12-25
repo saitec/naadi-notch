@@ -156,6 +156,9 @@ struct ContentView: View {
                                 handleUpGesture(translation: translation, phase: phase)
                             }
                     }
+                    .onReceive(NotificationCenter.default.publisher(for: .openNaadiNotch)) { _ in
+                        if vm.notchState == .closed { doOpen() }
+                    }
                     .onReceive(NotificationCenter.default.publisher(for: .sharingDidFinish)) { _ in
                         if vm.notchState == .open && !isHovering && !vm.isBatteryPopoverActive {
                             hoverTask?.cancel()

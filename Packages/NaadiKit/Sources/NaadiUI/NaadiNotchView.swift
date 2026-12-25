@@ -68,7 +68,7 @@ extension DayReading {
 
 // MARK: - Shapes
 
-/// The system's circular gauge, scaled to the size the page needs.
+/// The system's circular gauge at any size. Drawn, because scaling the real one blurs it.
 struct RingGauge<Center: View>: View {
     let value: Double
     let colour: Color
@@ -77,8 +77,11 @@ struct RingGauge<Center: View>: View {
 
     var body: some View {
         ZStack {
-            Gauge(value: min(max(value, 0), 1)) { EmptyView() }
-                .gaugeStyle(.accessoryCircularCapacity).tint(colour).scaleEffect(scale)
+            Group {
+                Circle().stroke(colour.opacity(0.28), lineWidth: 5.6 * scale)
+                Circle().trim(from: 0, to: min(max(value, 0), 1)).stroke(colour, style: StrokeStyle(lineWidth: 5.6 * scale, lineCap: .round)).rotationEffect(.degrees(-90))
+            }
+            .frame(width: 52.4 * scale, height: 52.4 * scale)
             center
         }
         .animation(.smooth(duration: 0.6), value: value)
@@ -295,7 +298,7 @@ struct Kundli: View {
                 ForEach(places, id: \.0) { graha, sign in
                     let house = (sign - first + 12) % 12
                     let group = places.filter { $0.1 == sign }.map(\.0)
-                    SmallSphere(graha: graha, size: 16)
+                    SmallSphere(graha: graha, size: Self.size(group.count) * (graha == .saturn && group.count > 3 ? 0.72 : 1))
                         .scaleEffect(looking == graha ? 1.35 : 1).animation(.easeOut(duration: 0.12), value: looking)
                         .contentShape(Circle())
                         .onHover { if $0 { looking = graha } else if looking == graha { looking = nil } }
@@ -308,18 +311,22 @@ struct Kundli: View {
         .accessibilityLabel(places.map { "\($0.0.english) in \(Names.signsEnglish[$0.1])" }.joined(separator: ", "))
     }
 
-    /// Packs a house's dots along its longer side.
+    private static func size(_ count: Int) -> CGFloat { count > 4 ? 11.5 : count > 3 ? 13 : 16 }
+
+    /// Packs a house. The eight triangles get their longest row along the outer edge.
     private func spot(_ house: Int, _ i: Int, of count: Int, _ side: CGFloat) -> CGPoint {
-        let c = Self.centres[house], step: CGFloat = 16
-        let tall = [2, 4, 8, 10].contains(house)
-        // Two lines need a little more room from the frame.
-        let inset: CGFloat = count > 3 ? 4 : 0
-        let push = CGPoint(x: tall ? (c.x < 0.5 ? inset : -inset) : 0, y: !tall && abs(c.y - 0.5) > 0.3 ? (c.y < 0.5 ? inset : -inset) : 0)
-        let perLine = count <= 3 ? 3 : tall ? 3 : 4
-        let lines = (count + perLine - 1) / perLine, line = i / perLine
-        let inLine = line == lines - 1 ? count - line * perLine : perLine
-        let along = (CGFloat(i % perLine) - CGFloat(inLine - 1) / 2) * step, across = (CGFloat(line) - CGFloat(lines - 1) / 2) * step
-        return CGPoint(x: c.x * side + push.x + (tall ? across : along), y: c.y * side + push.y + (tall ? along : across))
+        let c = Self.centres[house], step = Self.size(count) + (count > 3 ? 1.5 : 2)
+        let tall = [2, 4, 8, 10].contains(house), triangle = house % 3 != 0
+        let perLine = count <= 3 ? 3 : count > 5 || !triangle ? 4 : 3
+        let line = i / perLine, inLine = min(count - line * perLine, perLine), lines = (count + perLine - 1) / perLine
+        let along = (CGFloat(i % perLine) - CGFloat(inLine - 1) / 2) * step
+        guard triangle, count > 3 else {
+            let across = (CGFloat(line) - CGFloat(lines - 1) / 2) * step
+            return CGPoint(x: c.x * side + (tall ? across : along), y: c.y * side + (tall ? along : across))
+        }
+        let depth = 9 + CGFloat(line) * step
+        if tall { return CGPoint(x: c.x < 0.5 ? depth : side - depth, y: c.y * side + along) }
+        return CGPoint(x: c.x * side + along, y: c.y < 0.5 ? depth : side - depth)
     }
 }
 

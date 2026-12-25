@@ -62,7 +62,7 @@ public struct NaadiSettingsView: View {
             } header: {
                 Text("Your birth details")
             } footer: {
-                Text("Stays on this Mac. Only the city name goes to Apple Maps.")
+                Text("Stays on this Mac. Only the place you look up goes to Apple Maps.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -155,7 +155,7 @@ struct PlaceField: View {
                 HStack {
                     VStack(alignment: .trailing) {
                         Text(shown.name)
-                        Text(String(format: "%.3f, %.3f · %@", shown.latitude, shown.longitude, shown.timeZoneID))
+                        Text("\(shown.coordinates) · \(shown.timeZoneID)")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Button("Change") { editing = true }
@@ -167,15 +167,14 @@ struct PlaceField: View {
                 if searching { ProgressView().controlSize(.small) } else { Button("Find", action: search).disabled(query.isEmpty) }
                 if editing { Button("Cancel") { reset() } }
             }
+                .task(id: query) {
+                    guard query.count > 2, (try? await Task.sleep(for: .milliseconds(350))) != nil else { return }
+                    if let found = try? await PlaceFinder.find(query), !Task.isCancelled { (matches, message) = (found, nil) }
+                }
             if let message { Text(message).font(.caption).foregroundStyle(.orange) }
             ForEach(matches, id: \.self) { match in
                 Button { place = match; reset() } label: {
-                    HStack {
-                        Text(match.name)
-                        Spacer()
-                        Text(match.timeZoneID).foregroundStyle(.secondary)
-                    }
-                    .contentShape(Rectangle())
+                    PlaceRow(place: match)
                 }
                 .buttonStyle(.plain)
             }
@@ -194,36 +193,5 @@ struct PlaceField: View {
             defer { searching = false }
             do { matches = try await PlaceFinder.find(text) } catch { message = error.localizedDescription }
         }
-    }
-}
-
-enum PlaceFinder {
-    struct Failure: LocalizedError { let errorDescription: String? }
-
-    /// Accepts a city name, or "latitude, longitude".
-    static func find(_ text: String) async throws -> [Place] {
-        let geocoder = CLGeocoder()
-        let numbers = text.split(separator: ",").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
-        let marks: [CLPlacemark]
-        do {
-            if numbers.count == 2, abs(numbers[0]) <= 90, abs(numbers[1]) <= 180 {
-                marks = try await geocoder.reverseGeocodeLocation(CLLocation(latitude: numbers[0], longitude: numbers[1]))
-            } else {
-                marks = try await geocoder.geocodeAddressString(text)
-            }
-        } catch {
-            throw Failure(errorDescription: (error as? CLError)?.code == .network ? "You seem to be offline" : "No match. Add the country?")
-        }
-        let places: [Place] = marks.compactMap { mark in
-            guard let location = mark.location, let zone = mark.timeZone else { return nil }
-            var parts: [String] = []
-            for part in [mark.locality ?? mark.name, mark.administrativeArea, mark.country].compactMap({ $0 }) where !parts.contains(part) {
-                parts.append(part)
-            }
-            return Place(name: parts.joined(separator: ", "), latitude: location.coordinate.latitude,
-                         longitude: location.coordinate.longitude, timeZoneID: zone.identifier)
-        }
-        if places.isEmpty { throw Failure(errorDescription: "No match. Add the country?") }
-        return places
     }
 }

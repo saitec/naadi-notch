@@ -14,6 +14,8 @@ public enum Ink {
     static let soft = Color.white.opacity(0.55)
     static let line = Color.white.opacity(0.22)
     static let wash = Color.white.opacity(0.08)
+    /// The wash made solid, for cards with something behind them.
+    static let card = Color(red: 0.135, green: 0.135, blue: 0.15).opacity(0.92)
     static let panel = Color(red: 0.118, green: 0.118, blue: 0.118)
     static let accent = Color(nsColor: .controlAccentColor)
     static let good = Color(nsColor: .systemGreen)

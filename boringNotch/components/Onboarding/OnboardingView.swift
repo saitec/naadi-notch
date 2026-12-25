@@ -18,12 +18,13 @@ enum OnboardingStep {
 struct OnboardingView: View {
     let step: OnboardingStep
     let onFinish: () -> Void
+    let onClose: () -> Void
 
     var body: some View {
         Group {
             switch step {
             case .naadi:
-                NaadiOnboarding(onDone: finish)
+                NaadiOnboarding(onClose: onClose, onDone: finish)
             case .musicPermission:
                 MusicControllerSelectionView(onContinue: finish)
             }

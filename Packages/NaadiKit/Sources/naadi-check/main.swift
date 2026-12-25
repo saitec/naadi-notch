@@ -145,6 +145,14 @@ do {
     check(try Panchang(on: at(delhi, 2023, 8, 1), at: delhi).lunar.amantaName == "Adhika Shravana", "2023 has an extra Shravana")
     check(adhika.shaka == 1948 && adhika.vikram == 2083 && adhika.samvatsara == "Parabhava", "year names")
     let january = try Panchang(on: at(delhi, 2026, 1, 10), at: delhi).lunar
+    // Pasted coordinates.
+    for text in ["12.9716, 77.5946", "12.9716 77.5946", "(12.9716, 77.5946)", "12.9716° N, 77.5946° E", "77.5946 E, 12.9716 N", "12°58'17.76\"N 77°35'40.56\"E",
+                 "https://www.google.com/maps/place/Bengaluru/@12.9716,77.5946,11z/data=!3m1", "https://maps.google.com/?q=12.9716,77.5946"] {
+        let spot = Coordinate.parse(text)
+        check(spot.map { abs($0.latitude - 12.9716) < 1e-4 && abs($0.longitude - 77.5946) < 1e-4 } ?? false, "coordinates in \(text): \(String(describing: spot))")
+    }
+    check(Coordinate.parse("33.87 S, 151.21 E").map { $0.latitude < 0 && $0.longitude > 0 } ?? false, "southern latitude")
+    for text in ["Bangalore", "560001", "95, 200", "Ward 12, 5", "12.9716"] { check(Coordinate.parse(text) == nil, "\(text) is not a coordinate") }
     check(january.shaka == 1947 && january.samvatsara == "Vishvavasu", "year before Chaitra")
     let p = try Panchang(on: at(delhi, 2026, 12, 24), at: delhi).lunar
     check(p.amantaName == "Margashirsha" && p.purnimantaName == "Pausha", "month names \(p.amantaName) \(p.purnimantaName)")

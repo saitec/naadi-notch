@@ -115,7 +115,7 @@ static float4 moonAt(float2 pixel, constant Uniforms &u) {
     float2 cell = floor(pixel / 9.0);
     float3 s = hash3(float3(cell, 4.0));
     float star = step(0.965, s.x) * smoothstep(1.6, 0.0, length(fract(pixel / 9.0) * 9.0 - 2.0 - 5.0 * s.yz));
-    colour += star * (0.2 + 0.4 * s.y) * smoothstep(1.05, 1.25, r);
+    colour += u.c.y * star * (0.2 + 0.4 * s.y) * smoothstep(1.05, 1.25, r);
 
     float edge = 2.0 / (unit * R);
     float cover = smoothstep(1.0 + edge, 1.0 - edge, r);

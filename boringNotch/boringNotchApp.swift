@@ -424,8 +424,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         NotificationCenter.default.addObserver(forName: .showNaadiSetup, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
-                self?.onboardingWindowController?.close()
-                self?.onboardingWindowController = nil
+                // A window closed halfway is still here, on the question it was left at.
                 self?.showOnboardingWindow()
             }
         }
@@ -570,26 +569,34 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if onboardingWindowController == nil {
             let window = NSWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 520, height: 680),
-                styleMask: [.titled, .fullSizeContentView],
+                styleMask: [.titled, .closable, .fullSizeContentView],
                 backing: .buffered,
                 defer: false
             )
             window.center()
-            window.title = "Onboarding"
+            window.isReleasedWhenClosed = false
+            window.title = "Set up Naadi Notch"
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
             window.contentView = NSHostingView(
                 rootView: OnboardingView(
                     step: step,
-                    onFinish: {
-                        window.orderOut(nil)
-//                        NSApp.setActivationPolicy(.accessory)
+                    onFinish: { [weak self] in
                         window.close()
+                        self?.onboardingWindowController = nil
                         NSApp.deactivate()
-                    }
+                        // The last button says "Show me today", so open the real notch on it.
+                        BoringViewCoordinator.shared.currentView = .naadi
+                        NotificationCenter.default.post(name: .openNaadiNotch, object: nil)
+                    },
+                    onClose: { window.close() }
                 ))
             window.isRestorable = false
             window.identifier = NSUserInterfaceItemIdentifier("OnboardingWindow")
+            // Closed early or not, the notch works from here on and offers setup itself.
+            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in
+                MainActor.assumeIsolated { BoringViewCoordinator.shared.firstLaunch = false }
+            }
 
             onboardingWindowController = NSWindowController(window: window)
         }
@@ -602,6 +609,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 extension Notification.Name {
+    static let openNaadiNotch = Notification.Name("openNaadiNotch")
     static let showNaadiSetup = Notification.Name("showNaadiSetup")
     static let selectedScreenChanged = Notification.Name("SelectedScreenChanged")
     static let notchHeightChanged = Notification.Name("NotchHeightChanged")
