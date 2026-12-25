@@ -2,9 +2,10 @@
 //  NaadiOnboarding.swift
 //  NaadiUI
 //
-//  Three questions, one a screen, then your star. The sky behind each answer
-//  is the answer: the Moon on your birth night, the light at your birth hour,
-//  the place on the map.
+//  Three questions, one a screen, then your star. The picture on each screen is
+//  the answer: the Moon on your birth night, the Sun or Moon at your birth hour,
+//  the place on the map. Laid out like Gibbon's setup: one column from the left,
+//  a badge and step ticks on top, Back and Continue at the bottom.
 //
 
 import MapKit
@@ -37,7 +38,13 @@ public struct NaadiOnboarding: View {
     public var body: some View { content.alwaysActive() }
 
     @ViewBuilder private var content: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                SmallSphere(graha: .moon, elongation: 100, size: 30).opacity(step == .hello ? 0 : 1)
+                Spacer()
+                StepTicks(step: step)
+            }
+            .frame(height: 30)
             Group {
                 switch step {
                 case .hello: hello
@@ -47,74 +54,79 @@ public struct NaadiOnboarding: View {
                 case .star: star
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)).combined(with: .opacity))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(.top, 16)
             .id(step)
-            Button(action: advance) {
-                Text(step == .hello ? "Begin" : step == .star ? "Show me today" : "Next")
-                    .font(.title.bold()).frame(maxWidth: .infinity).padding(.vertical, 18)
+            HStack {
+                if step != .hello {
+                    Button { move(-1) } label: {
+                        Label("Back", systemImage: "chevron.left").font(.system(size: 15, weight: .medium)).padding(.vertical, 8).padding(.trailing, 12).contentShape(.rect)
+                    }
+                    .buttonStyle(.plain).foregroundStyle(Ink.soft)
+                }
+                Spacer()
+                Button(step == .hello ? "Get Started" : step == .star ? "Show me today" : "Continue", action: advance)
+                    .buttonStyle(BigButton())
+                    .keyboardShortcut(ready ? .defaultAction : nil)
+                    .disabled(!ready)
             }
-            .buttonStyle(BigButton())
-            .keyboardShortcut(ready ? .defaultAction : nil)
-            .disabled(!ready)
-            .padding(.top, 20)
+            .padding(.top, 24)
         }
-        .padding(.horizontal, 36).padding(.top, 44).padding(.bottom, 34)
-        .overlay(alignment: .topLeading) {
-            if step != .hello && step != .star {
-                Button { move(-1) } label: { Image(systemName: "chevron.left").font(.title2.bold()).padding(6) }
-                .plainGlassButton().buttonBorderShape(.circle).tint(nil as Color?).padding(.top, 24).padding(.leading, 24)
-                .accessibilityLabel("Back")
-            }
-        }
-        .background {
-            if step == .place {
-                PlaceMap(place: place, camera: $camera).transition(.opacity)
-            } else {
-                Studio(hour: step == .time && timeKnown ? hour : nil)
-            }
-        }
-        .foregroundStyle(.white)
+        .padding(.horizontal, 44).padding(.top, 40).padding(.bottom, 30)
+        .background(Ink.panel.ignoresSafeArea())
+        .foregroundStyle(Ink.words)
         .preferredColorScheme(.dark)
-        .tint(Ink.saffron)
+        .tint(Ink.accent)
     }
 
     // MARK: Screens
 
     private var hello: some View {
-        VStack(spacing: 0) {
-            LiveMoon(elongation: 100, arrives: true).frame(maxWidth: .infinity, maxHeight: .infinity).padding(.horizontal, -36)
-            title("नाडी", "Naadi", 132)
+        VStack(alignment: .leading, spacing: 0) {
+            Sphere(elongation: 100, arrives: true).frame(maxWidth: .infinity, maxHeight: .infinity).padding(.horizontal, -30)
+            title("नाडी", "Naadi", 120)
         }
     }
 
     private var dateScreen: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             title("जन्म", "Your birthday")
-            LiveMoon(elongation: MoonPhase.angle(at: date)).frame(maxHeight: .infinity).padding(.vertical, 4)
-            DatePicker("Birthday", selection: $date, in: NaadiSettingsView.earliest...Date(), displayedComponents: .date)
-                .datePickerStyle(.stepperField).labelsHidden().fixedSize().scaleEffect(2.4).frame(height: 90)
+            Sphere(elongation: MoonPhase.angle(at: date)).frame(maxWidth: .infinity, maxHeight: .infinity).padding(.vertical, 6)
+            card {
+                DatePicker("Birthday", selection: $date, in: NaadiSettingsView.earliest...Date(), displayedComponents: .date)
+                    .datePickerStyle(.stepperField).labelsHidden().fixedSize().scaleEffect(2.2)
+            }
         }
     }
 
     private var timeScreen: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             title("समय", "Your birth time")
-            Spacer()
-            DatePicker("Birth time", selection: $date, displayedComponents: .hourAndMinute)
-                .datePickerStyle(.stepperField).labelsHidden().fixedSize().scaleEffect(3.4).frame(height: 130)
-            .disabled(!timeKnown).opacity(timeKnown ? 1 : 0.2)
-            Spacer()
-            Toggle("Not sure", isOn: Binding(get: { !timeKnown }, set: { on in withAnimation(.smooth) { timeKnown = !on } }))
-                .toggleStyle(.switch).controlSize(.large).font(.title2.bold())
+            ZStack {
+                if !timeKnown || (6..<18).contains(hour) { Sphere(.sun).transition(.blurReplace) }
+                else { Sphere(elongation: MoonPhase.angle(at: date)).transition(.blurReplace) }
+            }
+            .animation(.smooth, value: hour)
+            .frame(maxWidth: .infinity, maxHeight: .infinity).padding(.vertical, 6)
+            card {
+                DatePicker("Birth time", selection: $date, displayedComponents: .hourAndMinute)
+                    .datePickerStyle(.stepperField).labelsHidden().fixedSize().scaleEffect(2.2)
+            }
+            .disabled(!timeKnown).opacity(timeKnown ? 1 : 0.35)
+            Toggle(isOn: Binding(get: { !timeKnown }, set: { on in withAnimation(.smooth) { timeKnown = !on } })) {
+                Text("Not sure").frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .toggleStyle(.switch).font(.system(size: 15, weight: .medium))
+            .padding(.horizontal, 16).frame(height: 48).background(Ink.wash, in: .rect(cornerRadius: 14, style: .continuous))
+            .padding(.top, 8)
         }
     }
 
     private var placeScreen: some View {
-        VStack(spacing: 20) {
+        VStack(alignment: .leading, spacing: 0) {
             title("स्थान", "Your birthplace")
-            PlacePicker(place: $place, camera: $camera)
-            Spacer(minLength: 0)
+            PlacePicker(place: $place, camera: $camera).padding(.top, 20).zIndex(1)
+            PlaceMap(place: place, camera: $camera).clipShape(.rect(cornerRadius: 22, style: .continuous)).padding(.top, 8)
         }
     }
 
@@ -122,12 +134,12 @@ public struct NaadiOnboarding: View {
     private var star: some View {
         if let reading = store.reading {
             let chart = reading.chart
-            VStack(spacing: 0) {
-                LiveMoon(elongation: MoonPhase.angle(at: date)).frame(maxHeight: .infinity).padding(.horizontal, -36)
+            VStack(alignment: .leading, spacing: 0) {
+                Sphere(elongation: MoonPhase.angle(at: date)).frame(maxWidth: .infinity, maxHeight: .infinity).padding(.horizontal, -30)
                 if chart.isMoonCertain {
-                    title(Names.nakshatrasDevanagari[chart.nakshatra], "Your star is \(Names.nakshatras[chart.nakshatra])", 112)
+                    title(Names.nakshatrasDevanagari[chart.nakshatra], "Your star is \(Names.nakshatras[chart.nakshatra])", 100)
                 } else {
-                    title(Names.signsDevanagari[chart.moonSign], "Your Moon is in \(Names.signsEnglish[chart.moonSign])", 112)
+                    title(Names.signsDevanagari[chart.moonSign], "Your Moon is in \(Names.signsEnglish[chart.moonSign])", 100)
                 }
             }
         } else {
@@ -135,13 +147,17 @@ public struct NaadiOnboarding: View {
         }
     }
 
-    private func title(_ word: String, _ english: String, _ size: CGFloat = 76) -> some View {
-        VStack(spacing: -4) {
+    private func title(_ word: String, _ english: String, _ size: CGFloat = 72) -> some View {
+        VStack(alignment: .leading, spacing: -size * 0.12) {
             Text(word).font(.display(size)).lineLimit(1).minimumScaleFactor(0.35).fixedSize(horizontal: false, vertical: true)
-                .accessibilityHidden(true)
-            Text(english).font(.system(size: 19, weight: .semibold, design: .rounded)).foregroundStyle(.white.opacity(0.75))
+                .accessibilityHidden(true).modifier(Reveal(line: 0))
+            Text(english).font(.system(size: 26, weight: .bold)).modifier(Reveal(line: 1))
         }
         .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+    }
+
+    private func card(@ViewBuilder _ content: () -> some View) -> some View {
+        content().frame(maxWidth: .infinity).frame(height: 92).background(Ink.wash, in: .rect(cornerRadius: 20, style: .continuous))
     }
 
     // MARK: Moving on
@@ -160,7 +176,34 @@ public struct NaadiOnboarding: View {
     }
 }
 
-/// The map behind the question. It flies to the city you choose.
+/// Each line comes up out of a blur, one after the other.
+private struct Reveal: ViewModifier {
+    let line: Double
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    func body(content: Content) -> some View {
+        content.opacity(shown ? 1 : 0).blur(radius: shown || still ? 0 : 8).offset(y: shown || still ? 0 : 22)
+            .onAppear { withAnimation(.smooth(duration: 0.5).delay(0.06 * line)) { shown = true } }
+    }
+}
+
+private struct StepTicks: View {
+    let step: NaadiOnboarding.Step
+
+    var body: some View {
+        HStack(spacing: 5) {
+            ForEach(NaadiOnboarding.Step.allCases, id: \.self) { item in
+                Capsule().fill(item == step ? Ink.accent : .white.opacity(item.rawValue < step.rawValue ? 0.45 : 0.16))
+                    .frame(width: item == step ? 22 : 7, height: 5)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Step \(step.rawValue + 1) of \(NaadiOnboarding.Step.allCases.count)")
+    }
+}
+
+/// The map under the question. It flies to the city you choose.
 struct PlaceMap: View {
     let place: Place?
     @Binding var camera: MapCameraPosition
@@ -168,13 +211,12 @@ struct PlaceMap: View {
     var body: some View {
         Map(position: $camera, interactionModes: []) {
             if let place {
-                Marker(place.shortName, coordinate: CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)).tint(Ink.saffron)
+                Marker(place.shortName, coordinate: CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)).tint(Ink.accent)
             }
         }
         .mapStyle(.imagery(elevation: .realistic))
         .mapControlVisibility(.hidden)
-        .overlay { Color.black.opacity(0.35) }
-        .ignoresSafeArea()
+        .allowsHitTesting(false)
     }
 }
 
@@ -189,33 +231,35 @@ struct PlacePicker: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 8) {
             HStack(spacing: 12) {
+                Image(systemName: "mappin.and.ellipse").font(.system(size: 18, weight: .medium)).foregroundStyle(Ink.soft)
                 TextField("City", text: $query).textFieldStyle(.plain)
-                    .font(.system(size: 34, weight: .bold, design: .rounded)).focused($focused).onSubmit(search)
+                    .font(.system(size: 24, weight: .bold)).focused($focused).onSubmit(search)
                     .onChange(of: query) { if query != place?.shortName { place = nil } }
                 Button(action: search) {
                     if searching { ProgressView().controlSize(.small) } else {
-                        Image(systemName: place == nil ? "magnifyingglass" : "checkmark").font(.system(size: 22, weight: .bold))
+                        Image(systemName: place == nil ? "magnifyingglass" : "checkmark.circle.fill").font(.system(size: 20, weight: .semibold))
                     }
                 }
-                .buttonStyle(.plain).foregroundStyle(place == nil ? .white.opacity(0.6) : Ink.saffron).frame(width: 30)
+                .buttonStyle(.plain).foregroundStyle(place == nil ? Ink.soft : Ink.good).frame(width: 30)
                 .accessibilityLabel("Find")
             }
-            .padding(.horizontal, 24).frame(height: 68)
-            .glass(Capsule())
-            if matches.count > 1 || message != nil {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let message { Text(message).foregroundStyle(Ink.saffron).padding(16) }
+            .padding(.horizontal, 18).frame(height: 60)
+            .background(Ink.wash, in: .rect(cornerRadius: 20, style: .continuous))
+            if let message { Text(message).font(.system(size: 13)).foregroundStyle(Ink.mild).frame(maxWidth: .infinity, alignment: .leading) }
+            if matches.count > 1 {
+                VStack(spacing: 2) {
                     ForEach(matches.prefix(4), id: \.self) { match in
                         Button { choose(match) } label: {
-                            Text(match.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).padding(16).contentShape(Rectangle())
+                            Text(match.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 16).frame(height: 44)
+                                .background(Ink.wash, in: .rect(cornerRadius: 14, style: .continuous)).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
                 }
-                .font(.system(size: 18, weight: .semibold, design: .rounded))
-                .glass(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .font(.system(size: 15, weight: .medium))
             }
         }
         .onAppear { focused = true; if let place { query = place.shortName; choose(place) } }
@@ -243,20 +287,4 @@ struct PlacePicker: View {
 
 extension Place {
     var shortName: String { name.split(separator: ",").first.map(String.init) ?? name }
-}
-
-/// Graphite backdrop, or the light at a given hour.
-struct Studio: View {
-    var hour: Double?
-
-    var body: some View {
-        colour.ignoresSafeArea().animation(.smooth(duration: 0.4), value: hour)
-    }
-
-    /// Flat, by the hour of birth: night, dawn or dusk, day.
-    private var colour: Color {
-        guard let hour else { return Color(red: 0.11, green: 0.11, blue: 0.125) }
-        if abs(hour - 6) < 1.5 || abs(hour - 18) < 1.5 { return Color(red: 0.42, green: 0.17, blue: 0.16) }
-        return (7.5...16.5).contains(hour) ? Color(red: 0.16, green: 0.35, blue: 0.52) : Color(red: 0.07, green: 0.08, blue: 0.18)
-    }
 }

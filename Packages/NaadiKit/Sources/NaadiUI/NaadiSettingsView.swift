@@ -69,6 +69,18 @@ public struct NaadiSettingsView: View {
             if let reading = store.reading {
                 Section("Your chart") {
                     let chart = reading.chart
+                    HStack(spacing: 0) {
+                        ForEach(Graha.allCases, id: \.self) { graha in
+                            let sign = Int(chart.longitudes[graha]! / 30)
+                            VStack(spacing: 6) {
+                                SmallSphere(graha: graha, size: 34)
+                                Text(graha.english).font(.system(size: 11)).foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .help("\(graha.name) in \(Names.signs[sign]) (\(Names.signsEnglish[sign]))")
+                        }
+                    }
+                    .padding(.vertical, 6)
                     LabeledContent("Birth star", value: chart.possibleNakshatras.map { Names.nakshatras[$0] }.joined(separator: " or ")
                                    + (chart.isMoonCertain ? ", pada \(chart.pada)" : ""))
                     LabeledContent("Moon sign", value: chart.possibleMoonSigns.map { "\(Names.signs[$0]) (\(Names.signsEnglish[$0]))" }.joined(separator: " or "))

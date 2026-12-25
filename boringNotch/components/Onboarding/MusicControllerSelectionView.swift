@@ -5,8 +5,9 @@
 //  Created by Alexander on 2025-06-23.
 //
 
-import SwiftUI
 import Defaults
+import NaadiUI
+import SwiftUI
 
 
 struct MusicControllerSelectionView: View {
@@ -25,17 +26,12 @@ struct MusicControllerSelectionView: View {
     @State private var selectedMediaController: MediaControllerType = Defaults[.mediaController]
     
     var body: some View {
-        VStack(spacing: 20) {
-            Text("Choose a Music Source")
-                .font(.title)
-                .fontWeight(.bold)
-                .padding(.top, 24)
-
-            Text("Select the music source you want to use. You can change this later in the app settings.")
-                .multilineTextAlignment(.center)
-                .font(.body)
-                .foregroundColor(.secondary)
-                .padding(.horizontal)
+        VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Music").font(.system(size: 26, weight: .bold))
+                Text("Where should it play from?").font(.system(size: 13.5)).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 44).padding(.top, 52)
 
             ScrollView {
                 VStack(spacing: 12) {
@@ -49,7 +45,7 @@ struct MusicControllerSelectionView: View {
                         }
                     }
                 }
-                .padding()
+                .padding(.horizontal, 44)
             }
             //Disable scroll if there are 4 or fewer to avoid unnecessary scroll behavior
             .scrollDisabled(availableMediaControllers.count <= 4)
@@ -64,14 +60,13 @@ struct MusicControllerSelectionView: View {
                 )
                 onContinue()
             })
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .padding(.bottom, 24)
+                .buttonStyle(BigButton())
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.horizontal, 44).padding(.bottom, 30)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
-            VisualEffectView(material: .underWindowBackground, blendingMode: .behindWindow)
-                .ignoresSafeArea()
+            Color(nsColor: .windowBackgroundColor).ignoresSafeArea()
         )
     }
 }
@@ -107,12 +102,12 @@ struct ControllerOptionView: View {
         }
         .padding()
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(isSelected ? Color.effectiveAccent.opacity(0.15) : Color.clear)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(isSelected ? Color.primary.opacity(0.1) : Color.primary.opacity(0.055))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(isSelected ? Color.effectiveAccent : Color.secondary.opacity(0.3), lineWidth: 1.5)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(isSelected ? Color.effectiveAccent : .clear, lineWidth: 2)
         )
         .contentShape(Rectangle())
     }

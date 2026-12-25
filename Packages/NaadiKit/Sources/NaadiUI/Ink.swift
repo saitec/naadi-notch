@@ -6,14 +6,19 @@
 import NaadiKit
 import SwiftUI
 
+/// The same quiet set as Gibbon: white on black at three strengths, one wash for
+/// every surface, the Mac's own accent for what to press, and its red, orange and
+/// green for how things are going. Colour otherwise belongs to the planets.
 public enum Ink {
-    static let ivory = Color(red: 0.95, green: 0.92, blue: 0.85)
-    static let muted = Color(red: 0.68, green: 0.64, blue: 0.57)
-    static let line = Color.white.opacity(0.12)
-    public static let gold = Color(red: 0.91, green: 0.71, blue: 0.31)
-    static let saffron = Color(red: 1.0, green: 0.42, blue: 0.10)
-    static let vermilion = Color(red: 0.93, green: 0.39, blue: 0.29)
-    static let mint = Color(red: 0.27, green: 0.84, blue: 0.56)
+    static let words = Color.white.opacity(0.92)
+    static let soft = Color.white.opacity(0.55)
+    static let line = Color.white.opacity(0.22)
+    static let wash = Color.white.opacity(0.08)
+    static let panel = Color(red: 0.118, green: 0.118, blue: 0.118)
+    static let accent = Color(nsColor: .controlAccentColor)
+    static let good = Color(nsColor: .systemGreen)
+    static let mild = Color(nsColor: .systemOrange)
+    static let bad = Color(nsColor: .systemRed)
 }
 
 extension Font {

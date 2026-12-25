@@ -172,4 +172,111 @@ fragment float4 moon(Out in [[stage_in]], constant Uniforms &u [[buffer(0)]]) {
     sum.rgb += dither(in.position.xy);
     return float4(clamp(sum.rgb, 0.0, sum.a), sum.a);
 }
+
+// ---- The other eight. a.x: 0 Sun, 2 Mars, 3 Mercury, 4 Jupiter, 5 Venus, 6 Saturn, 7 Rahu, 8 Ketu
+
+static float3 skin(int kind, float3 q) {
+    float lat = q.y, swirl = fbm(q * 3.0);
+    if (kind == 2) {
+        float3 c = mix(float3(0.78, 0.33, 0.15), float3(0.36, 0.15, 0.10), smoothstep(0.42, 0.62, fbm(q * 2.4 + 3.0)));
+        c *= 0.80 + 0.45 * fbm(q * 9.0);
+        return mix(c, float3(0.95, 0.92, 0.88), smoothstep(0.90, 0.94, abs(lat) + 0.06 * (swirl - 0.5)));
+    }
+    if (kind == 3) return mix(float3(0.62, 0.56, 0.50), float3(0.36, 0.33, 0.32), smoothstep(0.35, 0.65, fbm(q * 4.0))) * (0.8 + 0.4 * fbm(q * 13.0));
+    if (kind == 4) {
+        float curl = fbm(q * float3(4.0, 14.0, 4.0) + 1.6 * fbm(q * 7.0)) - 0.47;
+        float y = lat + 0.055 * curl;
+        // Belts of uneven width, the two by the equator darkest.
+        float belts = 0.95 * smoothstep(0.075, 0.03, abs(y - 0.17)) + 0.85 * smoothstep(0.095, 0.04, abs(y + 0.18)) + 0.5 * smoothstep(0.05, 0.01, abs(y - 0.42))
+                    + 0.45 * smoothstep(0.05, 0.01, abs(y + 0.47)) + 0.35 * smoothstep(0.03, 0.0, abs(y + 0.02)) + 0.3 * smoothstep(0.04, 0.0, abs(y - 0.62));
+        float3 c = mix(float3(0.93, 0.85, 0.72), float3(0.55, 0.28, 0.15), saturate(belts * (0.95 + 1.3 * curl)));
+        c = mix(c, float3(0.55, 0.48, 0.43), smoothstep(0.60, 0.95, abs(y)));
+        c *= 0.90 + 0.25 * fbm(q * float3(5.0, 30.0, 5.0));
+        float2 spot = float2(atan2(q.x, q.z) - 0.02, asin(clamp(lat, -1.0, 1.0)) + 0.36) / float2(0.25, 0.13);
+        c = mix(c, float3(0.94, 0.86, 0.74), smoothstep(1.5, 1.1, length(spot)) * 0.8);
+        return mix(c, float3(0.74, 0.23, 0.12), smoothstep(1.05, 0.8, length(spot)));
+    }
+    if (kind == 5) return mix(float3(0.96, 0.86, 0.64), float3(0.80, 0.58, 0.34), smoothstep(0.35, 0.68, fbm(q * float3(1.6, 5.0, 1.6) + 2.2 * swirl)));
+    if (kind == 6) return mix(float3(0.93, 0.82, 0.60), float3(0.72, 0.56, 0.36), smoothstep(-0.4, 0.8, sin(lat * 19.0 + 3.0 * sin(lat * 5.0) + 0.3 * swirl)));
+    if (kind == 7) return float3(0.10, 0.12, 0.20) * (0.6 + 0.8 * fbm(q * 5.0));
+    return mix(float3(0.50, 0.19, 0.10), float3(0.20, 0.07, 0.06), smoothstep(0.38, 0.62, fbm(q * 3.4)));
+}
+
+static float4 planetAt(float2 pixel, constant Uniforms &u) {
+    float2 size = u.frame.xy;
+    int kind = int(u.a.x + 0.5);
+    float unit = min(size.x, size.y), R = kind == 6 ? 0.46 : 0.90;
+    float2 d = (pixel * 2.0 - size) / unit / R;
+    d.y = -d.y;
+    float r = length(d), edge = 2.0 / (unit * R);
+    float cover = smoothstep(1.0 + edge, 1.0 - edge, r);
+    float3 L = normalize(float3(-0.52, 0.50, 0.70)), n = float3(d, sqrt(max(1.0 - r * r, 0.0001)));
+    float ay = u.a.z + 0.3, ax = -u.a.w;
+    float3x3 my = float3x3(float3(cos(ay), 0, sin(ay)), float3(0, 1, 0), float3(-sin(ay), 0, cos(ay)));
+    float3x3 mx = float3x3(float3(1, 0, 0), float3(0, cos(ax), -sin(ax)), float3(0, sin(ax), cos(ax)));
+    float3 axis = normalize(float3(0.25, 0.90, 0.34));
+
+    float3 colour = float3(0.0);
+    if (cover > 0.0) {
+        float3 q = mx * (my * n);
+        if (kind == 6) q = float3(q.x, dot(n, axis), q.z);
+        if (kind == 0) {
+            float cell = 0.6 * fbm(q * 5.0 + 2.6 * fbm(q * 4.0)) + 0.4 * fbm(q * 22.0), dark = smoothstep(0.27, 0.20, fbm(q * 3.6 + 9.0));
+            colour = mix(float3(1.0, 0.42, 0.05), float3(1.0, 0.84, 0.36), smoothstep(0.26, 0.66, cell));
+            colour += float3(0.5, 0.45, 0.3) * smoothstep(0.60, 0.74, cell);
+            colour *= (0.62 + 0.38 * n.z) * (1.0 - 0.6 * dark);
+            colour = mix(colour, float3(1.0, 0.36, 0.05), 0.55 * pow(1.0 - n.z, 2.0));
+        } else {
+            float3 bent = n;
+            if (kind == 3 || kind == 2) {
+                float k = 0.012, soft = kind == 3 ? 0.55 : 0.18;
+                float3 t1 = normalize(cross(float3(0.1, 1.0, 0.2), q)), t2 = cross(q, t1);
+                float h = height(q, 0.0);
+                float3 g = t1 * (height(normalize(q + k * t1), 0.0) - h) + t2 * (height(normalize(q + k * t2), 0.0) - h);
+                bent = normalize(n - transpose(mx * my) * g / k * soft);
+            }
+            float light = max(dot(bent, L), 0.0);
+            if (kind == 6) {
+                // The rings lay a band of shade across the ball.
+                float t = -dot(n, axis) / dot(L, axis); float reach = length(n + L * t);
+                if (t > 0.0 && reach > 1.25 && reach < 2.1) light *= 0.45;
+            }
+            float3 base = skin(kind, q);
+            if (kind >= 7) {
+                // Eclipses: a dark ball with the Sun just behind its edge.
+                float rim = pow(1.0 - n.z, 2.4) * smoothstep(-0.9, 0.7, dot(normalize(d + 1e-4), L.xy));
+                colour = base * (0.35 + 0.75 * light) + (kind == 7 ? float3(0.62, 0.78, 1.0) : float3(1.0, 0.56, 0.26)) * rim * 1.9;
+            } else {
+                colour = film(base * (0.045 + 1.25 * light));
+                colour = pow(colour, float3(1.0 / 1.25));
+            }
+        }
+    }
+    float alpha = cover;
+    if (kind == 6) {
+        float3 at = float3(d, -(d.x * axis.x + d.y * axis.y) / axis.z);
+        float reach = length(at), soft = 3.0 * edge;
+        float band = smoothstep(1.25, 1.25 + soft, reach) * smoothstep(2.1, 2.1 - soft, reach);
+        band *= 1.0 - 0.85 * smoothstep(0.05 + soft, 0.02, abs(reach - 1.80));
+        float along = dot(at, L);
+        float shade = along < 0.0 && dot(at, at) - along * along < 1.0 ? 0.12 : 1.0;
+        float3 dust = mix(float3(0.62, 0.50, 0.36), float3(0.92, 0.82, 0.64), noise(float3(reach * 16.0, 1.0, 4.0))) * shade;
+        float front = (r > 1.0 || at.z > n.z) ? 1.0 : 1.0 - cover;
+        band *= front * 0.95;
+        colour = mix(colour * alpha, dust, band);
+        alpha = max(alpha, band);
+        return float4(min(colour, float3(alpha)), alpha);
+    }
+    return float4(clamp(colour, 0.0, 1.0) * alpha, alpha);
+}
+
+fragment float4 planet(Out in [[stage_in]], constant Uniforms &u [[buffer(0)]]) {
+    int count = max(int(u.frame.w), 1);
+    float4 sum = float4(0.0);
+    for (int i = 0; i < count; i++) {
+        float2 jitter = count == 1 ? float2(0.0) : fract(float2(i + 0.5) * float2(0.7548777, 0.5698403)) - 0.5;
+        sum += planetAt(in.position.xy + jitter, u);
+    }
+    return sum / float(count);
+}
 """

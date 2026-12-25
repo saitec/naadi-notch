@@ -33,6 +33,9 @@ public enum Names {
         "उत्तरा भाद्रपद", "रेवती",
     ]
     public static let signsDevanagari = ["मेष", "वृषभ", "मिथुन", "कर्क", "सिंह", "कन्या", "तुला", "वृश्चिक", "धनु", "मकर", "कुम्भ", "मीन"]
+    public static func grahaDevanagari(_ graha: Graha) -> String {
+        ["सूर्य", "चन्द्र", "मंगल", "बुध", "गुरु", "शुक्र", "शनि", "राहु", "केतु"][graha.rawValue]
+    }
     /// The letters a printed kundli uses.
     public static func letter(_ graha: Graha) -> String {
         switch graha {

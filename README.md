@@ -28,12 +28,16 @@ Hover over anything for the detail and the rule behind it.
 
 When the notch is closed it shows tonight's Moon and the day's number on its colour. During Rahu Kaal the number turns into a red ring that drains.
 
+Point at a planet in the birth chart to see it up close.
+
 ![Birth chart](docs/chart.png)
+![A planet up close](docs/planet.png)
 ![Timings](docs/tactical.png)
 
 Setup asks four things, one per screen.
 
 ![Setup](docs/onboarding.png)
+![The nine grahas](docs/planets.png)
 
 The controls are native SwiftUI with Liquid Glass on macOS 26, and frosted material before that. The Moon is a small Metal shader that stops drawing when it stops moving.
 

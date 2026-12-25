@@ -41,19 +41,18 @@ public struct NaadiNotchView: View {
                 setup
             }
         }
-        .foregroundStyle(Ink.ivory)
+        .foregroundStyle(Ink.words)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var setup: some View {
         HStack(spacing: 24) {
-            LiveMoon(elongation: 70).frame(width: 150, height: 136)
+            Sphere(elongation: 70).frame(width: 150, height: 136)
             VStack(alignment: .leading, spacing: 12) {
                 Text(store.errorText == nil ? "When were you born?" : "No reading today")
-                    .font(.display(28))
+                    .font(.system(size: 22, weight: .bold))
                 Button(action: openSettings) {
                     Text(store.errorText == nil ? "Begin" : "Open settings")
-                        .font(.system(size: 15, weight: .bold)).padding(.horizontal, 24).padding(.vertical, 10)
                 }
                 .buttonStyle(BigButton())
                     .help(store.errorText ?? "")
@@ -64,7 +63,7 @@ public struct NaadiNotchView: View {
 
 extension DayReading {
     /// Three zones, read at a glance.
-    var zone: Color { score >= 60 ? Ink.mint : score >= 40 ? Ink.gold : Ink.vermilion }
+    var zone: Color { score >= 60 ? Ink.good : score >= 40 ? Ink.mild : Ink.bad }
 }
 
 // MARK: - Shapes
@@ -94,7 +93,7 @@ struct TodayPage: View {
 
     var body: some View {
         HStack(spacing: 18) {
-            LiveMoon(elongation: reading.panchang.elongation(at: now), glow: reading.zone)
+            Sphere(elongation: reading.panchang.elongation(at: now))
                 .frame(width: 168)
                 .padding(.vertical, -6)
             VStack(alignment: .leading, spacing: 9) {
@@ -102,7 +101,7 @@ struct TodayPage: View {
                     let star = Panchang.current(reading.panchang.nakshatras, at: now).index
                     Text(Names.nakshatrasDevanagari[star]).font(.display(46)).lineLimit(1).minimumScaleFactor(0.5)
                         .help("Today's star is \(Names.nakshatras[star])").accessibilityLabel(Names.nakshatras[star])
-                    Text(reading.headline).font(.system(size: 17, weight: .semibold)).foregroundStyle(reading.zone)
+                    Text(reading.headline).font(.system(size: 15, weight: .semibold)).foregroundStyle(reading.zone)
                         .lineLimit(1).minimumScaleFactor(0.75).help(reading.meaning)
                 }
                 GlassGroup(spacing: 4) { HStack(spacing: 8) {
@@ -114,8 +113,9 @@ struct TodayPage: View {
                     Capsule().fill(.white.opacity(0.18)).frame(width: 2, height: 20).padding(.horizontal, 3)
                     ForEach(reading.numbers, id: \.self) { number in
                         Text("\(number)")
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .font(.system(size: 16, weight: .bold))
                             .frame(width: 32, height: 32)
+                            .background(Ink.wash, in: Circle())
                             .glass(Circle())
                             .help("Number for today")
                     }
@@ -124,7 +124,7 @@ struct TodayPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             RingGauge(value: Double(reading.score) / 100, colour: reading.zone, scale: 2.15) {
                 VStack(spacing: -2) {
-                    Text("\(reading.score)").font(.system(size: 34, weight: .bold, design: .rounded)).monospacedDigit()
+                    Text("\(reading.score)").font(.system(size: 34, weight: .bold)).monospacedDigit()
                     Text(reading.strength.short).font(.system(size: 10, weight: .semibold)).foregroundStyle(reading.zone)
                 }
             }
@@ -138,33 +138,64 @@ struct TodayPage: View {
 
 // MARK: - Chart
 
-struct ChartPage: View {
-    enum Mode: String, CaseIterable { case birth = "Birth", today = "Today" }
+public struct ChartPage: View {
+    public enum Mode: String, CaseIterable { case birth = "Birth", today = "Today" }
     let reading: DayReading
     let now: Date
     @State private var mode: Mode
+    /// The planet under the pointer, shown large.
+    @State private var looking: Graha?
 
-    init(reading: DayReading, now: Date, mode: Mode = .birth) {
+    public init(reading: DayReading, now: Date, mode: Mode = .birth, looking: Graha? = nil) {
         self.reading = reading
         self.now = now
         _mode = State(initialValue: mode)
+        _looking = State(initialValue: looking)
     }
 
-    var body: some View {
+    public var body: some View {
         HStack(spacing: 28) {
-            Kundli(first: reading.chart.lagnaSign ?? reading.chart.moonSign, places: places)
-                .frame(width: 134, height: 134)
+            Kundli(first: first, places: places, looking: $looking)
+                .frame(width: 138, height: 138)
                 .help(reading.chart.lagnaSign == nil ? "Counted from your Moon, because the birth time is unknown" : "North Indian chart, counted from your rising sign")
-            VStack(alignment: .leading, spacing: 0) {
-                Picker("Chart", selection: $mode.animation(.smooth)) {
-                    ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            ZStack {
+                if let looking { close(looking).transition(.blurReplace) } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Picker("Chart", selection: $mode.animation(.smooth)) {
+                            ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        }
+                        .pickerStyle(.segmented).labelsHidden().fixedSize()
+                        Spacer(minLength: 0)
+                        if mode == .birth { birth } else { today }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 2)
+                    .transition(.blurReplace)
                 }
-                .pickerStyle(.segmented).labelsHidden().fixedSize()
-                Spacer(minLength: 0)
-                if mode == .birth { birth } else { today }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 2)
+            .animation(.smooth(duration: 0.25), value: looking)
+        }
+    }
+
+    private var first: Int { reading.chart.lagnaSign ?? reading.chart.moonSign }
+    /// The Moon's own light, at birth or now.
+    private var elongation: Double {
+        guard mode == .birth else { return reading.panchang.elongation(at: now) }
+        let gap = reading.chart.longitudes[.moon]! - reading.chart.longitudes[.sun]!
+        return gap < 0 ? gap + 360 : gap
+    }
+
+    private func close(_ graha: Graha) -> some View {
+        let sign = places.first { $0.0 == graha }!.1
+        return HStack(spacing: 20) {
+            Sphere(graha, elongation: elongation).frame(width: graha == .saturn ? 170 : 138, height: 138)
+            VStack(alignment: .leading, spacing: -4) {
+                Text(Names.grahaDevanagari(graha)).font(.display(46))
+                Text("\(graha.english) in \(Names.signsEnglish[sign])").font(.system(size: 15, weight: .semibold))
+                Text("House \((sign - first + 12) % 12 + 1)").font(.system(size: 12)).foregroundStyle(Ink.soft).padding(.top, 7)
+            }
+            .lineLimit(1).minimumScaleFactor(0.6)
+            Spacer(minLength: 0)
         }
     }
 
@@ -184,12 +215,13 @@ struct ChartPage: View {
             if let dasha = reading.dashas.first {
                 let part = now.timeIntervalSince(dasha.window.start) / dasha.window.end.timeIntervalSince(dasha.window.start)
                 HStack(spacing: 10) {
+                    SmallSphere(graha: dasha.lord, size: 24)
                     Text(dasha.lord.name).font(.system(size: 12, weight: .semibold))
                     Capsule().fill(.white.opacity(0.12)).frame(height: 8)
                         .overlay(alignment: .leading) {
                             GeometryReader { Capsule().fill(Color(dasha.lord.colour)).frame(width: max(8, $0.size.width * min(max(part, 0), 1))) }
                         }
-                    Text(dasha.window.end.formatted(.dateTime.year())).font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.muted)
+                    Text(dasha.window.end.formatted(.dateTime.year())).font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.soft)
                 }
                 .help((reading.dashas.dropFirst().first.map { "\(dasha.lord.name) period, \($0.lord.name) within it" } ?? "") + (reading.sadeSati.map { "\n\($0)" } ?? ""))
             }
@@ -198,7 +230,7 @@ struct ChartPage: View {
 
     private func fact(_ label: String, _ value: String, _ help: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(label).font(.system(size: 11)).foregroundStyle(Ink.muted)
+            Text(label).font(.system(size: 11)).foregroundStyle(Ink.soft)
             Text(value).font(.display(30)).lineLimit(1).minimumScaleFactor(0.45).accessibilityLabel(help)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -208,9 +240,9 @@ struct ChartPage: View {
     private var today: some View {
         let p = reading.panchang, clock = Clock(p)
         let limbs: [(String, Span, String, Color)] = [
-            ("Tithi", Panchang.current(p.tithis, at: now), Names.tithi(Panchang.current(p.tithis, at: now).index), Ink.ivory),
-            ("Nakshatra", Panchang.current(p.nakshatras, at: now), Names.nakshatras[Panchang.current(p.nakshatras, at: now).index], Ink.gold),
-            ("Yoga", Panchang.current(p.yogas, at: now), Names.yogas[Panchang.current(p.yogas, at: now).index], Ink.mint),
+            ("Tithi", Panchang.current(p.tithis, at: now), Names.tithi(Panchang.current(p.tithis, at: now).index), Ink.words),
+            ("Nakshatra", Panchang.current(p.nakshatras, at: now), Names.nakshatras[Panchang.current(p.nakshatras, at: now).index], Ink.mild),
+            ("Yoga", Panchang.current(p.yogas, at: now), Names.yogas[Panchang.current(p.yogas, at: now).index], Ink.good),
             ("Karana", Panchang.current(p.karanas, at: now), Names.karana(Panchang.current(p.karanas, at: now).index), Color(Graha.saturn.colour)),
         ]
         return HStack(spacing: 0) {
@@ -230,10 +262,11 @@ struct ChartPage: View {
 }
 
 /// North Indian kundli: houses hold still, first house top centre, counting
-/// anticlockwise. Each graha is a dot in its own colour.
+/// anticlockwise. Point at a planet to see it up close.
 struct Kundli: View {
     let first: Int
     let places: [(Graha, Int)]
+    @Binding var looking: Graha?
 
     private static let centres: [CGPoint] = [
         .init(x: 0.5, y: 0.26), .init(x: 0.25, y: 0.105), .init(x: 0.105, y: 0.25), .init(x: 0.26, y: 0.5), .init(x: 0.105, y: 0.75), .init(x: 0.25, y: 0.895),
@@ -249,23 +282,23 @@ struct Kundli: View {
                     p.addLines([CGPoint(x: side / 2, y: 0), CGPoint(x: side * 0.75, y: side * 0.25), CGPoint(x: side / 2, y: side / 2), CGPoint(x: side * 0.25, y: side * 0.25)])
                     p.closeSubpath()
                 }
-                .fill(Ink.gold.opacity(0.20))
+                .fill(.white.opacity(0.12))
                 Path { p in
-                    p.addRoundedRect(in: CGRect(x: 0, y: 0, width: side, height: side), cornerSize: CGSize(width: 10, height: 10))
-                    p.move(to: CGPoint(x: 2, y: 2)); p.addLine(to: CGPoint(x: side - 2, y: side - 2))
-                    p.move(to: CGPoint(x: side - 2, y: 2)); p.addLine(to: CGPoint(x: 2, y: side - 2))
+                    p.addRoundedRect(in: CGRect(x: 0, y: 0, width: side, height: side), cornerSize: CGSize(width: 16, height: 16), style: .continuous)
+                    p.move(to: CGPoint(x: 4, y: 4)); p.addLine(to: CGPoint(x: side - 4, y: side - 4))
+                    p.move(to: CGPoint(x: side - 4, y: 4)); p.addLine(to: CGPoint(x: 4, y: side - 4))
                     p.addLines([CGPoint(x: side / 2, y: 0), CGPoint(x: side, y: side / 2), CGPoint(x: side / 2, y: side), CGPoint(x: 0, y: side / 2)])
                     p.closeSubpath()
                 }
-                .stroke(Ink.gold.opacity(0.55), lineWidth: 1)
-                .background { RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.06)) }
+                .stroke(Ink.line, lineWidth: 1)
+                .background { RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Ink.wash) }
                 ForEach(places, id: \.0) { graha, sign in
                     let house = (sign - first + 12) % 12
                     let group = places.filter { $0.1 == sign }.map(\.0)
-                    Text(Names.letter(graha))
-                        .font(.system(size: 9, weight: .heavy)).foregroundStyle(graha == .saturn ? .white : .black)
-                        .frame(width: 15, height: 15)
-                        .background(Circle().fill(Color(graha.colour)))
+                    SmallSphere(graha: graha, size: 16)
+                        .scaleEffect(looking == graha ? 1.35 : 1).animation(.easeOut(duration: 0.12), value: looking)
+                        .contentShape(Circle())
+                        .onHover { if $0 { looking = graha } else if looking == graha { looking = nil } }
                         .position(spot(house, group.firstIndex(of: graha)!, of: group.count, side))
                         .help("\(graha.name) in \(Names.signs[sign]), house \(house + 1)")
                 }
@@ -277,7 +310,7 @@ struct Kundli: View {
 
     /// Packs a house's dots along its longer side.
     private func spot(_ house: Int, _ i: Int, of count: Int, _ side: CGFloat) -> CGPoint {
-        let c = Self.centres[house], step: CGFloat = 15
+        let c = Self.centres[house], step: CGFloat = 16
         let tall = [2, 4, 8, 10].contains(house)
         // Two lines need a little more room from the frame.
         let inset: CGFloat = count > 3 ? 4 : 0
@@ -304,17 +337,17 @@ struct TacticalPage: View {
             status.frame(width: 134, height: 134)
             VStack(alignment: .leading, spacing: 5) {
                 timeline
-                Text("Skip").font(.system(size: 11, weight: .semibold)).foregroundStyle(Ink.muted)
+                Text("Skip").font(.system(size: 11, weight: .semibold)).foregroundStyle(Ink.soft)
                 GlassGroup(spacing: 4) { HStack(spacing: 8) {
                     ForEach(skips, id: \.self) { caution in
                         let live = caution.window?.contains(now) ?? false
-                        VStack(alignment: .leading, spacing: 5) {
-                            Image(systemName: caution.icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.vermilion).frame(height: 18)
-                            Text(caution.short).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                        VStack(spacing: 4) {
+                            Image(systemName: caution.icon).font(.system(size: 18, weight: .medium)).foregroundStyle(live ? .white : Ink.bad).frame(height: 21)
+                            Text(caution.short).font(.system(size: 12, weight: .medium)).lineLimit(1).minimumScaleFactor(0.75)
                         }
-                        .padding(.horizontal, 11)
-                        .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
-                        .background(live ? Ink.vermilion.opacity(0.35) : .clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .padding(.horizontal, 8)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .background(live ? Ink.bad : Ink.wash, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .glass(RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .help("\(caution.title). \(caution.detail)\n\(caution.why)" + (caution.window.map { "\n" + Clock(reading.panchang).range($0) } ?? ""))
                         .accessibilityElement(children: .ignore)
@@ -336,13 +369,13 @@ struct TacticalPage: View {
         let active = key.filter { $0.window.contains(now) }
         let current = active.first { !$0.kind.isGood } ?? active.first
         let next = key.filter { !$0.kind.isGood && $0.window.start > now }.min { $0.window.start < $1.window.start }
-        let colour = current.map { $0.kind.isGood ? Ink.mint : Ink.vermilion } ?? Ink.ivory
+        let colour = current.map { $0.kind.isGood ? Ink.good : Ink.bad } ?? Ink.words
         let until = current?.window.end ?? next?.window.start ?? reading.panchang.nextSunrise
         let from = current?.window.start ?? key.filter { $0.window.end <= now }.map(\.window.end).max() ?? reading.panchang.sunrise
         return RingGauge(value: until.timeIntervalSince(now) / max(until.timeIntervalSince(from), 1), colour: colour, scale: 2.15) {
             VStack(spacing: 0) {
-                Text(current.map { $0.kind.isGood ? "Go" : "Wait" } ?? "Clear").font(.system(size: 22, weight: .bold, design: .rounded))
-                Text(Self.span(until.timeIntervalSince(now))).font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(colour).monospacedDigit()
+                Text(current.map { $0.kind.isGood ? "Go" : "Wait" } ?? "Clear").font(.system(size: 22, weight: .bold))
+                Text(Self.span(until.timeIntervalSince(now))).font(.system(size: 12, weight: .semibold)).foregroundStyle(colour).monospacedDigit()
             }
         }
         .help(current.map { "\($0.kind.name) until \(Clock(reading.panchang).time($0.window.end)). \($0.kind.advice)." } ?? next.map { "Clear until \($0.kind.name)" } ?? "Clear until sunrise")
@@ -366,19 +399,19 @@ struct TacticalPage: View {
                 .frame(height: 14).offset(y: 18)
                 ForEach(key) { muhurta in
                     let from = x(muhurta.window.start), to = x(muhurta.window.end)
-                    Capsule().fill(muhurta.kind.isGood ? Ink.mint : Ink.vermilion)
+                    Capsule().fill(muhurta.kind.isGood ? Ink.good : Ink.bad)
                         .frame(width: max(14, to - from), height: 14).offset(x: from, y: 18)
                         .help("\(muhurta.kind.name), \(clock.range(muhurta.window))\n\(muhurta.kind.advice)")
                     // Avoid above the bar, good below, so neighbours don't collide.
                     if muhurta.kind == .rahu || muhurta.kind == .abhijit {
                         Text(clock.short(muhurta.window.start)).font(.system(size: 11, weight: .semibold)).monospacedDigit()
-                            .foregroundStyle(muhurta.kind.isGood ? Ink.mint : Ink.vermilion)
+                            .foregroundStyle(muhurta.kind.isGood ? Ink.good : Ink.bad)
                             .fixedSize().offset(x: from, y: muhurta.kind.isGood ? 35 : 1)
                     }
                 }
                 Capsule().fill(.white).frame(width: 4, height: 24).overlay(Capsule().stroke(.black, lineWidth: 1.5).padding(-1.5))
                     .offset(x: min(x(now), geo.size.width - 4), y: 13)
-                Image(systemName: "sunset.fill").font(.system(size: 11)).foregroundStyle(Ink.muted)
+                Image(systemName: "sunset.fill").font(.system(size: 11)).foregroundStyle(Ink.soft)
                     .offset(x: x(p.sunset) - 7, y: 1).help("Sunset \(clock.time(p.sunset))")
             }
         }
@@ -417,12 +450,12 @@ public struct NaadiClosedView: View {
     @ViewBuilder
     private func mark(_ reading: DayReading) -> some View {
         if let rahu = reading.panchang.muhurtas.first(where: { $0.kind == .rahu })?.window, rahu.contains(store.now) {
-            RingGauge(value: rahu.end.timeIntervalSince(store.now) / rahu.end.timeIntervalSince(rahu.start), colour: Ink.vermilion, scale: 0.34) { EmptyView() }
+            RingGauge(value: rahu.end.timeIntervalSince(store.now) / rahu.end.timeIntervalSince(rahu.start), colour: Ink.bad, scale: 0.34) { EmptyView() }
                 .accessibilityLabel("Rahu Kaal is on")
         } else {
             ZStack {
                 Circle().fill(Color(reading.colours[0]))
-                Text("\(reading.numbers[0])").font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.black)
+                Text("\(reading.numbers[0])").font(.system(size: 11, weight: .bold)).foregroundStyle(.black)
             }
             .accessibilityLabel("Today's colour \(reading.colours[0].name), number \(reading.numbers[0])")
         }

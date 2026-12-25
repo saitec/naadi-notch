@@ -10,10 +10,10 @@
 import MetalKit
 import SwiftUI
 
-enum Shader: String, CaseIterable { case moon }
+enum Shader: String, CaseIterable { case moon, planet }
 
 /// Three vectors the shader reads as u.a, u.b and u.c.
-struct Inputs: Equatable {
+struct Inputs: Hashable {
     var a = SIMD4<Float>.zero, b = SIMD4<Float>.zero, c = SIMD4<Float>.zero
 
     /// Moves toward `goal`; returns true once there.
@@ -137,6 +137,9 @@ final class Renderer {
         self.queue = queue
     }
 
+    private struct Key: Hashable { let shader: Shader, inputs: Inputs, w: Int, h: Int }
+    private var kept: [Key: CGImage] = [:]
+
     private struct Uniforms { var frame: SIMD4<Float>; var inputs: Inputs }
 
     func draw(_ shader: Shader, _ inputs: Inputs, _ pass: MTLRenderPassDescriptor, size: CGSize, time: Double, samples: Int, finish: (MTLCommandBuffer) -> Void) {
@@ -153,6 +156,9 @@ final class Renderer {
     func image(_ shader: Shader, _ inputs: Inputs, size: CGSize, scale: CGFloat) -> CGImage? {
         let w = Int(size.width * scale), h = Int(size.height * scale)
         guard w > 0, h > 0 else { return nil }
+        let key = Key(shader: shader, inputs: inputs, w: w, h: h)
+        if let image = kept[key] { return image }
+        if kept.count > 48 { kept.removeAll() }
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: Self.format, width: w, height: h, mipmapped: false)
         descriptor.usage = [.renderTarget, .shaderRead]
         descriptor.storageMode = .shared
@@ -167,10 +173,11 @@ final class Renderer {
         var bytes = [UInt8](repeating: 0, count: w * h * 4)
         texture.getBytes(&bytes, bytesPerRow: w * 4, from: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0)
         let info = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
-        return CGDataProvider(data: Data(bytes) as CFData).flatMap {
+        kept[key] = CGDataProvider(data: Data(bytes) as CFData).flatMap {
             CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                     bitmapInfo: CGBitmapInfo(rawValue: info), provider: $0, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
         }
+        return kept[key]
     }
 }
 

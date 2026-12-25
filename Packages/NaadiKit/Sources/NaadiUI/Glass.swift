@@ -73,16 +73,20 @@ extension View {
 
 /// The main button: flat colour under clear glass. The system's prominent style
 /// loses its colour in any window that isn't in front, and the notch never is.
-struct BigButton: ButtonStyle {
+public struct BigButton: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
-    func makeBody(configuration: Configuration) -> some View {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .font(.system(size: 17, weight: .semibold)).lineLimit(1).padding(.horizontal, 26).frame(minWidth: 150, minHeight: 46)
             .foregroundStyle(.white.opacity(isEnabled ? 1 : 0.4))
-            .background(isEnabled ? Ink.saffron : .white.opacity(0.12), in: Capsule())
+            .background(isEnabled ? Ink.accent : .white.opacity(0.12), in: Capsule())
             .overlay { Capsule().fill(.black.opacity(configuration.isPressed ? 0.2 : 0)) }
             .contentShape(Capsule())
             .clearGlass()
+            .scaleEffect(configuration.isPressed ? 0.96 : 1).animation(.easeOut(duration: 0.1), value: configuration.isPressed)
     }
 }
 

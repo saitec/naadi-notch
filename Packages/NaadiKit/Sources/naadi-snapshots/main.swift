@@ -9,24 +9,24 @@ import NaadiKit
 import NaadiUI
 import SwiftUI
 
-/// Glass, gauges and pickers only draw in a real window, so this opens one briefly and copies it.
-typealias WindowImage = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
-let windowImage = unsafeBitCast(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage"), to: WindowImage.self)
-
+/// Draws the view into a bitmap inside this process. Glass comes out plain.
 @MainActor
-func render(_ view: some View, _ name: String, _ folder: URL, wait: Double = 1.2) throws {
-    let host = NSHostingView(rootView: view.environment(\.colorScheme, .dark))
-    let window = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize), styleMask: .borderless, backing: .buffered, defer: false)
+func render(_ view: some View, _ name: String, _ folder: URL, wait: Double = 0.4) throws {
+    let host = NSHostingView(rootView: view.environment(\.colorScheme, .dark).environment(\.naadiStill, true))
+    host.appearance = NSAppearance(named: .darkAqua)
+    host.frame = NSRect(origin: .zero, size: host.fittingSize)
+    let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
     window.contentView = host
-    window.orderFrontRegardless()
     RunLoop.main.run(until: Date(timeIntervalSinceNow: wait))
-    defer { window.orderOut(nil) }
-    guard let image = windowImage(.null, 8, UInt32(window.windowNumber), 1)?.takeRetainedValue(),
-          let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {
+    let size = host.bounds.size
+    guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2), bitsPerSample: 8, samplesPerPixel: 4,
+                                        hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else {
         throw NaadiError.ephemeris("could not render \(name)")
     }
-    try data.write(to: folder.appendingPathComponent(name + ".png"))
+    bitmap.size = size
+    host.cacheDisplay(in: host.bounds, to: bitmap)
+    try bitmap.representation(using: .png, properties: [:])!.write(to: folder.appendingPathComponent(name + ".png"))
     print(name)
 }
 
@@ -34,12 +34,9 @@ func render(_ view: some View, _ name: String, _ folder: URL, wait: Double = 1.2
 struct IconView: View {
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 185, style: .continuous)
-                .fill(Color(red: 0.08, green: 0.08, blue: 0.17))
-            Circle().stroke(.white.opacity(0.14), lineWidth: 26).padding(120)
-            Circle().trim(from: 0.52, to: 0.82).stroke(Color(red: 0.91, green: 0.71, blue: 0.31), style: StrokeStyle(lineWidth: 38, lineCap: .round)).padding(120)
-            Circle().trim(from: 0.89, to: 0.97).stroke(Color(red: 0.93, green: 0.39, blue: 0.29), style: StrokeStyle(lineWidth: 38, lineCap: .round)).padding(120)
-            LiveMoon(elongation: 78).environment(\.naadiStill, true).padding(150).rotationEffect(.degrees(-18))
+            RoundedRectangle(cornerRadius: 185, style: .continuous).fill(Color(red: 0.996, green: 0.8, blue: 0.082))
+            Circle().fill(Color(red: 0.04, green: 0.04, blue: 0.04)).padding(118)
+            Sphere(elongation: 78).environment(\.naadiStill, true).padding(110).rotationEffect(.degrees(-18))
         }
         .frame(width: 824, height: 824)
         .frame(width: 1024, height: 1024)
@@ -73,17 +70,22 @@ func run() throws {
     store.birth = BirthDetails(year: 1947, month: 8, day: 15, hour: 0, minute: 0, place: delhi)
     store.refresh(force: true, at: at(25, 9, 30))
     for (i, step) in [NaadiOnboarding.Step.hello, .date, .time, .place, .star].enumerated() {
-        try render(NaadiOnboarding(store: store, step: step) {}.frame(width: 520, height: 680), "setup-\(i + 1)-\(step)", folder, wait: 3.2)
+        try render(NaadiOnboarding(store: store, step: step) {}.frame(width: 520, height: 680), "setup-\(i + 1)-\(step)", folder, wait: 1.2)
     }
     for (i, page) in NaadiPage.allCases.enumerated() { try render(notch(page), "\(i + 1)-\(page.rawValue)", folder) }
     try render(NaadiClosedView(store: store, notchWidth: 185, height: 32).padding(.horizontal, 14).background(.black), "5-closed", folder)
+    for graha in [Graha.saturn, .rahu] {
+        try render(ChartPage(reading: store.reading!, now: store.now, looking: graha).foregroundStyle(.white)
+            .frame(width: 578, height: 138).padding(.horizontal, 31).padding(.top, 40).padding(.bottom, 12).background(.black), "4-close-\(graha)", folder)
+    }
     store.refresh(force: true, at: at(25, 11, 30))
     try render(notch(.today), "6-today-rahu", folder)
     try render(notch(.tactical), "7-tactical-rahu", folder)
     try render(NaadiClosedView(store: store, notchWidth: 185, height: 32).padding(.horizontal, 14).background(.black), "8-closed-rahu", folder)
     for (i, angle) in [25.0, 90, 140, 180, 250, 320].enumerated() {
-        try render(LiveMoon(elongation: angle).frame(width: 240, height: 240).background(.black), "moon-\(i)", folder)
+        try render(Sphere(elongation: angle).frame(width: 240, height: 240).background(.black), "moon-\(i)", folder)
     }
+    try render(HStack(spacing: 0) { ForEach(Graha.allCases, id: \.self) { Sphere($0, elongation: 110).frame(width: 220, height: 220) } }.background(.black), "planets", folder)
     // Longest text the pages have to hold, on a Chandrashtama night.
     store.birth = BirthDetails(year: 1990, month: 4, day: 5, timeKnown: false, place: delhi)
     store.refresh(force: true, at: at(28, 23, 10))

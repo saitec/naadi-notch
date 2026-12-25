@@ -47,13 +47,13 @@ struct BoringHeader: View {
                                 vm.toggleCameraPreview()
                             }) {
                                 Capsule()
-                                    .fill(.black)
+                                    .fill(.white.opacity(0.08))
                                     .frame(width: 30, height: 30)
                                     .overlay {
                                         Image(systemName: "web.camera")
                                             .foregroundColor(.white)
                                             .padding()
-                                            .imageScale(.medium)
+                                            .font(.system(size: 12, weight: .semibold))
                                     }
                             }
                             .buttonStyle(PlainButtonStyle())
@@ -66,13 +66,13 @@ struct BoringHeader: View {
                                 
                             }) {
                                 Capsule()
-                                    .fill(.black)
+                                    .fill(.white.opacity(0.08))
                                     .frame(width: 30, height: 30)
                                     .overlay {
                                         Image(systemName: "gear")
                                             .foregroundColor(.white)
                                             .padding()
-                                            .imageScale(.medium)
+                                            .font(.system(size: 12, weight: .semibold))
                                     }
                             }
                             .buttonStyle(PlainButtonStyle())
