@@ -1,0 +1,39 @@
+# Working on Naadi Notch
+
+A native macOS app: Boring Notch (GPL-3.0) with three panchang pages added. Read this before changing anything.
+
+## Commands
+
+```bash
+scripts/build-app.sh                                              # build into build/
+scripts/build-app.sh install                                      # also copy to ~/Applications and open
+swift run -c release --package-path Packages/NaadiKit naadi-check # accuracy suite, must print PASS
+swift run --package-path Packages/NaadiKit naadi-snapshots out    # draw every page to PNG
+swift run --package-path Packages/NaadiKit naadi-snapshots places pune   # try the place search
+```
+
+## Where things are
+
+- `Packages/NaadiKit/Sources/NaadiKit`: the engine. No UI. Panchang, birth chart, daily reading, all wording.
+- `Packages/NaadiKit/Sources/NaadiUI`: the notch pages, setup, settings and planet shaders.
+- `Packages/NaadiKit/Sources/CSwissEph`: Swiss Ephemeris. Third-party, do not edit.
+- `boringNotch/`: the host app. Keep edits here small so upstream changes still merge.
+
+## Never
+
+- Never change a calculation without running `naadi-check`. If a test fails, the code is wrong, not the test.
+- Never let AI, or anything random, write a reading. Every line comes from a fixed rule, and its hover text names the rule.
+- Never send birth details anywhere. Only the place someone looks up goes to Apple Maps.
+- Never add gradients, stock icons or paragraphs to the notch. Shapes first, a few words, and the detail on hover.
+- Never commit real people's birth details. The samples are a made-up person and India's 1947 chart.
+
+## Things that behave oddly
+
+- The build must work with only the Command Line Tools, so no `#Preview` and no `.metal` files. Shaders are a string in `Shaders.swift`, compiled when the app starts. A mistake there shows as flat circles and a "shaders failed" line in the log.
+- A Hindu day runs from sunrise to sunrise, in the time zone of the place, not of the Mac.
+- `naadi-snapshots` cannot draw glass or the globe behind the birthplace screen. Check those in the app.
+- "Missing inputs" after adding or removing a file: delete `scripts/clt/.build/release.yaml` and build again.
+
+## Done means
+
+`naadi-check` passes, the app builds and opens, and you looked at the snapshots of every page you touched.

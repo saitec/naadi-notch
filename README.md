@@ -4,7 +4,9 @@ Your day from the Hindu panchang, in the MacBook notch. Add your birth date, tim
 
 It is a fork of [Boring Notch](https://github.com/TheBoredTeam/boring.notch), so music, shelf, calendar and the rest still work.
 
-![Today](docs/today.png)
+[![Watch the film](docs/film.jpg)](docs/naadi-notch.mp4)
+
+**[Watch the 29-second film](docs/naadi-notch.mp4)**
 
 ## Run it
 
@@ -16,6 +18,10 @@ scripts/build-app.sh install
 
 This builds the app, puts it in `~/Applications` and opens it. With full Xcode, open `boringNotch.xcodeproj` and press Run.
 
+There is no ready-made download yet, so you build it on your own Mac. The first build fetches a few packages and takes some minutes.
+
+To remove it, quit the app and delete it from `~/Applications`.
+
 ## What you see
 
 | Page | What it holds |
@@ -23,6 +29,8 @@ This builds the app, puts it in `~/Applications` and opens it. With full Xcode, 
 | Today | Tonight's Moon, your day's score, colours and numbers |
 | Birth chart | Your kundli, star, Moon sign, rising sign and dasha, with today's sky one click away |
 | Timings | How long the current window lasts, the day's good and bad times, and what to skip |
+
+![Today](docs/today.png)
 
 Hover over anything for the detail and the rule behind it.
 
@@ -36,8 +44,8 @@ Point at a planet in the birth chart to see it up close.
 
 Setup shows what you get on a mock notch, then asks for your birthday, birth time and birthplace, one per screen. For the place, pick from the list, paste a latitude and longitude, or click the map.
 
-![Setup](docs/onboarding.png)
-![The nine grahas](docs/planets.png)
+![Setup](docs/onboarding.jpg)
+![The nine grahas](docs/planets.jpg)
 
 The controls are native SwiftUI with Liquid Glass on macOS 26, and frosted material before that. The Moon is a small Metal shader that stops drawing when it stops moving.
 
@@ -75,8 +83,37 @@ Birth details stay on your Mac. The only thing sent is the place you type or pin
 | `Packages/NaadiKit/Sources/naadi-check` | The accuracy suite |
 | `boringNotch` | The Boring Notch app, with small edits to host the Naadi tabs |
 
-To change the wording, edit `Phrases` in `DayReading.swift`. To see every page as an image, run `swift run --package-path Packages/NaadiKit naadi-snapshots out`.
+## I want to change something
+
+- **The words.** Edit `Phrases` in `DayReading.swift`.
+- **The look.** The pages are in `NaadiNotchView.swift`, the planets in `Shaders.swift`.
+- **Setup.** Start with `NaadiOnboarding.swift`.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the steps, and a table for when something goes wrong. To see every page as a picture without opening the app:
+
+```bash
+swift run --package-path Packages/NaadiKit naadi-snapshots out
+```
+
+Working with a coding agent? It should read [AGENTS.md](AGENTS.md) first. That page has the commands, the odd behaviours and the things it must never do.
+
+## What the checks protect
+
+Every push runs the accuracy suite and builds the app on a clean Mac. If a change moves a tithi or a sunrise, the suite fails and says which one.
+
+## Keeping it healthy
+
+- **Now and then:** pull in new work from Boring Notch (`git pull --no-rebase https://github.com/TheBoredTeam/boring.notch main`), then run the suite and open the app.
+- **After a macOS update:** build once and open the notch. Glass, maps and the media controls are the parts most likely to change.
+- **To undo a change:** `git revert` it and build again. Birth details live in the app's settings, not in the code, so they are safe.
+
+## Not perfect yet
+
+- No signed download, so macOS will only trust a copy you built yourself.
+- The Naadi pages are in English and Sanskrit names only.
+- The place search needs the internet. Everything after setup works offline.
+- Festivals follow the common rules, not every regional calendar.
 
 ## Licence
 
-GPL-3.0, like Boring Notch. Swiss Ephemeris is AGPL-3.0, so if you share the app you must share its source too. The Devanagari typeface is Rozha One, under the SIL Open Font License. See `THIRD_PARTY_LICENSES`.
+GPL-3.0, like [Boring Notch](https://github.com/TheBoredTeam/boring.notch), whose team made the notch, music, shelf and calendar this app is built on. Swiss Ephemeris is AGPL-3.0, so if you share the app you must share its source too. The Devanagari typeface is Rozha One, under the SIL Open Font License. See `THIRD_PARTY_LICENSES`.
