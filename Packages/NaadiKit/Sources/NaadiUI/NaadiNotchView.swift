@@ -188,7 +188,7 @@ public struct ChartPage: View {
     private func close(_ graha: Graha) -> some View {
         let sign = places.first { $0.0 == graha }!.1
         return HStack(spacing: 20) {
-            Sphere(graha, elongation: elongation).frame(width: graha == .saturn ? 170 : 138, height: 138)
+            Sphere(graha, elongation: elongation).frame(width: 172, height: 172).padding(-17)
             VStack(alignment: .leading, spacing: -4) {
                 Text(Names.grahaDevanagari(graha)).font(.display(46))
                 Text("\(graha.english) in \(Names.signsEnglish[sign])").font(.system(size: 15, weight: .semibold))

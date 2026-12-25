@@ -143,8 +143,6 @@ static float4 moonAt(float2 pixel, constant Uniforms &u) {
         float3 body = dust * albedo * shade * 1.05;
         body += float3(0.13, 0.16, 0.23) * albedo * mix(1.0, 0.12, lit) * (0.35 + 0.65 * n.z);           // earthshine
         body += mix(tint, float3(1.0), 0.6) * pow(1.0 - n.z, 5.0) * 0.55 * smoothstep(0.12, 0.0, lit);  // a new Moon keeps a thin rim
-        body = film(body * 0.92);
-        body = pow(body, float3(1.0 / 1.25));
         if (u.c.x > 0.5) {
             // First sight: a drawn globe that turns solid from the bottom up.
             float2 grid = float2(atan2(q.x, q.z), asin(clamp(q.y, -1.0, 1.0))) * 12.0 / M_PI_F;
@@ -156,21 +154,37 @@ static float4 moonAt(float2 pixel, constant Uniforms &u) {
         }
         colour = mix(colour, body, cover);
     }
-    float alpha = clamp(max(cover, max(colour.r, max(colour.g, colour.b))), 0.0, 1.0);
-    return float4(min(colour, float3(alpha)), alpha);
+    return float4(colour, cover);
 }
 
+// Raw light, and the part of it bright enough to bloom.
+struct Light { float4 colour [[color(0)]]; float4 glow [[color(1)]]; };
+static Light split(float4 c) {
+    float peak = max(c.r, max(c.g, c.b));
+    return { c, float4(c.rgb * smoothstep(0.35, 1.1, peak), 1.0) };
+}
+static float2 spread(int i, int count) { return count == 1 ? float2(0.0) : fract(float2(i + 0.5) * float2(0.7548777, 0.5698403)) - 0.5; }
+
 // One sample while it moves, a clean still once it stops.
-fragment float4 moon(Out in [[stage_in]], constant Uniforms &u [[buffer(0)]]) {
+fragment Light moon(Out in [[stage_in]], constant Uniforms &u [[buffer(0)]]) {
     int count = max(int(u.frame.w), 1);
     float4 sum = float4(0.0);
-    for (int i = 0; i < count; i++) {
-        float2 jitter = count == 1 ? float2(0.0) : fract(float2(i + 0.5) * float2(0.7548777, 0.5698403)) - 0.5;
-        sum += moonAt(in.position.xy + jitter, u);
-    }
-    sum /= float(count);
-    sum.rgb += dither(in.position.xy);
-    return float4(clamp(sum.rgb, 0.0, sum.a), sum.a);
+    for (int i = 0; i < count; i++) sum += min(moonAt(in.position.xy + spread(i, count), u), 5.0);
+    return split(sum / float(count));
+}
+
+// Adds the bloom to the light, then does the film curve once, on the total.
+fragment float4 finish(Out in [[stage_in]], constant Uniforms &u [[buffer(0)]], texture2d<float> scene [[texture(0)]],
+                       texture2d<float> tight [[texture(1)]], texture2d<float> wide [[texture(2)]]) {
+    constexpr sampler soft(filter::linear, address::clamp_to_edge);
+    float2 size = u.frame.xy, at = in.position.xy, uv = at / size;
+    float4 c = scene.read(uint2(at));
+    float2 rim = min(at, size - at);
+    float room = smoothstep(0.0, 0.10 * min(size.x, size.y), min(rim.x, rim.y));     // gone before the frame ends
+    float3 bloom = (tight.sample(soft, uv).rgb * 0.16 + wide.sample(soft, uv).rgb * 0.38) * room;
+    float3 lit = pow(film((c.rgb + bloom) * 0.92), float3(1.0 / 1.25)) + dither(at);
+    float alpha = saturate(max(c.a, max(lit.r, max(lit.g, lit.b))));
+    return float4(clamp(lit, 0.0, alpha), alpha);
 }
 
 // ---- The other eight. a.x: 0 Sun, 2 Mars, 3 Mercury, 4 Jupiter, 5 Venus, 6 Saturn, 7 Rahu, 8 Ketu
@@ -178,105 +192,169 @@ fragment float4 moon(Out in [[stage_in]], constant Uniforms &u [[buffer(0)]]) {
 static float3 skin(int kind, float3 q) {
     float lat = q.y, swirl = fbm(q * 3.0);
     if (kind == 2) {
-        float3 c = mix(float3(0.78, 0.33, 0.15), float3(0.36, 0.15, 0.10), smoothstep(0.42, 0.62, fbm(q * 2.4 + 3.0)));
-        c *= 0.80 + 0.45 * fbm(q * 9.0);
-        return mix(c, float3(0.95, 0.92, 0.88), smoothstep(0.90, 0.94, abs(lat) + 0.06 * (swirl - 0.5)));
+        float3 w = q + 0.35 * (float3(fbm(q * 2.0), fbm(q * 2.0 + 4.0), fbm(q * 2.0 + 8.0)) - 0.47);
+        float dark = smoothstep(0.44, 0.66, fbm(w * 2.3 + 3.0)), dust = fbm(w * 7.0);
+        float3 c = mix(float3(0.72, 0.33, 0.16), float3(0.30, 0.15, 0.11), dark * (0.6 + 0.6 * dust));
+        c = mix(c, float3(0.86, 0.52, 0.30), smoothstep(0.50, 0.75, fbm(w * 3.7 + 12.0)) * 0.7);
+        c *= 0.72 + 0.60 * fbm(q * 15.0);
+        return mix(c, float3(0.92, 0.90, 0.88), smoothstep(0.905, 0.955, abs(lat) + 0.13 * (fbm(q * 8.0) - 0.47)));
     }
-    if (kind == 3) return mix(float3(0.62, 0.56, 0.50), float3(0.36, 0.33, 0.32), smoothstep(0.35, 0.65, fbm(q * 4.0))) * (0.8 + 0.4 * fbm(q * 13.0));
+    if (kind == 3) {
+        float3 c = mix(float3(0.56, 0.50, 0.44), float3(0.30, 0.28, 0.27), smoothstep(0.35, 0.65, fbm(q * 3.2 + swirl))) * (0.70 + 0.62 * fbm(q * 13.0));
+        return c + float3(0.50, 0.48, 0.45) * (0.42 * rays(q, place(-34, 26), 0.26) + 0.36 * rays(q, place(12, -38), 0.20) + 0.25 * rays(q, place(22, 34), 0.13));
+    }
     if (kind == 4) {
-        float curl = fbm(q * float3(4.0, 14.0, 4.0) + 1.6 * fbm(q * 7.0)) - 0.47;
-        float y = lat + 0.055 * curl;
+        float curl = fbm(q * float3(4.0, 16.0, 4.0) + 1.9 * fbm(q * float3(6.0, 10.0, 6.0))) - 0.47;
+        float y = lat + 0.075 * curl;
         // Belts of uneven width, the two by the equator darkest.
-        float belts = 0.95 * smoothstep(0.075, 0.03, abs(y - 0.17)) + 0.85 * smoothstep(0.095, 0.04, abs(y + 0.18)) + 0.5 * smoothstep(0.05, 0.01, abs(y - 0.42))
-                    + 0.45 * smoothstep(0.05, 0.01, abs(y + 0.47)) + 0.35 * smoothstep(0.03, 0.0, abs(y + 0.02)) + 0.3 * smoothstep(0.04, 0.0, abs(y - 0.62));
-        float3 c = mix(float3(0.93, 0.85, 0.72), float3(0.55, 0.28, 0.15), saturate(belts * (0.95 + 1.3 * curl)));
-        c = mix(c, float3(0.55, 0.48, 0.43), smoothstep(0.60, 0.95, abs(y)));
-        c *= 0.90 + 0.25 * fbm(q * float3(5.0, 30.0, 5.0));
-        float2 spot = float2(atan2(q.x, q.z) - 0.02, asin(clamp(lat, -1.0, 1.0)) + 0.36) / float2(0.25, 0.13);
-        c = mix(c, float3(0.94, 0.86, 0.74), smoothstep(1.5, 1.1, length(spot)) * 0.8);
-        return mix(c, float3(0.74, 0.23, 0.12), smoothstep(1.05, 0.8, length(spot)));
+        float belts = 0.95 * smoothstep(0.085, 0.03, abs(y - 0.17)) + 0.90 * smoothstep(0.105, 0.04, abs(y + 0.18)) + 0.55 * smoothstep(0.06, 0.01, abs(y - 0.42))
+                    + 0.50 * smoothstep(0.06, 0.01, abs(y + 0.50)) + 0.30 * smoothstep(0.03, 0.0, abs(y + 0.02)) + 0.35 * smoothstep(0.05, 0.0, abs(y - 0.62));
+        float3 c = mix(float3(0.88, 0.78, 0.64), float3(0.48, 0.25, 0.14), saturate(belts * (0.95 + 2.0 * curl)));
+        c = mix(c, float3(0.46, 0.41, 0.38), smoothstep(0.55, 0.95, abs(y)));
+        c *= 0.80 + 0.42 * fbm(q * float3(7.0, 34.0, 7.0) + 2.0 * curl);
+        float2 spot = float2(atan2(q.x, q.z) - 0.02, asin(clamp(lat, -1.0, 1.0)) + 0.36) / float2(0.24, 0.125);
+        float turn = length(spot) + 0.25 * curl;
+        c = mix(c, float3(0.90, 0.80, 0.68), smoothstep(1.55, 1.1, turn) * 0.75);
+        return mix(c, float3(0.66, 0.24, 0.13) * (0.85 + 0.2 * sin(turn * 14.0)), smoothstep(1.10, 0.80, turn));
     }
-    if (kind == 5) return mix(float3(0.96, 0.86, 0.64), float3(0.80, 0.58, 0.34), smoothstep(0.35, 0.68, fbm(q * float3(1.6, 5.0, 1.6) + 2.2 * swirl)));
-    if (kind == 6) return mix(float3(0.93, 0.82, 0.60), float3(0.72, 0.56, 0.36), smoothstep(-0.4, 0.8, sin(lat * 19.0 + 3.0 * sin(lat * 5.0) + 0.3 * swirl)));
-    if (kind == 7) return float3(0.10, 0.12, 0.20) * (0.6 + 0.8 * fbm(q * 5.0));
-    return mix(float3(0.50, 0.19, 0.10), float3(0.20, 0.07, 0.06), smoothstep(0.38, 0.62, fbm(q * 3.4)));
+    if (kind == 5) {
+        float3 w = q * float3(1.3, 4.2, 1.3); w.y += 0.9 * abs(q.x);                    // Venus' clouds sweep back into a V
+        float c = fbm(w + 1.6 * fbm(q * 2.4 + 5.0)), fine = fbm(w * 4.0);
+        return mix(float3(0.90, 0.78, 0.56), float3(0.66, 0.46, 0.26), smoothstep(0.30, 0.72, c)) * (0.86 + 0.28 * fine);
+    }
+    if (kind == 6) {
+        float y = lat + 0.010 * (swirl - 0.47);
+        float bands = 0.5 + 0.5 * sin(y * 17.0 + 3.0 * sin(y * 5.0)), fine = noise(float3(y * 46.0, 2.0, 7.0));
+        float3 c = mix(float3(0.88, 0.74, 0.51), float3(0.62, 0.47, 0.30), 0.62 * bands + 0.38 * fine);
+        return mix(c, float3(0.50, 0.46, 0.36), smoothstep(0.62, 0.98, abs(lat)));
+    }
+    if (kind == 7) return float3(0.05, 0.065, 0.12) * (0.5 + 1.1 * fbm(q * 4.0 + 1.5 * swirl));
+    return mix(float3(0.36, 0.12, 0.06), float3(0.09, 0.035, 0.03), smoothstep(0.36, 0.60, fbm(q * 3.0 + 1.2 * swirl)));
+}
+
+// How much a gas ball's cloud tops, or a rock's ground, stand up.
+static float relief(int kind, float3 q) {
+    if (kind == 2) return 0.38 * height(q, 0.35) + 0.030 * fbm(q * 5.0);
+    if (kind == 3) return height(q, 0.0);
+    if (kind == 5) return 0.014 * fbm(q * float3(3.0, 9.0, 3.0));
+    if (kind == 4) return 0.008 * fbm(q * float3(8.0, 26.0, 8.0));
+    return 0.0;
+}
+
+// A lamp with some width: light creeps a little past the edge of night.
+static float lamp(float up, float w) { return up > w ? up : up < -w ? 0.0 : (up + w) * (up + w) / (4.0 * w); }
+
+// How much of the light the rings stop, by distance from the ball: thin inner ring, dense
+// middle, the dark gap, a paler outer ring with a hairline in it.
+static float ringed(float reach, float soft) {
+    float c = 0.30 * smoothstep(1.24 - soft, 1.30 + soft, reach) + 0.62 * smoothstep(1.50 - soft, 1.54 + soft, reach);
+    c *= 1.0 - 0.94 * smoothstep(1.93 - soft, 1.95 + soft, reach) * smoothstep(2.03 + soft, 2.01 - soft, reach);
+    c *= mix(1.0, 0.72, smoothstep(2.0, 2.03, reach)) * (1.0 - 0.6 * smoothstep(0.014 + soft, 0.0, abs(reach - 2.20)));
+    c *= 0.70 + 0.30 * noise(float3(reach * 34.0, 1.0, 4.0)) + 0.18 * (noise(float3(reach * 95.0, 5.0, 4.0)) - 0.5);
+    return saturate(c) * smoothstep(2.30 + soft, 2.28 - soft, reach);
 }
 
 static float4 planetAt(float2 pixel, constant Uniforms &u) {
     float2 size = u.frame.xy;
     int kind = int(u.a.x + 0.5);
-    float unit = min(size.x, size.y), R = kind == 6 ? 0.46 : 0.90;
+    float unit = min(size.x, size.y), R = kind == 6 ? 0.41 : kind == 0 ? 0.72 : 0.80;
     float2 d = (pixel * 2.0 - size) / unit / R;
     d.y = -d.y;
+    float2 flat = d;
+    float3 axis = normalize(float3(0.25, 0.90, 0.34));
+    // Fast spinners bulge at the middle.
+    if (kind == 6) { float2 a = normalize(axis.xy); d += a * dot(d, a) * 0.09; }
+    if (kind == 4) d.y *= 1.04;
     float r = length(d), edge = 2.0 / (unit * R);
     float cover = smoothstep(1.0 + edge, 1.0 - edge, r);
-    float3 L = normalize(float3(-0.52, 0.50, 0.70)), n = float3(d, sqrt(max(1.0 - r * r, 0.0001)));
+    float3 L = normalize(float3(-0.60, 0.46, 0.60)), n = float3(d, sqrt(max(1.0 - r * r, 0.0001)));
     float ay = u.a.z + 0.3, ax = -u.a.w;
     float3x3 my = float3x3(float3(cos(ay), 0, sin(ay)), float3(0, 1, 0), float3(-sin(ay), 0, cos(ay)));
     float3x3 mx = float3x3(float3(1, 0, 0), float3(0, cos(ax), -sin(ax)), float3(0, sin(ax), cos(ax)));
-    float3 axis = normalize(float3(0.25, 0.90, 0.34));
+    float3x3 m = mx * my;
+    float limb = 1.0 - n.z;
 
     float3 colour = float3(0.0);
     if (cover > 0.0) {
-        float3 q = mx * (my * n);
+        float3 q = m * n;
         if (kind == 6) q = float3(q.x, dot(n, axis), q.z);
         if (kind == 0) {
-            float cell = 0.6 * fbm(q * 5.0 + 2.6 * fbm(q * 4.0)) + 0.4 * fbm(q * 22.0), dark = smoothstep(0.27, 0.20, fbm(q * 3.6 + 9.0));
-            colour = mix(float3(1.0, 0.42, 0.05), float3(1.0, 0.84, 0.36), smoothstep(0.26, 0.66, cell));
-            colour += float3(0.5, 0.45, 0.3) * smoothstep(0.60, 0.74, cell);
-            colour *= (0.62 + 0.38 * n.z) * (1.0 - 0.6 * dark);
-            colour = mix(colour, float3(1.0, 0.36, 0.05), 0.55 * pow(1.0 - n.z, 2.0));
+            // Boiling cells between dark lanes, brighter plages, a few spots with a paler ring.
+            float3 w = q + 0.22 * (float3(fbm(q * 3.0), fbm(q * 3.0 + 6.0), fbm(q * 3.0 + 12.0)) - 0.47);
+            float broad = fbm(w * 3.2), cell = noise(w * 34.0 + 3.0 * fbm(w * 9.0)), lace = 1.0 - abs(2.0 * fbm(w * 7.0 + 1.8 * broad) - 1.0);
+            float heat = 0.50 * smoothstep(0.25, 0.70, broad) + 0.24 * cell + 0.42 * smoothstep(0.72, 1.0, lace);
+            float spot = fbm(q * 3.6 + 9.0);
+            heat *= (1.0 - 0.45 * smoothstep(0.29, 0.25, spot)) * (1.0 - 0.6 * smoothstep(0.24, 0.20, spot));
+            colour = mix(float3(0.62, 0.10, 0.008), float3(1.45, 0.45, 0.045), smoothstep(0.05, 0.62, heat));
+            colour = mix(colour, float3(2.7, 1.45, 0.38), smoothstep(0.55, 1.05, heat));
+            // The edge is cooler, so it dims and reddens.
+            colour *= mix(float3(0.50, 0.22, 0.10), float3(1.12), pow(n.z, 0.55));
+            colour += float3(1.5, 0.42, 0.06) * pow(limb, 5.0);
         } else {
-            float3 bent = n;
-            if (kind == 3 || kind == 2) {
-                float k = 0.012, soft = kind == 3 ? 0.55 : 0.18;
+            float3 bent = n; float open = 1.0;
+            bool rock = kind == 2 || kind == 3;
+            if (rock || kind == 4 || kind == 5) {
+                float k = rock ? 0.007 : 0.012;
                 float3 t1 = normalize(cross(float3(0.1, 1.0, 0.2), q)), t2 = cross(q, t1);
-                float h = height(q, 0.0);
-                float3 g = t1 * (height(normalize(q + k * t1), 0.0) - h) + t2 * (height(normalize(q + k * t2), 0.0) - h);
-                bent = normalize(n - transpose(mx * my) * g / k * soft);
+                float h = relief(kind, q);
+                float3 g = t1 * (relief(kind, normalize(q + k * t1)) - h) + t2 * (relief(kind, normalize(q + k * t2)) - h);
+                bent = normalize(n - transpose(m) * g / k * (kind == 3 ? 0.85 : 1.0));
+                if (rock) open = sunlit(q, m * L, kind == 3 ? 0.0 : 0.55, height(q, kind == 3 ? 0.0 : 0.55));
             }
-            float light = max(dot(bent, L), 0.0);
+            float up = dot(n, L), night = smoothstep(-0.10, 0.16, up);
+            float light = lamp(dot(bent, L), kind == 5 ? 0.30 : rock ? 0.05 : 0.18) * night * open;
+            // Rock throws light straight back and stays bright to the rim; gas dims toward it.
+            light = rock ? mix(light, 2.0 * light / (light + max(n.z, 0.05) + 0.05), 0.30) : light * mix(1.0, pow(n.z, 0.45), 0.75);
             if (kind == 6) {
-                // The rings lay a band of shade across the ball.
-                float t = -dot(n, axis) / dot(L, axis); float reach = length(n + L * t);
-                if (t > 0.0 && reach > 1.25 && reach < 2.1) light *= 0.45;
+                float t = -dot(n, axis) / dot(L, axis), reach = length(n + L * t);
+                if (t > 0.0) light *= 1.0 - 0.82 * ringed(reach, 0.035);
             }
             float3 base = skin(kind, q);
+            float3 sun = mix(float3(1.0, 0.50, 0.26), float3(1.0, 0.97, 0.92), rock && kind == 3 ? 1.0 : smoothstep(-0.05, 0.40, up));   // air warms the last light
+            float3 fill = mix(float3(0.030, 0.022, 0.018), float3(0.020, 0.028, 0.046), 0.5 + 0.5 * n.y);
+            if (kind == 6) fill += float3(0.055, 0.042, 0.026) * smoothstep(0.5, -0.4, dot(n, axis));     // lit by its own rings
+            colour = base * (sun * light * 1.5 + fill * (0.6 + 0.4 * n.z));
+            // A second, faint cold light behind, so the night side keeps an outline.
+            colour += float3(0.10, 0.15, 0.26) * pow(limb, 3.5) * smoothstep(0.0, 0.9, dot(n, normalize(float3(0.75, -0.45, -0.25)))) * (kind >= 7 ? 0.0 : 0.55);
+            // Air glowing along the lit edge.
+            float3 air = kind == 2 ? float3(0.85, 0.52, 0.36) * 0.40 : kind == 4 ? float3(0.80, 0.66, 0.52) * 0.30 : kind == 5 ? float3(1.0, 0.82, 0.52) * 0.95 : kind == 6 ? float3(0.9, 0.74, 0.48) * 0.28 : float3(0.0);
+            colour += air * pow(limb, 2.6) * smoothstep(-0.30, 0.75, up);
             if (kind >= 7) {
-                // Eclipses: a dark ball with the Sun just behind its edge.
-                float rim = pow(1.0 - n.z, 2.4) * smoothstep(-0.9, 0.7, dot(normalize(d + 1e-4), L.xy));
-                colour = base * (0.35 + 0.75 * light) + (kind == 7 ? float3(0.62, 0.78, 1.0) : float3(1.0, 0.56, 0.26)) * rim * 1.9;
-            } else {
-                colour = film(base * (0.045 + 1.25 * light));
-                colour = pow(colour, float3(1.0 / 1.25));
+                // Eclipses: the Sun just behind the edge, with one bead of it breaking through.
+                float2 out = normalize(d + 1e-4), from = normalize(float2(-0.62, 0.60));
+                float near = dot(out, from), rim = pow(limb, 5.0) * smoothstep(-0.75, 0.95, near);
+                float3 fire = kind == 7 ? float3(0.42, 0.66, 1.25) : float3(1.45, 0.46, 0.12);
+                colour = base * (0.22 + 0.50 * light) + fire * (0.10 * pow(limb, 1.8) * smoothstep(-0.9, 0.8, near) + 2.4 * rim);
+                colour += (fire + 0.8) * 9.0 * exp(-170.0 * dot(d - from * 0.985, d - from * 0.985));
             }
         }
     }
     float alpha = cover;
-    if (kind == 6) {
-        float3 at = float3(d, -(d.x * axis.x + d.y * axis.y) / axis.z);
-        float reach = length(at), soft = 3.0 * edge;
-        float band = smoothstep(1.25, 1.25 + soft, reach) * smoothstep(2.1, 2.1 - soft, reach);
-        band *= 1.0 - 0.85 * smoothstep(0.05 + soft, 0.02, abs(reach - 1.80));
-        float along = dot(at, L);
-        float shade = along < 0.0 && dot(at, at) - along * along < 1.0 ? 0.12 : 1.0;
-        float3 dust = mix(float3(0.62, 0.50, 0.36), float3(0.92, 0.82, 0.64), noise(float3(reach * 16.0, 1.0, 4.0))) * shade;
-        float front = (r > 1.0 || at.z > n.z) ? 1.0 : 1.0 - cover;
-        band *= front * 0.95;
-        colour = mix(colour * alpha, dust, band);
-        alpha = max(alpha, band);
-        return float4(min(colour, float3(alpha)), alpha);
+    colour *= cover;
+    if (kind == 0 && r > 0.97) {
+        // The corona: thin streamers, uneven round the disc.
+        float2 a = d / r;
+        float stream = 0.45 + 1.1 * fbm(float3(a * 3.2, 0.7 * r)) * (0.6 + 0.8 * noise(float3(a * 11.0, 3.0)));
+        colour += (1.0 - cover) * float3(1.0, 0.36, 0.07) * 0.42 * stream * exp(-(r - 1.0) * 11.0) * smoothstep(1.36, 1.10, r);
     }
-    return float4(clamp(colour, 0.0, 1.0) * alpha, alpha);
+    if (kind == 6) {
+        float3 at = float3(flat, -(flat.x * axis.x + flat.y * axis.y) / axis.z);
+        float reach = length(at), thick = ringed(reach, 1.5 * edge);
+        float along = dot(at, L), off = sqrt(max(dot(at, at) - along * along, 0.0));
+        float shade = along < 0.0 ? mix(0.03, 1.0, smoothstep(0.93, 1.05, off)) : 1.0;                 // the ball's own shadow, soft at the edge
+        float3 dust = mix(float3(0.50, 0.38, 0.25), float3(0.92, 0.79, 0.58), smoothstep(1.3, 1.8, reach) * (0.55 + 0.45 * noise(float3(reach * 26.0, 1.0, 4.0))));
+        dust *= shade * (0.95 + 0.25 * dot(normalize(at), L));
+        float band = thick * ((r > 1.0 || at.z > n.z) ? 1.0 : 1.0 - cover);
+        colour = mix(colour, dust, band);
+        alpha = max(alpha, band);
+    }
+    return float4(colour, alpha);
 }
 
-fragment float4 planet(Out in [[stage_in]], constant Uniforms &u [[buffer(0)]]) {
+fragment Light planet(Out in [[stage_in]], constant Uniforms &u [[buffer(0)]]) {
     int count = max(int(u.frame.w), 1);
     float4 sum = float4(0.0);
-    for (int i = 0; i < count; i++) {
-        float2 jitter = count == 1 ? float2(0.0) : fract(float2(i + 0.5) * float2(0.7548777, 0.5698403)) - 0.5;
-        sum += planetAt(in.position.xy + jitter, u);
-    }
-    return sum / float(count);
+    for (int i = 0; i < count; i++) sum += min(planetAt(in.position.xy + spread(i, count), u), 5.0);
+    return split(sum / float(count));
 }
 """

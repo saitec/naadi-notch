@@ -103,7 +103,7 @@ public struct NaadiOnboarding: View {
         VStack(alignment: .leading, spacing: 0) {
             title("समय", "Your birth time")
             ZStack {
-                if !timeKnown || (6..<18).contains(hour) { Sphere(.sun).transition(.blurReplace) }
+                if !timeKnown || (6..<18).contains(hour) { Sphere(.sun).padding(-20).transition(.blurReplace) }
                 else { Sphere(elongation: MoonPhase.angle(at: date)).transition(.blurReplace) }
             }
             .animation(.smooth, value: hour)

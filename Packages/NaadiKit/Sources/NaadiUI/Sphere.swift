@@ -60,8 +60,8 @@ struct SmallSphere: View {
     let size: CGFloat
 
     var body: some View {
-        // Both drawings leave room in their frame: stars round the Moon, rings round Saturn.
-        let frame = size / (graha == .moon ? 0.80 : graha == .saturn ? 0.60 : 0.90)
+        // The drawings leave room in their frame for glow, stars and rings.
+        let frame = size / (graha == .saturn ? 0.55 : graha == .sun ? 0.72 : 0.80)
         Sphere(graha, elongation: elongation).environment(\.naadiStill, true)
             .frame(width: frame, height: frame).frame(width: size, height: size)
             .allowsHitTesting(false)

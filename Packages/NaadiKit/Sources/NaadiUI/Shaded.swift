@@ -8,6 +8,7 @@
 //
 
 import MetalKit
+import MetalPerformanceShaders
 import SwiftUI
 
 enum Shader: String, CaseIterable { case moon, planet }
@@ -117,6 +118,7 @@ final class Renderer {
     let device: MTLDevice
     private let queue: MTLCommandQueue
     private var pipelines: [Shader: MTLRenderPipelineState] = [:]
+    private let finish: MTLRenderPipelineState
 
     private init?() {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { return nil }
@@ -126,9 +128,14 @@ final class Renderer {
                 let descriptor = MTLRenderPipelineDescriptor()
                 descriptor.vertexFunction = library.makeFunction(name: "cover")
                 descriptor.fragmentFunction = library.makeFunction(name: shader.rawValue)
-                descriptor.colorAttachments[0].pixelFormat = Self.format
+                for i in 0...1 { descriptor.colorAttachments[i].pixelFormat = .rgba16Float }
                 pipelines[shader] = try device.makeRenderPipelineState(descriptor: descriptor)
             }
+            let descriptor = MTLRenderPipelineDescriptor()
+            descriptor.vertexFunction = library.makeFunction(name: "cover")
+            descriptor.fragmentFunction = library.makeFunction(name: "finish")
+            descriptor.colorAttachments[0].pixelFormat = Self.format
+            finish = try device.makeRenderPipelineState(descriptor: descriptor)
         } catch {
             NSLog("Naadi: shaders failed, using flat shapes. \(error)")
             return nil
@@ -142,14 +149,59 @@ final class Renderer {
 
     private struct Uniforms { var frame: SIMD4<Float>; var inputs: Inputs }
 
-    func draw(_ shader: Shader, _ inputs: Inputs, _ pass: MTLRenderPassDescriptor, size: CGSize, time: Double, samples: Int, finish: (MTLCommandBuffer) -> Void) {
-        guard let buffer = queue.makeCommandBuffer(), let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
+    /// Where a frame is built up before it reaches the screen: raw light, its
+    /// bright part, and that part shrunk and blurred twice for the bloom.
+    private struct Bench {
+        let light, glow, small, tight, wide: MTLTexture
+        let blurs: [MPSImageGaussianBlur]
+    }
+    private var benches: [SIMD2<Int>: Bench] = [:]
+    private lazy var shrink = MPSImageBilinearScale(device: device)
+
+    private func bench(_ w: Int, _ h: Int) -> Bench? {
+        if let kept = benches[SIMD2(w, h)] { return kept }
+        if benches.count > 5 { benches.removeAll() }
+        func texture(_ w: Int, _ h: Int) -> MTLTexture? {
+            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba16Float, width: w, height: h, mipmapped: false)
+            d.usage = [.renderTarget, .shaderRead, .shaderWrite]
+            d.storageMode = .private
+            return device.makeTexture(descriptor: d)
+        }
+        let sw = max(w / 3, 1), sh = max(h / 3, 1), unit = Float(min(sw, sh))
+        guard let light = texture(w, h), let glow = texture(w, h), let small = texture(sw, sh), let tight = texture(sw, sh), let wide = texture(sw, sh) else { return nil }
+        let blurs = [Float(0.018), 0.065].map { part in
+            let blur = MPSImageGaussianBlur(device: device, sigma: max(unit * part, 0.5))
+            blur.edgeMode = .zero
+            return blur
+        }
+        let made = Bench(light: light, glow: glow, small: small, tight: tight, wide: wide, blurs: blurs)
+        benches[SIMD2(w, h)] = made
+        return made
+    }
+
+    func draw(_ shader: Shader, _ inputs: Inputs, _ pass: MTLRenderPassDescriptor, size: CGSize, time: Double, samples: Int, finish done: (MTLCommandBuffer) -> Void) {
+        guard let bench = bench(Int(size.width), Int(size.height)), let buffer = queue.makeCommandBuffer() else { return }
         var uniforms = Uniforms(frame: SIMD4(Float(size.width), Float(size.height), Float(time), Float(samples)), inputs: inputs)
-        encoder.setRenderPipelineState(pipelines[shader]!)
-        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 0)
-        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
-        encoder.endEncoding()
-        finish(buffer)
+        func cover(_ pass: MTLRenderPassDescriptor, _ pipeline: MTLRenderPipelineState, _ textures: [MTLTexture]) {
+            guard let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
+            encoder.setRenderPipelineState(pipeline)
+            encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 0)
+            encoder.setFragmentTextures(textures, range: 0..<textures.count)
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+            encoder.endEncoding()
+        }
+        let first = MTLRenderPassDescriptor()
+        for (i, texture) in [bench.light, bench.glow].enumerated() {
+            first.colorAttachments[i].texture = texture
+            first.colorAttachments[i].loadAction = .dontCare
+            first.colorAttachments[i].storeAction = .store
+        }
+        cover(first, pipelines[shader]!, [])
+        shrink.encode(commandBuffer: buffer, sourceTexture: bench.glow, destinationTexture: bench.small)
+        bench.blurs[0].encode(commandBuffer: buffer, sourceTexture: bench.small, destinationTexture: bench.tight)
+        bench.blurs[1].encode(commandBuffer: buffer, sourceTexture: bench.small, destinationTexture: bench.wide)
+        cover(pass, finish, [bench.light, bench.tight, bench.wide])
+        done(buffer)
         buffer.commit()
     }
 
