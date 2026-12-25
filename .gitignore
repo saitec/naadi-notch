@@ -53,3 +53,7 @@ build/
 *.xcarchive
 *.dSYM
 
+
+# Command Line Tools build
+scripts/clt/Sources/
+scripts/clt/Package.resolved

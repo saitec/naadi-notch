@@ -10,12 +10,13 @@ import Defaults
 import EventKit
 import KeyboardShortcuts
 import LaunchAtLogin
+import NaadiUI
 import Sparkle
 import SwiftUI
 import SwiftUIIntrospect
 
 struct SettingsView: View {
-    @State private var selectedTab = "General"
+    @State private var selectedTab = "Naadi"
     @State private var accentColorUpdateTrigger = UUID()
 
     let updaterController: SPUStandardUpdaterController?
@@ -27,6 +28,9 @@ struct SettingsView: View {
     var body: some View {
         NavigationSplitView {
             List(selection: $selectedTab) {
+                NavigationLink(value: "Naadi") {
+                    Label("Naadi", systemImage: "moon.stars")
+                }
                 NavigationLink(value: "General") {
                     Label("General", systemImage: "gear")
                 }
@@ -71,6 +75,8 @@ struct SettingsView: View {
         } detail: {
             Group {
                 switch selectedTab {
+                case "Naadi":
+                    NaadiSettingsView()
                 case "General":
                     GeneralSettings()
                 case "Appearance":
@@ -865,8 +871,6 @@ struct About: View {
                     Text("Version info")
                 }
 
-                UpdaterSettingsView(updater: updaterController.updater)
-
                 HStack(spacing: 30) {
                     Spacer(minLength: 0)
                     Button {
@@ -879,7 +883,7 @@ struct About: View {
                                 .resizable()
                                 .aspectRatio(contentMode: .fit)
                                 .frame(width: 18)
-                            Text("GitHub")
+                            Text("Boring Notch on GitHub")
                         }
                         .contentShape(Rectangle())
                     }
@@ -889,7 +893,7 @@ struct About: View {
             }
             VStack(spacing: 0) {
                 Divider()
-                Text("Made with 🫶🏻 by not so boring not.people")
+                Text("Built on Boring Notch by The Boring Team. Astronomy by Swiss Ephemeris.")
                     .foregroundStyle(.secondary)
                     .padding(.top, 5)
                     .padding(.bottom, 7)
@@ -903,7 +907,6 @@ struct About: View {
             //                openWindow(id: "onboarding")
             //            }
             //            .controlSize(.extraLarge)
-            CheckForUpdatesView(updater: updaterController.updater)
         }
         .navigationTitle("About")
     }

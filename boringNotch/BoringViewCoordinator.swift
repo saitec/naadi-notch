@@ -8,6 +8,7 @@
 import AppKit
 import Combine
 import Defaults
+import NaadiUI
 import SwiftUI
 
 enum SneakContentType {
@@ -50,7 +51,10 @@ struct ExpandedItem {
 class BoringViewCoordinator: ObservableObject {
     static let shared = BoringViewCoordinator()
 
-    @Published var currentView: NotchViews = .home
+    /// The tab the notch goes back to when it closes.
+    var restingView: NotchViews { NaadiStore.shared.isDefaultTab ? .naadi : .home }
+
+    @Published var currentView: NotchViews = NaadiStore.shared.isDefaultTab ? .naadi : .home
     @Published var helloAnimationRunning: Bool = false
     private var sneakPeekDispatch: DispatchWorkItem?
     private var expandingViewDispatch: DispatchWorkItem?
@@ -66,7 +70,7 @@ class BoringViewCoordinator: ObservableObject {
             if !alwaysShowTabs {
                 openLastTabByDefault = false
                 if ShelfStateViewModel.shared.isEmpty || !Defaults[.openShelfByDefault] {
-                    currentView = .home
+                    currentView = restingView
                 }
             }
         }
@@ -295,6 +299,6 @@ class BoringViewCoordinator: ObservableObject {
     }
     
     func showEmpty() {
-        currentView = .home
+        currentView = restingView
     }
 }

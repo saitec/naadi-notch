@@ -10,6 +10,7 @@ import AVFoundation
 import Combine
 import Defaults
 import KeyboardShortcuts
+import NaadiUI
 import SwiftUI
 import SwiftUIIntrospect
 
@@ -23,6 +24,7 @@ struct ContentView: View {
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var brightnessManager = BrightnessManager.shared
     @ObservedObject var volumeManager = VolumeManager.shared
+    @ObservedObject var naadi = NaadiStore.shared
     @State private var hoverTask: Task<Void, Never>?
     @State private var isHovering: Bool = false
     @State private var anyDropDebounceTask: Task<Void, Never>?
@@ -75,9 +77,17 @@ struct ContentView: View {
             && !vm.hideOnClosed
         {
             chinWidth += (2 * max(0, vm.effectiveClosedNotchHeight - 12) + 20)
+        } else if showsClosedNaadi {
+            chinWidth += (2 * max(0, vm.effectiveClosedNotchHeight - 12) + 20)
         }
 
         return chinWidth
+    }
+
+    /// Music and the idle face are checked first and keep priority.
+    private var showsClosedNaadi: Bool {
+        !coordinator.expandingView.show && vm.notchState == .closed && naadi.showWhenClosed
+            && naadi.reading != nil && !vm.hideOnClosed
     }
 
     var body: some View {
@@ -292,6 +302,8 @@ struct ContentView: View {
                               .frame(alignment: .center)
                       } else if !coordinator.expandingView.show && vm.notchState == .closed && (!musicManager.isPlaying && musicManager.isPlayerIdle) && Defaults[.showNotHumanFace] && !vm.hideOnClosed  {
                           BoringFaceAnimation()
+                      } else if showsClosedNaadi {
+                          NaadiClosedView(notchWidth: vm.closedNotchSize.width, height: vm.effectiveClosedNotchHeight)
                        } else if vm.notchState == .open {
                            BoringHeader()
                                .frame(height: max(24, vm.effectiveClosedNotchHeight))
@@ -345,6 +357,8 @@ struct ContentView: View {
             if vm.notchState == .open {
                 VStack {
                     switch coordinator.currentView {
+                    case .naadi:
+                        NaadiNotchView { SettingsWindowController.shared.showWindow() }
                     case .home:
                         NotchHomeView(albumArtNamespace: albumArtNamespace)
                     case .shelf:
