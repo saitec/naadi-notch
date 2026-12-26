@@ -124,7 +124,7 @@ Birth details stay on your Mac. The only thing sent is the place you type or pin
 
 - **The words.** Edit `Phrases` in `DayReading.swift`. The report's lines are in `Resources/library`.
 - **The look.** The pages are in `NaadiNotchView.swift`, the planets in `Shaders.swift`.
-- **The icon.** It is a 3D scene in `design/clay.py`: a crescent holding a dot, the chandrabindu.
+- **The icon.** The diamond at the heart of a birth chart, one planet inside, an orbit around it. Drawn by `design/icon.py`.
 - **Setup, settings, report.** Start with `NaadiOnboarding.swift`, `SettingsPages.swift` and `ReportView.swift`.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the steps, and a table for when something goes wrong. To see every page as a picture without opening the app:

@@ -20,7 +20,7 @@ swift run --package-path Packages/NaadiKit naadi-snapshots places pune   # try t
 - `Packages/NaadiKit/Sources/NaadiUI`: the notch pages, setup, settings, report and planet shaders.
 - `Packages/NaadiKit/Sources/CSwissEph`: Swiss Ephemeris. Third-party, do not edit.
 - `boringNotch/components/Settings/NaadiWindows.swift`: the settings, report and hello windows, and the list of extras.
-- `design/clay.py`: the app icon and the installer's wall, as 3D scenes rendered with Blender from Python. `design/finish_icon.swift` cuts the icon to size.
+- `design/icon.py`: draws the app icon, and `design/finish_icon.swift` cuts it to size. `design/installer_wall.py`: the installer's wall, a 3D scene rendered with Blender.
 - `Configuration/dmg`: the installer window's layout, and the words on its wall in `background.swift`.
 - `boringNotch/`: the host app. Keep edits here small so upstream changes still merge.
 

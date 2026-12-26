@@ -1,5 +1,5 @@
 // Writes the words on the installer's wall, at 1x and 2x.
-//   python design/clay.py wall wall.png 1440 110
+//   python design/installer_wall.py wall.png 1440 80
 //   swiftc background.swift -o draw && ./draw wall.png <out folder>
 //   tiffutil -cathidpicheck background.png background@2x.png -out .background/background.tiff
 import AppKit
@@ -21,7 +21,7 @@ for scale in [1, 2] {
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
     NSGraphicsContext.current!.imageInterpolation = .high
     wall.draw(in: NSRect(origin: .zero, size: size))
-    write("Hang the Moon", .systemFont(ofSize: 29, weight: .bold), 0.08, top: 58, tight: -0.6)
+    write("Bring the sky in", .systemFont(ofSize: 29, weight: .bold), 0.08, top: 58, tight: -0.6)
     write("Drag Naadi Notch into Applications.", .systemFont(ofSize: 14, weight: .medium), 0.36, top: 98)
     write("If macOS blocks it the first time, open System", .systemFont(ofSize: 11, weight: .medium), 0.45, top: 396)
     write("Settings, Privacy & Security, and press Open Anyway.", .systemFont(ofSize: 11, weight: .medium), 0.45, top: 412)
