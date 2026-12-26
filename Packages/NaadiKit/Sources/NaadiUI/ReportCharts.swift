@@ -258,7 +258,7 @@ struct TotalBars: View {
             ForEach(0..<12, id: \.self) { house in
                 let n = depth.total[(first + house) % 12]
                 BarMark(x: .value("House", "\(house + 1)"), y: .value("Points", Double(n) * progress), width: .ratio(0.72))
-                    .foregroundStyle(n >= 30 ? Ink.good : n >= 25 ? Color(nsColor: .systemYellow) : Ink.mild).clipShape(.rect(cornerRadius: 8, style: .continuous))
+                    .foregroundStyle(Color.white.opacity(n >= 28 ? 0.8 : 0.32)).clipShape(.rect(cornerRadius: 8, style: .continuous))
                     .annotation(position: .top, spacing: 4) { Text("\(n)").type(.note, .semibold).monospacedDigit().opacity(progress) }
             }
             RuleMark(y: .value("Average", 28)).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 4])).foregroundStyle(Ink.soft)
@@ -278,30 +278,32 @@ struct GlanceWeb: View {
     @State private var under: Graha?
 
     private var lines: [(from: Graha, to: Graha)] {
-        let seven = Graha.allCases.prefix(7)
-        return seven.flatMap { a in seven.filter { b in
-            b != a && (analysis[a].sign == analysis[b].sign || ChartAnalysis.glances(a).contains((analysis[b].sign - analysis[a].sign + 12) % 12 + 1))
+        Graha.allCases.prefix(7).flatMap { a in Graha.allCases.filter { b in
+            b != a && ChartAnalysis.glances(a).contains((analysis[b].sign - analysis[a].sign + 12) % 12 + 1)
         }.map { (a, $0) } }
     }
+
+    /// Rahu and Ketu are looked at, but nobody has a view of them.
+    private func regard(_ from: Graha, _ to: Graha) -> Regard { to.rawValue < 7 ? depth.regard(from, to) : .neutral }
 
     var body: some View {
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height), r = side * 0.36, centre = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
             let at = { (graha: Graha) -> CGPoint in
-                let a = Double(graha.rawValue) / 7 * 2 * .pi - .pi / 2
+                let a = Double(graha.rawValue) / 9 * 2 * .pi - .pi / 2
                 return CGPoint(x: centre.x + cos(a) * r, y: centre.y + sin(a) * r)
             }
             ZStack {
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                     let on = under == nil || under == line.from, a = at(line.from), b = at(line.to)
                     let pull = CGPoint(x: (a.x + b.x) * 0.275 + centre.x * 0.45, y: (a.y + b.y) * 0.275 + centre.y * 0.45)
-                    let width: CGFloat = on && under != nil ? 3.5 : 2
+                    let width: CGFloat = on && under != nil ? 4 : 3
                     Path { p in p.move(to: a); p.addQuadCurve(to: b, control: pull) }
-                        .trim(from: 0, to: progress).stroke(depth.regard(line.from, line.to).tint.opacity(on ? 0.95 : 0.1), style: StrokeStyle(lineWidth: width, lineCap: .round, dash: analysis[line.from].sign == analysis[line.to].sign ? [2, 7] : []))
+                        .trim(from: 0, to: progress).stroke(regard(line.from, line.to).tint.opacity(on ? 0.95 : 0.1), style: StrokeStyle(lineWidth: width, lineCap: .round))
                 }
-                ForEach(Graha.allCases.prefix(7), id: \.self) { graha in
+                ForEach(Graha.allCases, id: \.self) { graha in
                     VStack(spacing: 8) {
-                        SmallSphere(graha: graha, size: side * 0.12).scaleEffect(under == graha ? 1.12 : 1)
+                        SmallSphere(graha: graha, size: side * 0.10).scaleEffect(under == graha ? 1.12 : 1)
                         Text(graha.english).type(.note, .semibold)
                     }
                     .padding(8).background(Ink.page, in: .rect(cornerRadius: 16))
@@ -312,7 +314,14 @@ struct GlanceWeb: View {
             .animation(Glide.quick, value: under)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(lines.map { "\($0.from.english) looks at \($0.to.english), \(depth.regard($0.from, $0.to).label)" }.joined(separator: ". "))
+        .accessibilityLabel(lines.map { "\($0.from.english) looks at \($0.to.english), \(regard($0.from, $0.to).label)" }.joined(separator: ". "))
+    }
+}
+
+/// What the five colours of opinion mean.
+struct RegardKey: View {
+    var body: some View {
+        HStack(spacing: 8) { ForEach([Regard.great, .friend, .neutral, .rival, .bitter], id: \.self) { one in HStack(spacing: 4) { Image(systemName: one.symbol).type(.caption, .bold).foregroundStyle(one.tint); Text(one.label).type(.note).lineLimit(1) } } }
     }
 }
 
@@ -443,55 +452,27 @@ struct SaturnLife: View {
     }
 }
 
-/// All 81 parts of a life: nine periods down, nine parts across each.
-struct LifeMap: View {
+/// One period, cut into the nine smaller turns inside it.
+struct PartsBar: View {
     let chart: BirthChart
-    let periods: [LifePeriod]
+    let period: LifePeriod
     let now: Date
-    let progress: Double
 
     var body: some View {
-        VStack(spacing: 8) {
-            ForEach(periods) { period in
-                let middle = period.window.start + period.window.end.timeIntervalSince(period.window.start) / 2
-                let parts = chart.parts(at: middle).filter { $0.window.end > period.window.start }, live = period.window.contains(now)
-                HStack(spacing: 16) {
-                    SmallSphere(graha: period.lord, size: 24)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(period.lord.english).type(.body, .semibold)
-                        Text("\(period.window.start.formatted(.dateTime.year())) to \(period.window.end.formatted(.dateTime.year()))").type(.caption).foregroundStyle(Ink.soft).monospacedDigit()
-                    }
-                    .frame(width: 96, alignment: .leading)
-                    GeometryReader { geo in
-                        let whole = period.window.end.timeIntervalSince(period.window.start)
-                        ZStack(alignment: .leading) {
-                            ForEach(parts, id: \.window.start) { part in
-                                let from = max(part.window.start, period.window.start).timeIntervalSince(period.window.start) / whole, to = part.window.end.timeIntervalSince(period.window.start) / whole
-                                RoundedRectangle(cornerRadius: 4, style: .continuous).fill(part.lord.tint.opacity(part.window.contains(now) ? 1 : live ? 0.55 : 0.34))
-                                    .frame(width: max(2, geo.size.width * (to - from) * progress - 2)).offset(x: geo.size.width * from)
-                                    .help("\(period.lord.english), \(part.lord.english) part: \(part.window.start.formatted(.dateTime.month(.abbreviated).year())) to \(part.window.end.formatted(.dateTime.month(.abbreviated).year()))")
-                            }
-                            if live { Capsule().fill(.white).frame(width: 3, height: 32).offset(x: geo.size.width * now.timeIntervalSince(period.window.start) / whole - 1.5) }
-                        }
-                        .frame(maxHeight: .infinity)
-                    }
-                    .frame(height: live ? 34 : 24)
-                    .overlay(alignment: .bottomLeading) {
-                        // The turn you are in names its pieces, so colour isn't the only sign.
-                        if live { GeometryReader { geo in
-                            let whole = period.window.end.timeIntervalSince(period.window.start)
-                            ForEach(parts, id: \.window.start) { part in
-                                let from = max(part.window.start, period.window.start).timeIntervalSince(period.window.start) / whole, to = part.window.end.timeIntervalSince(period.window.start) / whole
-                                Text(part.lord.english.prefix(2)).type(.caption, .semibold).foregroundStyle(part.window.contains(now) ? Ink.words : Ink.soft).fixedSize()
-                                    .position(x: geo.size.width * (from + to) / 2, y: geo.size.height + 10)
-                            }
-                        } }
-                    }
-                    .padding(.bottom, live ? 16 : 0)
-                }
-                .opacity(period.window.end < now ? 0.6 : 1)
+        let middle = period.window.start + period.window.end.timeIntervalSince(period.window.start) / 2, whole = period.window.end.timeIntervalSince(period.window.start)
+        let parts = chart.parts(at: middle).filter { $0.window.end > period.window.start }, live = period.window.contains(now)
+        GeometryReader { geo in
+            ForEach(parts, id: \.window.start) { part in
+                let from = max(part.window.start, period.window.start).timeIntervalSince(period.window.start) / whole, to = part.window.end.timeIntervalSince(period.window.start) / whole, here = part.window.contains(now)
+                RoundedRectangle(cornerRadius: 4, style: .continuous).fill(part.lord.tint.opacity(here || !live ? 1 : 0.5))
+                    .frame(width: max(2, geo.size.width * (to - from) - 2), height: 24).offset(x: geo.size.width * from)
+                    .help("\(part.lord.english) part: \(part.window.start.formatted(.dateTime.month(.abbreviated).year())) to \(part.window.end.formatted(.dateTime.month(.abbreviated).year()))")
+                Text(part.lord.english.prefix(2)).type(.caption, .semibold).foregroundStyle(here ? Ink.words : Ink.soft).fixedSize()
+                    .position(x: geo.size.width * (from + to) / 2, y: 36)
             }
+            if live { Capsule().fill(.white).frame(width: 3, height: 32).offset(x: geo.size.width * now.timeIntervalSince(period.window.start) / whole - 1.5, y: -4) }
         }
+        .frame(height: 48).accessibilityHidden(true)
     }
 }
 
@@ -501,10 +482,18 @@ struct Ahead: View {
     let now: Date
     let progress: Double
 
+    /// A slow planet steps back over a border and returns. Each sign is shown once, from when it arrives to stay.
+    static func settled(_ stays: [Stay]) -> [Stay] {
+        stays.reduce(into: []) { out, one in
+            if out.count > 1, out[out.count - 2].sign == one.sign { out.removeLast() }
+            if let last = out.last, last.sign == one.sign { out[out.count - 1] = Stay(graha: one.graha, sign: one.sign, house: one.house, window: .init(start: last.window.start, end: one.window.end)) } else { out.append(one) }
+        }
+    }
+
     var body: some View {
         VStack(spacing: 8) {
             ForEach([Graha.saturn, .jupiter, .rahu, .ketu], id: \.self) { graha in
-                let mine = stays.filter { $0.graha == graha }, end = mine.last!.window.end, whole = end.timeIntervalSince(now)
+                let mine = Self.settled(stays.filter { $0.graha == graha }), end = mine.last!.window.end, whole = end.timeIntervalSince(now)
                 HStack(spacing: 16) {
                     SmallSphere(graha: graha, size: 32)
                     Text(graha.english).type(.body, .semibold).frame(width: 64, alignment: .leading)
@@ -515,12 +504,12 @@ struct Ahead: View {
                                 RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Ink.raised)
                                     .overlay(alignment: .bottom) { Capsule().fill(Library.passesWell(graha, stay.house) ? Ink.good : Ink.mild).frame(height: 4).padding(4) }
                                     .overlay {
-                                        if width > 52 {
+                                        if width > 32 {
                                             VStack(spacing: 0) {
-                                                Text(Names.signsEnglish[stay.sign]).type(.note, .bold)
+                                                Text(Names.signsEnglish[stay.sign]).type(width > 64 ? .note : .caption, .bold)
                                                 Text(HouseName.all[stay.house - 1].short).type(.caption, .medium).foregroundStyle(Ink.soft)
                                             }
-                                            .foregroundStyle(Ink.words).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 4).padding(.bottom, 8)
+                                            .foregroundStyle(Ink.words).lineLimit(1).minimumScaleFactor(0.7).padding(.bottom, 8)
                                         }
                                     }
                                     .frame(width: max(2, width * progress - 3)).offset(x: geo.size.width * from)

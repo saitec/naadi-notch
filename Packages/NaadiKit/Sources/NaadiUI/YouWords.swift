@@ -58,7 +58,7 @@ struct YouWords: View {
 
     private func sample(_ style: ChartStyle) -> some View {
         let reading = store.reading ?? NotchTour.example
-        return KundliChart(style: style, first: reading?.chart.lagnaSign ?? 0, hasLagna: reading?.chart.lagnaSign != nil, places: Graha.allCases.compactMap { g in reading.map { (g, Int($0.chart.longitudes[g]! / 30)) } })
+        return KundliChart(style: style, first: reading?.chart.lagnaSign ?? 0, hasLagna: reading?.chart.lagnaSign != nil, places: Graha.allCases.compactMap { g in reading.map { (g, Int($0.chart.longitudes[g]! / 30)) } }, dots: true)
             .frame(width: 144, height: 144).padding(16).frame(maxWidth: .infinity).background(Ink.wash).allowsHitTesting(false)
     }
 

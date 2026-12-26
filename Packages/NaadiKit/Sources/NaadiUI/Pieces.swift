@@ -136,7 +136,8 @@ struct Fold<Label: View, Content: View>: View {
                 HStack(spacing: 16) {
                     label
                     Spacer(minLength: 8)
-                    Image(systemName: "chevron.right").type(.note, .bold).foregroundStyle(Ink.soft).rotationEffect(.degrees(shown ? 90 : 0))
+                    // Down for what opens here, right for what leads away.
+                    Image(systemName: "chevron.down").type(.note, .bold).foregroundStyle(Ink.soft).rotationEffect(.degrees(shown ? 180 : 0))
                 }
                 .padding(.vertical, 8).frame(minHeight: 48).contentShape(Rectangle())
             }

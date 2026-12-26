@@ -29,13 +29,13 @@ struct PlaceField: View {
                     Text("\(shown.coordinates) · \(shown.timeZoneID)")
                         .type(.note).foregroundStyle(Ink.soft)
                 }
-                Button("Change") { editing = true }
+                Button("Change") { editing = true }.buttonStyle(Quiet())
             }
         } else {
             HStack {
                 TextField(label, text: $query, prompt: Text("City, or latitude, longitude")).onSubmit(search)
-                if searching { ProgressView().controlSize(.small) } else { Button("Find", action: search).disabled(query.isEmpty) }
-                if editing { Button("Cancel") { reset() } }
+                if searching { ProgressView().controlSize(.small) } else { Button("Find", action: search).buttonStyle(Quiet()).disabled(query.isEmpty) }
+                if editing { Button("Cancel") { reset() }.buttonStyle(Quiet()) }
             }
                 .task(id: query) {
                     guard query.count > 2, (try? await Task.sleep(for: .milliseconds(350))) != nil else { return }

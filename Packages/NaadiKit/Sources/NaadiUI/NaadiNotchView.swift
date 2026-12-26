@@ -213,6 +213,22 @@ private extension String {
     var firstSentence: String { components(separatedBy: ". ").first.map { $0.hasSuffix(".") ? $0 : $0 + "." } ?? self }
 }
 
+/// Four directions, one of them to leave alone.
+private struct Compass: View {
+    let barred: String
+    var body: some View {
+        ZStack {
+            Circle().stroke(Ink.raised, lineWidth: 8)
+            ForEach(Array(["north", "east", "south", "west"].enumerated()), id: \.offset) { i, name in
+                let bad = name == barred, turn = Angle.degrees(Double(i) * 90)
+                if bad { Circle().trim(from: 0.375, to: 0.625).rotation(.degrees(Double(i) * 90 + 90)).stroke(Ink.bad, style: StrokeStyle(lineWidth: 8, lineCap: .round)) }
+                Text(name.prefix(1).uppercased()).type(.heading, .bold).foregroundStyle(bad ? Ink.bad : Ink.soft).rotationEffect(-turn).offset(y: -40).rotationEffect(turn)
+            }
+        }
+        .padding(4).accessibilityElement(children: .ignore).accessibilityLabel("Avoid \(barred)")
+    }
+}
+
 /// The day's colours as lit balls, and its numbers under them.
 struct Orbs: View {
     let colours: [DayColour]
@@ -417,7 +433,11 @@ struct TacticalPage: View {
         }
         for one in reading.skips(at: now).prefix(3) {
             out.append(BarItem("skip " + one.short, .symbol(one.icon), one.title, one.detail.firstSentence) {
-                Beside(word: "Skip", line: one.window.map { clock.range($0) } ?? "All day") { Lamp(icon: one.icon, colour: Ink.bad, isOn: false, size: 96) }.help(one.why)
+                Group {
+                    if one.short.hasPrefix("Going") { Beside(word: p.shool.capitalized, line: "Not today") { Compass(barred: p.shool) } }
+                    else { dial(nil, one.window == nil ? "All day" : "Until", one.window.map { clock.short($0.end) } ?? "Leave it") }
+                }
+                .help(one.why)
             })
         }
         return out

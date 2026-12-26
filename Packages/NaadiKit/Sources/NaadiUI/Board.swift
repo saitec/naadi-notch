@@ -31,6 +31,12 @@ public struct BoardChart: Equatable {
 
     init(first: Int, hasLagna: Bool, signs: [Int], elongation: Double) { (self.first, self.hasLagna, self.signs, self.elongation) = (first, hasLagna, signs, elongation) }
 
+    /// Today's sky, over the houses of the birth chart.
+    init(_ analysis: ChartAnalysis, today reading: DayReading, at now: Date) {
+        let birth = BoardChart(analysis), there = Dictionary(uniqueKeysWithValues: reading.transits.map { ($0.graha, $0.sign) })
+        self.init(first: birth.first, hasLagna: birth.hasLagna, signs: Graha.allCases.map { there[$0] ?? birth.signs[$0.rawValue] }, elongation: reading.panchang.elongation(at: now))
+    }
+
     /// The same sky with every sign cut finer, which makes another chart.
     public init(_ analysis: ChartAnalysis, cut parts: Int) {
         let birth = BoardChart(analysis)
@@ -86,7 +92,7 @@ enum BoardPlan {
 
     /// Where the nth of `count` planets stands on its tile, and how large it is there.
     static func seat(_ n: Int, of count: Int, _ tile: [Point]) -> (Point, Float) {
-        let middle = Self.middle(tile), size: Float = [1.28, 1.28, 1.1, 0.98, 0.84, tile.count == 3 ? 0.76 : 0.80][min(count, 5)] * (count > 5 ? 0.66 : 1)
+        let middle = Self.middle(tile), size: Float = [1.28, 1.28, 1.1, 0.98, 0.80, tile.count == 3 ? 0.70 : 0.72][min(count, 5)] * (count > 5 ? 0.66 : 1)
         guard count > 1 else { return (middle, size) }
         if tile.count == 3 {
             // Along the outer edge first, then in toward the point.
@@ -105,7 +111,7 @@ enum BoardPlan {
             return (middle + Point(cos(turn), sin(turn)) * 0.165, size)
         }
         let spots: [[Point]] = [[], [], [[-0.1, 0.06], [0.1, -0.06]], [[0, 0.115], [-0.12, -0.075], [0.12, -0.075]], [[-0.112, 0.112], [0.112, 0.112], [-0.112, -0.112], [0.112, -0.112]],
-                                [[0, 0], [-0.135, 0.135], [-0.135, -0.135], [0.135, 0.135], [0.135, -0.135]]]
+                                [[0, 0], [-0.122, 0.122], [-0.122, -0.122], [0.122, 0.122], [0.122, -0.122]]]
         return (middle + spots[count][n], size)
     }
 }
@@ -166,7 +172,9 @@ final class BoardScene {
                 return (BoardPlan.aside(others.firstIndex(of: k)!, tile), 0.46)
             }
             let together = chart.signs.indices.filter { chart.signs[$0] == chart.signs[k] }
-            return BoardPlan.seat(together.firstIndex(of: k)!, of: together.count, BoardPlan.tile(chart.house(k), style, first: chart.first))
+            let seat = BoardPlan.seat(together.firstIndex(of: k)!, of: together.count, BoardPlan.tile(chart.house(k), style, first: chart.first))
+            // Saturn is as wide as its rings.
+            return (seat.0, seat.1 * (k == Graha.saturn.rawValue && together.count > 2 ? 0.8 : 1))
         }
     }
 

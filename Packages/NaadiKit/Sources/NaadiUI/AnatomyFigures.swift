@@ -30,7 +30,7 @@ struct AnatomyFigure: View {
         case .planet(.saturn): SaturnLaps(age: now.timeIntervalSince(chart.details.instant()) / 86400 / 365.25, progress: progress)
         case .planet(.rahu): Crossing(progress: progress)
         case .planet(.ketu): Seesaw(rahu: analysis[.rahu].house, ketu: analysis[.ketu].house, progress: progress)
-        case .glances: GlanceWeb(analysis: analysis, depth: depth, progress: progress).frame(height: 376)
+        case .glances: VStack(spacing: 16) { GlanceWeb(analysis: analysis, depth: depth, progress: progress).frame(height: 376); Text("The colour is what the first thinks of the second.").type(.body).foregroundStyle(Ink.soft); RegardKey() }
         case .strength: Lollipops(strength: anatomy.strength, progress: progress)
         case .signs: SlideRule(sign: chart.lagnaSign ?? chart.moonSign, degrees: (chart.ascendant ?? chart.longitudes[.moon]!).truncatingRemainder(dividingBy: 30), progress: progress)
         case .stars: StarStrip(star: chart.nakshatra, pada: chart.pada)
@@ -128,8 +128,8 @@ private struct Gauge180: View {
                 context.stroke(arc(1), with: .color(Ink.raised), style: StrokeStyle(lineWidth: 16, lineCap: .round))
                 context.stroke(arc(max(value * progress, 0.001)), with: .color(tint), style: StrokeStyle(lineWidth: 16, lineCap: .round))
                 for i in 0...20 { let v = Double(i) / 20; context.stroke(Path { $0.move(to: way(v, r - 13)); $0.addLine(to: way(v, r - (i % 5 == 0 ? 25 : 18))) }, with: .color(.white.opacity(0.48)), lineWidth: 1.5) }
-                context.stroke(Path { $0.move(to: way(value * progress, -12)); $0.addLine(to: way(value * progress, r - 28)) }, with: .color(.white), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                context.fill(Path(ellipseIn: CGRect(x: c.x - 7, y: c.y - 7, width: 16, height: 16)), with: .color(.white))
+                context.stroke(Path { $0.move(to: way(value * progress, 0)); $0.addLine(to: way(value * progress, r - 28)) }, with: .color(.white), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                context.fill(Path(ellipseIn: CGRect(x: c.x - 8, y: c.y - 8, width: 16, height: 16)), with: .color(.white))
             }
             .frame(width: 208, height: 120)
             Text("Loud").type(.note).foregroundStyle(Ink.soft)

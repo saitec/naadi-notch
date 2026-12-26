@@ -101,7 +101,7 @@ private struct TodayWords: View {
             }
         }
         if let house = reading.moonHouse(from: analysis.first) {
-            Way(title: "Today's Moon", line: "Passing through \(HouseName.all[house].title.lowercased()), the raised tile", act: { go(.part(house)) }) { SmallSphere(graha: .moon, elongation: p.elongation(at: now), size: 32) }
+            Way(title: "Today's Moon", line: "In \(HouseName.all[house].title.lowercased()), the raised tile. The board is today's sky.", act: { go(.part(house)) }) { SmallSphere(graha: .moon, elongation: p.elongation(at: now), size: 32) }
         }
         Block("Wear \(reading.colours.prefix(2).map { $0.name.lowercased() }.joined(separator: " or "))", "Today's numbers are \(reading.numbers.map(String.init).joined(separator: ", ")).") {
             HStack(spacing: 8) { ForEach(reading.colours.prefix(3), id: \.self) { colour in Circle().fill(Color(colour)).frame(width: 48, height: 48).help(colour.name).accessibilityLabel(colour.name) } }
@@ -182,7 +182,7 @@ private struct LifeWords: View {
     var body: some View {
         let here = analysis.periods.first { $0.window.contains(now) } ?? analysis.periods[0]
         let best = analysis.houses.max { $0.fill < $1.fill }!
-        Top(title: "Your life", line: "Your best supported part is \(HouseName.all[best.number - 1].title.lowercased()), and \(here.lord.the) leads until \(here.window.end.justYear).")
+        Top(title: "Your strongest part is \(HouseName.all[best.number - 1].short.lowercased())", line: "\(here.lord.the.prefix(1).uppercased() + here.lord.the.dropFirst()) leads until \(here.window.end.justYear).")
         Way(title: "Your \(here.lord.english) years", line: "\(here.window.start.justYear) to \(here.window.end.justYear)", act: { go(.time) }) { SmallSphere(graha: here.lord, size: 32) }
         Meter(value: now.timeIntervalSince(here.window.start) / here.window.end.timeIntervalSince(here.window.start), colour: .white).padding(.top, 8)
         Block("Who you are") { three }
@@ -298,24 +298,28 @@ private struct TogetherWords: View {
             Fold("Who looks at whom") {
                 VStack(alignment: .leading, spacing: 24) {
                     PieceView(kind: .glances, analysis: analysis, read: read, now: now)
-                    Say("A line is a look across the chart, a dotted one a shared sign. The colour is what the first thinks of the second.")
+                    ForEach(crowds, id: \.self) { Say($0) }
                 }
             }
-            Fold("Who likes whom") { VStack(alignment: .leading, spacing: 16) { RegardGrid(depth: depth); regards; Say("Each row is one planet's opinion of the others. It isn't always returned. Friendship is from the Brihat Jataka, chapter 2.") } }
-            Fold("Where help falls") { support(depth) }
+            Fold("Who likes whom") { VStack(alignment: .leading, spacing: 16) { RegardGrid(depth: depth); RegardKey(); Say("Each row is one planet's opinion of the others. It isn't always returned. Friendship is from the Brihat Jataka, chapter 2.") } }
+            Fold("The old points count") { support(depth) }
             Fold("Fire, earth, air and water") { elements(depth) }
         }
         .padding(.top, 24)
     }
 
-    private var regards: some View {
-        HStack(spacing: 8) { ForEach([Regard.great, .friend, .neutral, .rival, .bitter], id: \.self) { one in HStack(spacing: 4) { Image(systemName: one.symbol).type(.caption, .bold).foregroundStyle(one.tint); Text(one.label).type(.note).lineLimit(1) } } }
+    /// Planets that stand in one sign, in words.
+    private var crowds: [String] {
+        Dictionary(grouping: analysis.placements, by: \.sign).filter { $0.value.count > 1 }.sorted { $0.key < $1.key }.map { sign, all in
+            "\(all.map(\.graha.english).formatted(.list(type: .and))) share \(Names.signsEnglish[sign]), so they colour each other."
+        }
     }
 
     @ViewBuilder private func support(_ depth: Depth) -> some View {
         if depth.points.isEmpty { Say("This count starts from the rising sign. Add your birth time in You and it fills in.") } else {
             VStack(alignment: .leading, spacing: 24) {
                 Say("Seven planets and the rising sign each give every house a yes or a no. A chart always holds 337 yeses. What differs is where they fall. The dotted line is the average, 28.")
+                Say("This is a separate count. The verdict on each part of life looks at its ruler and who sees it, so the two can disagree.")
                 Arrive { TotalBars(depth: depth, first: analysis.first, progress: $0) }.frame(height: 240)
                 Arrive { PointsGrid(depth: depth, first: analysis.first, progress: $0) }
                 Say("Ashtakavarga, from chapter 9 of the Brihat Jataka. Other books shift a few points of the Moon and Venus.")
@@ -436,20 +440,34 @@ private struct PartWords: View {
 private struct YearsList: View {
     let periods: [LifePeriod]
     let now: Date
+    /// With the chart, each row opens to the nine smaller turns inside it.
+    var chart: BirthChart?
+    /// Nil until a row is pressed: the one that runs now is open.
+    @State private var picked: Date?
+
     var body: some View {
         VStack(spacing: 0) {
             ForEach(periods) { one in
-                let live = one.window.contains(now)
-                HStack(spacing: 16) {
-                    SmallSphere(graha: one.lord, size: 24).frame(width: 32)
-                    Text(one.lord.english).type(.lead, live ? .bold : .medium)
-                    if live { Text("Now").type(.body, .semibold).foregroundStyle(Ink.good) }
-                    Spacer(minLength: 8)
-                    Text("\(one.window.start.justYear) to \(one.window.end.justYear)").type(.body).monospacedDigit().foregroundStyle(live ? Ink.words : Ink.soft)
-                }
-                .frame(height: 40).accessibilityElement(children: .combine)
+                let live = one.window.contains(now), shown = picked.map { $0 == one.window.start } ?? live
+                if let chart {
+                    Button { withAnimation(Glide.quick) { picked = shown ? .distantPast : one.window.start } } label: { row(one, live, shown) }
+                        .buttonStyle(Press(card: true)).accessibilityValue(shown ? "Open" : "Closed")
+                    if shown { PartsBar(chart: chart, period: one, now: now).padding(.leading, 48).padding(.vertical, 8).transition(.opacity) }
+                } else { row(one, live, nil) }
             }
         }
+    }
+
+    private func row(_ one: LifePeriod, _ live: Bool, _ shown: Bool?) -> some View {
+        HStack(spacing: 16) {
+            SmallSphere(graha: one.lord, size: 24).frame(width: 32)
+            Text(one.lord.english).type(.lead, live ? .bold : .medium)
+            if live { Text("Now").type(.body, .semibold).foregroundStyle(Ink.good) }
+            Spacer(minLength: 8)
+            Text("\(one.window.start.justYear) to \(one.window.end.justYear)").type(.body).monospacedDigit().foregroundStyle(live ? Ink.words : Ink.soft)
+            if let shown { Image(systemName: "chevron.down").type(.note, .bold).foregroundStyle(Ink.soft).rotationEffect(.degrees(shown ? 180 : 0)) }
+        }
+        .frame(height: 40).contentShape(Rectangle()).accessibilityElement(children: .combine)
     }
 }
 
@@ -581,9 +599,8 @@ private struct TimeWords: View {
         let periods = analysis.periods, here = periods.first { $0.window.contains(now) } ?? periods[0], part = analysis.chart.parts(at: now).first { $0.window.contains(now) }
         Top(title: "Your \(here.lord.english) years, until \(here.window.end.justYear)", line: part.map { "\($0.lord.the.prefix(1).uppercased() + $0.lord.the.dropFirst())'s turn within them, until \($0.window.end.monthYear)." } ?? "")
         brings(here)
-        Block("A whole life", "Nine planets take turns over 120 years. Your birth star decides who goes first.") {
-            YearsList(periods: periods, now: now)
-            Fold("Every part of every period") { VStack(alignment: .leading, spacing: 16) { Say("Inside each turn all nine take a smaller one. Point at a piece for its dates."); Arrive { LifeMap(chart: analysis.chart, periods: periods, now: now, progress: $0) } } }
+        Block("A whole life", "Nine planets take turns over 120 years. Your birth star decides who goes first. Press one for the smaller turns inside it.") {
+            YearsList(periods: periods, now: now, chart: analysis.chart)
         }
         year
         sky
@@ -652,7 +669,7 @@ private struct TimeWords: View {
             }
             if let saturn = reading.transits.first(where: { $0.graha == .saturn }) { PassageView(label: "Saturn, \(saturn.house.ordinal) from your Moon", passage: Self.saturn[saturn.house]) }
             Fold("The slow ones, for six years") {
-                VStack(alignment: .leading, spacing: 16) { Say("Green is a good stretch, orange asks for patience. Each block is a sign, and the part of life it touches."); Arrive { Ahead(stays: read.depth.next, now: now, progress: $0) } }
+                VStack(alignment: .leading, spacing: 16) { Say("Green is a good stretch, orange asks for patience. Each block is a sign, and the part of life it touches, counted from your birth Moon."); Arrive { Ahead(stays: read.depth.next, now: now, progress: $0) } }
             }
             Say("Good houses for each planet are from Phaladeepika 26.2 to 26.8.")
         }

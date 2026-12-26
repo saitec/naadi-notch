@@ -232,13 +232,20 @@ public struct HomeWindow: View {
         }
     }
 
+    /// Today shows today's sky. Everywhere else it is the sky you were born under, and the planets hop between the two.
+    private func chart(_ analysis: ChartAnalysis) -> BoardChart {
+        if spot == .cuts, cut != 1 { return BoardChart(analysis, cut: cut) }
+        if spot == .today, let reading = store.reading { return BoardChart(analysis, today: reading, at: store.now) }
+        return BoardChart(analysis)
+    }
+
     @ViewBuilder private var picture: some View {
         if spot == .notch {
             Fit(ideal: CGSize(width: 704, height: 248)) { NotchStage(store: store, options: app.notch).frame(width: 704) }.padding(.horizontal, 32)
         } else if spot == .extras {
             NotchPreview(icons: app.extras.filter { $0.isOn.wrappedValue }.map(\.icon)).frame(width: 480).frame(maxHeight: .infinity)
         } else if let analysis = store.analysis {
-            Board(spot == .cuts && cut != 1 ? BoardChart(analysis, cut: cut) : BoardChart(analysis), style: store.chartStyle, picked: house(analysis), near: near,
+            Board(chart(analysis), style: store.chartStyle, picked: house(analysis), near: near,
                   press: { go(spot == .part($0) ? .life : .part($0), instead: spot.isPart) }, visit: { go(.planet($0)) }, leave: back)
         } else {
             Sphere(elongation: 70, stars: false).frame(width: 440, height: 440).frame(maxHeight: .infinity)

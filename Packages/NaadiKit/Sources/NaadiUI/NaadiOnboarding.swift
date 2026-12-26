@@ -291,7 +291,7 @@ public struct NaadiOnboarding: View {
                 HStack(spacing: 24) {
                     ForEach([ChartStyle.north, .south], id: \.self) { style in
                         Pick(title: style == .north ? "North Indian" : "South Indian", picked: store.chartStyle == style) { store.pick(style) } picture: {
-                            KundliChart(style: style, first: chart.lagnaSign ?? chart.moonSign, hasLagna: chart.lagnaSign != nil, places: Graha.allCases.map { ($0, Int(chart.longitudes[$0]! / 30)) })
+                            KundliChart(style: style, first: chart.lagnaSign ?? chart.moonSign, hasLagna: chart.lagnaSign != nil, places: Graha.allCases.map { ($0, Int(chart.longitudes[$0]! / 30)) }, dots: true)
                                 .frame(width: 168, height: 168).padding(16).frame(maxWidth: .infinity).background(Ink.card).allowsHitTesting(false)
                         }
                     }

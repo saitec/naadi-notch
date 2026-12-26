@@ -99,6 +99,8 @@ public struct Stay: Hashable, Sendable, Identifiable {
     public let house: Int
     public let window: TimeWindow
     public var id: String { "\(graha.rawValue) \(window.start.timeIntervalSince1970)" }
+
+    public init(graha: Graha, sign: Int, house: Int, window: TimeWindow) { (self.graha, self.sign, self.house, self.window) = (graha, sign, house, window) }
 }
 
 /// Mars in one of the houses that make a chart "manglik", from one starting point.

@@ -220,20 +220,20 @@ enum Phrases {
         }
     }
 
-    /// Moon's transit through each house from the natal Moon.
+    /// Moon's transit through each house from the natal Moon. The house itself is named in the reasons, never here: the window counts houses from the rising sign, and two counts side by side read as a mistake.
     static let house = [
         "The Moon is back in your own sign, so feelings sit close to the surface and people notice you.",
-        "The Moon moves through your house of money, food and family talk.",
+        "Money, food and family talk fill the day.",
         "The Moon backs your courage today. Calls, messages and short trips go well.",
-        "The Moon is in your house of home, and small worries feel bigger than they are.",
-        "The Moon is in your house of ideas and children. The mind is busy, so write things down.",
+        "Home is on your mind, and small worries feel bigger than they are.",
+        "The mind is busy with ideas, so write things down.",
         "The Moon helps you beat rivals, chores and debts. A good day for hard, dull work.",
         "The Moon lights up partners, clients and company.",
-        "The Moon is in the 8th from yours, the most sensitive stretch of the month.",
-        "The Moon is in your house of luck, teachers and travel, though the rewards come slowly.",
-        "The Moon is in your house of work. What you do today gets seen.",
-        "The Moon is in your house of gains, and friends and money both look friendlier.",
-        "The Moon is in your house of rest and spending. Energy leaks if you let it.",
+        "This is the most sensitive stretch of the month.",
+        "Luck, teachers and travel are with you, though the rewards come slowly.",
+        "What you do at work today gets seen.",
+        "Friends and money both look friendlier.",
+        "Energy leaks if you let it, so rest and mind your spending.",
     ]
 
     static let tara = [

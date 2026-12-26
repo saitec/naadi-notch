@@ -55,7 +55,7 @@ enum Room: Equatable {
 
     var size: CGSize {
         switch self {
-        case .birth: return CGSize(width: 632, height: 464)
+        case .birth: return CGSize(width: 632, height: 432)
         case .stars: return CGSize(width: 688, height: 680)
         case .science: return CGSize(width: 824, height: 896)
         case .tour: return CGSize(width: 896, height: 640)
@@ -211,8 +211,8 @@ struct QuietFace<Label: View>: View {
     var body: some View {
         label.type(.body, .semibold).lineLimit(1)
             .padding(.horizontal, round ? 0 : 16).frame(minWidth: 32, minHeight: 32)
-            .foregroundStyle(main ? Color.black : .white)
-            .background(main ? Color.white.opacity(over ? 1 : 0.96) : over ? .white.opacity(0.24) : Ink.raised, in: .capsule)
+            .foregroundStyle(.white)
+            .background(main ? Ink.accent.opacity(over ? 1 : 0.9) : over ? .white.opacity(0.24) : Ink.raised, in: .capsule)
             .contentShape(.capsule)
     }
 }

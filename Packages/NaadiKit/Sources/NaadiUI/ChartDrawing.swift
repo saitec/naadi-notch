@@ -19,10 +19,12 @@ public struct KundliChart: View {
     @Binding var looking: Graha?
     /// Written in the empty middle of a southern chart.
     var middle: String?
+    /// Dots in place of letters, where only the shape is being chosen.
+    var dots = false
     @Environment(\.tradition) private var tradition
 
-    public init(style: ChartStyle, first: Int, hasLagna: Bool = true, places: [(Graha, Int)], looking: Binding<Graha?> = .constant(nil), middle: String? = nil) {
-        (self.style, self.first, self.hasLagna, self.places, self.middle) = (style, first, hasLagna, places, middle)
+    public init(style: ChartStyle, first: Int, hasLagna: Bool = true, places: [(Graha, Int)], looking: Binding<Graha?> = .constant(nil), middle: String? = nil, dots: Bool = false) {
+        (self.style, self.first, self.hasLagna, self.places, self.middle, self.dots) = (style, first, hasLagna, places, middle, dots)
         _looking = looking
     }
 
@@ -138,7 +140,11 @@ public struct KundliChart: View {
         .frame(width: width, height: height)
     }
 
-    private func mark(_ graha: Graha, _ size: CGFloat) -> some View {
+    @ViewBuilder private func mark(_ graha: Graha, _ size: CGFloat) -> some View {
+        if dots { Circle().fill(.white).frame(width: size * 0.64, height: size * 0.64).frame(height: size) } else { letter(graha, size) }
+    }
+
+    private func letter(_ graha: Graha, _ size: CGFloat) -> some View {
         Text(tradition.letter(graha)).font(.system(size: size, weight: .semibold)).foregroundStyle(.white)
             .fixedSize()
             .shadow(color: .white.opacity(looking == graha ? 0.9 : 0), radius: 6)
