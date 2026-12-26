@@ -2,66 +2,48 @@
 //  ReportView.swift
 //  NaadiUI
 //
-//  The in-depth report, in its own window. Two dials on the cover, twelve houses
-//  and the life periods, then ten steps that go through the whole chart one page
-//  at a time. Every passage names its book and verse.
+//  The in-depth report, in its own window: one long scroll. It opens on the Moon
+//  you were born under, which shrinks back until the whole sky of that minute is
+//  around it. Then the chart, chapter by chapter. Every passage names its book.
 //
 
 import NaadiKit
 import SwiftUI
 
-public enum ReportPage: Hashable, Sendable {
-    case cover, house(Int), step(Step)
+public enum ReportChapter: Int, CaseIterable, Identifiable, Sendable {
+    case opening, you, chart, birthday, planets, strength, relations, houses, combinations, checks, life, year, now, lalKitab, numbers, sources
+    public var id: Int { rawValue }
 
-    public enum Step: Int, CaseIterable, Identifiable, Sendable {
-        case chart, birthday, you, planets, houses, combinations, life, now, lalKitab, sources
-        public var id: Int { rawValue }
-
-        var title: String {
-            ["Your chart", "The panchangam", "Rising sign, Moon and star", "Nine planets", "Twelve houses", "Combinations", "Life periods", "The sky now", "Lal Kitab", "Sources"][rawValue]
-        }
-        var line: String {
-            ["The same sky, drawn the southern and the northern way.", "The day you were born, and today, in the Tamil and the Hindi calendar.", "The three things people ask for first.", "Where each one sits, and how strong it is there.",
-             "Twelve parts of a life, and what holds each one up.", "Named patterns that are really in your chart.", "Which planet has the floor, and when.", "Where the slow planets are today, counted from your Moon.",
-             "The red book reads the same chart its own way.", "Every book used, what was left out, and where they disagree."][rawValue]
-        }
-        var icon: String {
-            ["square.grid.3x3.square", "calendar", "sunrise.fill", "circle.hexagongrid.fill", "chart.pie.fill", "link", "timeline.selection", "moon.stars.fill", "book.closed.fill", "books.vertical.fill"][rawValue]
-        }
-        func word(_ tradition: Tradition) -> String {
-            (tradition == .tamil ? ["ராசி", "பஞ்சாங்கம்", "லக்னம்", "நவகிரகம்", "பாவம்", "யோகம்", "தசை", "கோசாரம்", "லால் கிதாப்", "நூல்கள்"]
-                : ["कुंडली", "पंचांग", "लग्न", "नवग्रह", "भाव", "योग", "दशा", "गोचर", "लाल किताब", "ग्रन्थ"])[rawValue]
-        }
+    var title: String {
+        ["The opening", "You in three", "Your chart", "The day you were born", "Nine planets", "Strength", "Who likes whom", "Twelve houses", "Combinations", "Three famous checks", "A whole life",
+         "This birthday year", "The sky now", "Lal Kitab", "Numbers and stones", "Sources"][rawValue]
+    }
+    var icon: String {
+        ["moon.fill", "person.fill", "square.grid.3x3.square", "calendar", "circle.hexagongrid.fill", "chart.bar.fill", "point.3.connected.trianglepath.dotted", "chart.pie.fill", "link", "checklist", "timeline.selection",
+         "birthday.cake.fill", "moon.stars.fill", "book.closed.fill", "number", "books.vertical.fill"][rawValue]
     }
 }
 
 public struct ReportView: View {
     @ObservedObject var store: NaadiStore
-    @State private var page: ReportPage
-    @State private var forward = true
-    @State private var life = false
-    @State private var looking = Graha.moon
     let openSetup: () -> Void
+    /// Pictures only: one chapter by itself, and how far through the opening to stand.
+    private let only: ReportChapter?
+    private let stage: Double?
+    @State private var depth: Depth?
+    @State private var here = ReportChapter.opening
 
-    public init(store: NaadiStore = .shared, page: ReportPage = .cover, openSetup: @escaping () -> Void = {}) {
-        (self.store, self.openSetup) = (store, openSetup)
-        _page = State(initialValue: page)
+    public init(store: NaadiStore = .shared, only: ReportChapter? = nil, stage: Double? = nil, depth: Depth? = nil, openSetup: @escaping () -> Void = {}) {
+        (self.store, self.only, self.stage, self.openSetup) = (store, only, stage, openSetup)
+        _depth = State(initialValue: depth)
     }
 
     public var body: some View {
         ZStack {
-            background.ignoresSafeArea().animation(.smooth(duration: 0.5), value: page)
+            Ink.page.ignoresSafeArea()
             if let reading = store.reading {
                 let analysis = store.analysis ?? ChartAnalysis(reading.chart)
-                ScrollView {
-                    content(reading, analysis)
-                        .frame(maxWidth: 780).padding(.horizontal, 44).padding(.top, 104).padding(.bottom, 60)
-                        .frame(maxWidth: .infinity)
-                }
-                .scrollIndicators(.never)
-                .id(page)
-                .transition(.asymmetric(insertion: .offset(x: forward ? 90 : -90).combined(with: .opacity), removal: .opacity))
-                bar
+                if let only { chapter(only, reading, analysis, 920).fixedSize(horizontal: false, vertical: only != .opening) } else { scroll(reading, analysis) }
             } else {
                 VStack(spacing: 20) {
                     Sphere(elongation: 70).frame(width: 240, height: 240)
@@ -74,201 +56,202 @@ public struct ReportView: View {
         .naadi(store)
         .tint(Ink.accent)
         .preferredColorScheme(.dark)
-    }
-
-    private var background: Color {
-        if case .house(let n) = page { return House.hue(n, saturation: 0.42, brightness: 0.125) }
-        return Ink.page
-    }
-
-    private func go(_ next: ReportPage) {
-        forward = order(next) >= order(page)
-        withAnimation(.smooth(duration: 0.42)) { page = next }
-    }
-    private func order(_ page: ReportPage) -> Double {
-        switch page {
-        case .cover: return -1
-        case .step(let step): return Double(step.rawValue)
-        case .house(let n): return 4 + Double(n) / 100
+        .task(id: store.birth) {
+            guard only == nil, let chart = store.reading?.chart else { return }
+            let ayanamsa = store.ayanamsa, now = store.now
+            depth = await Task.detached(priority: .userInitiated) { try? Depth(ChartAnalysis(chart), now: now, ayanamsa: ayanamsa) }.value
         }
     }
 
-    // MARK: Bar
-
-    private var bar: some View {
-        VStack {
-            HStack {
-                if page != .cover {
-                    Button { if case .house = page { go(.step(.houses)) } else { go(.cover) } } label: {
-                        Image(systemName: "chevron.left").font(.system(size: 15, weight: .semibold)).frame(width: 38, height: 38).background(Ink.card, in: Circle()).glass(Circle()).contentShape(Circle())
+    private func scroll(_ reading: DayReading, _ analysis: ChartAnalysis) -> some View {
+        GeometryReader { geo in
+            ScrollViewReader { reader in
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(ReportChapter.allCases) { one in
+                            chapter(one, reading, analysis, geo.size.height).id(one)
+                                .onGeometryChange(for: Bool.self) { proxy in
+                                    let frame = proxy.frame(in: .scrollView), line = (proxy.bounds(of: .scrollView)?.height ?? 800) * 0.4
+                                    return frame.minY <= line && frame.maxY > line
+                                } action: { if $0 { here = one } }
+                        }
                     }
-                    .buttonStyle(.plain).keyboardShortcut(.cancelAction).accessibilityLabel("Back")
                 }
-                Spacer()
-                Picker("Script", selection: Binding(get: { store.tradition }, set: { one in withAnimation(.smooth) { store.use(one) } })) {
-                    ForEach(Tradition.allCases) { Text($0.native).tag($0) }
+                .scrollIndicators(.never)
+                .overlay(alignment: .bottom) {
+                    Guide(here: here) { next in
+                        withAnimation(.smooth(duration: 0.7)) { reader.scrollTo(next, anchor: .top) }
+                        // Chapters not drawn yet are only guessed at, so settle once they are.
+                        Task { try? await Task.sleep(for: .seconds(0.8)); withAnimation(.smooth(duration: 0.3)) { reader.scrollTo(next, anchor: .top) } }
+                    }
+                    .padding(.bottom, 20)
                 }
-                .pickerStyle(.segmented).labelsHidden().fixedSize().controlSize(.large)
             }
-            .overlay { if case .step(let step) = page { ticks(step) } }
-            Spacer()
         }
-        .padding(.horizontal, 28).padding(.top, 38).ignoresSafeArea()
+        .ignoresSafeArea()
     }
 
-    private func ticks(_ step: ReportPage.Step) -> some View {
+    @ViewBuilder private func chapter(_ one: ReportChapter, _ reading: DayReading, _ analysis: ChartAnalysis, _ height: CGFloat) -> some View {
+        if one == .opening { Opening(analysis: analysis, height: height, fixed: stage) } else {
+            Group {
+                switch one {
+                case .opening: EmptyView()
+                case .you: YouChapter(analysis: analysis)
+                case .chart: ChartChapter(analysis: analysis)
+                case .birthday: BirthdayChapter(chart: reading.chart, ayanamsa: store.ayanamsa)
+                case .planets: PlanetsChapter(analysis: analysis, depth: depth)
+                case .houses: HousesChapter(analysis: analysis, depth: depth)
+                case .combinations: CombinationsChapter(analysis: analysis)
+                case .lalKitab: LalKitabChapter(analysis: analysis)
+                case .sources: SourcesChapter()
+                case .strength, .relations, .checks, .life, .year, .now, .numbers:
+                    if let depth {
+                        switch one {
+                        case .strength: StrengthChapter(analysis: analysis, depth: depth)
+                        case .relations: RelationsChapter(analysis: analysis, depth: depth)
+                        case .checks: ChecksChapter(analysis: analysis, depth: depth, now: store.now)
+                        case .life: LifeChapter(analysis: analysis, now: store.now)
+                        case .year: YearChapter(analysis: analysis, depth: depth, now: store.now)
+                        case .now: NowChapter(reading: reading, depth: depth, now: store.now)
+                        default: NumbersChapter(analysis: analysis, depth: depth)
+                        }
+                    } else { ProgressView().frame(maxWidth: .infinity, minHeight: 500) }
+                }
+            }
+            .frame(maxWidth: 860).padding(.horizontal, 44).padding(.vertical, 84).frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// Where you are in the scroll, and a way to anywhere else. The one piece of glass on the page.
+private struct Guide: View {
+    let here: ReportChapter
+    let go: (ReportChapter) -> Void
+
+    var body: some View {
         HStack(spacing: 4) {
-            ForEach(ReportPage.Step.allCases) { one in
-                Button { go(.step(one)) } label: {
-                    Capsule().fill(one == step ? Ink.accent : .white.opacity(one.rawValue < step.rawValue ? 0.42 : 0.16)).frame(width: one == step ? 24 : 9, height: 5)
-                        .padding(.vertical, 10).contentShape(Rectangle())
+            step("chevron.up", -1)
+            Menu {
+                ForEach(ReportChapter.allCases) { one in Button { go(one) } label: { Label(one.title, systemImage: one.icon) } }
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: here.icon).frame(width: 20)
+                    Text(here.title).contentTransition(.opacity)
                 }
-                .buttonStyle(.plain).help(one.title)
+                .font(.system(size: 14, weight: .semibold)).frame(width: 190, height: 36).contentShape(Rectangle())
             }
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).accessibilityLabel("Chapters, now at \(here.title)")
+            step("chevron.down", 1)
         }
-        .accessibilityLabel("Step \(step.rawValue + 1) of \(ReportPage.Step.allCases.count)")
-    }
-
-    // MARK: Pages
-
-    @ViewBuilder private func content(_ reading: DayReading, _ analysis: ChartAnalysis) -> some View {
-        switch page {
-        case .cover: cover(reading, analysis)
-        case .house(let n): HousePage(analysis: analysis, house: analysis.houses[n - 1], pick: { go(.house($0)) }, look: { looking = $0; go(.step(.planets)) })
-        case .step(let step):
-            VStack(alignment: .leading, spacing: 0) {
-                if step != .houses, step != .life { heading(step) }
-                switch step {
-                case .chart: ChartStep(analysis: analysis)
-                case .birthday: BirthdayStep(chart: reading.chart, ayanamsa: store.ayanamsa, today: reading.panchang, now: store.now)
-                case .you: YouStep(analysis: analysis)
-                case .planets: PlanetsStep(analysis: analysis, reading: reading, looking: $looking)
-                case .houses: housesStep(analysis)
-                case .combinations: CombinationsStep(analysis: analysis)
-                case .life: LifeStep(chart: reading.chart, periods: analysis.periods, now: store.now)
-                case .now: NowStep(reading: reading)
-                case .lalKitab: LalKitabStep(analysis: analysis)
-                case .sources: SourcesStep()
-                }
-                next(step)
-            }
+        .padding(4).glass(Capsule(), interactive: true)
+        .overlay(alignment: .bottom) {
+            Capsule().fill(.white.opacity(0.85)).frame(width: 160 * CGFloat(here.rawValue) / CGFloat(ReportChapter.allCases.count - 1), height: 2).frame(width: 160, alignment: .leading).padding(.bottom, 5)
         }
+        .animation(.smooth(duration: 0.3), value: here)
     }
 
-    private func heading(_ step: ReportPage.Step) -> some View {
-        Heading(word: step.word(store.tradition), title: step.title, line: step.line)
+    private func step(_ icon: String, _ by: Int) -> some View {
+        let next = ReportChapter(rawValue: here.rawValue + by)
+        return Button { if let next { go(next) } } label: { Image(systemName: icon).font(.system(size: 13, weight: .bold)).frame(width: 36, height: 36).contentShape(Circle()) }
+            .buttonStyle(.plain).disabled(next == nil).opacity(next == nil ? 0.3 : 1).keyboardShortcut(by > 0 ? .rightArrow : .leftArrow, modifiers: [])
+            .accessibilityLabel(by > 0 ? "Next chapter" : "Chapter before")
+    }
+}
+
+// MARK: - The opening
+
+/// Two screens of scrolling, one picture. First the Moon alone; then it draws
+/// back and the planets swing out to where they stood that minute.
+private struct Opening: View {
+    let analysis: ChartAnalysis
+    let height: CGFloat
+    let fixed: Double?
+    @State private var scrolled = 0.0
+    @Environment(\.tradition) private var words
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private func between(_ a: Double, _ b: Double) -> Double {
+        let x = min(max(((fixed ?? scrolled) - a) / (b - a), 0), 1)
+        return x * x * (3 - 2 * x)
     }
 
-    private func cover(_ reading: DayReading, _ analysis: ChartAnalysis) -> some View {
-        let best = analysis.houses.max { $0.fill < $1.fill }!, care = analysis.houses.filter { $0.level == .care }.count
-        let here = analysis.periods.first { $0.window.contains(store.now) } ?? analysis.periods[0]
-        return VStack(spacing: 0) {
-            HStack(spacing: 14) {
-                dial("chart.pie.fill", "Twelve houses", "\(analysis.houses.filter { $0.level.rawValue >= 2 }.count) well placed", picked: !life) { life = false }
-                dial("timeline.selection", "Life period", here.lord.english, picked: life) { life = true }
-            }
-            .padding(.bottom, 30)
+    var body: some View {
+        let chart = analysis.chart, still = reduceMotion && fixed == nil, run = height * 1.25
+        scene(chart)
+            .frame(maxWidth: .infinity).frame(height: height).clipped()
+            .visualEffect { view, proxy in view.offset(y: fixed != nil || still ? 0 : min(max(-proxy.frame(in: .scrollView).minY, 0), run)) }
+            .frame(height: fixed != nil || still ? height : height + run, alignment: .top)
+            .onGeometryChange(for: Double.self) { min(max(-$0.frame(in: .scrollView).minY / run, 0), 1) } action: { scrolled = $0 }
+            .onAppear { if still { scrolled = 1 } }
+    }
+
+    private func scene(_ chart: BirthChart) -> some View {
+        let back = between(0, 0.5), out = between(0.10, 0.80), home = between(0.42, 0.84), done = between(0.78, 0.96), left = 1 - between(0.02, 0.22)
+        let moon = height * 0.62, ring = height * 0.70, start = chart.ascendant ?? Double(chart.moonSign * 30)
+        let gap = (chart.longitudes[.moon]! - chart.longitudes[.sun]! + 360).truncatingRemainder(dividingBy: 360)
+        // The Moon shrinks where it is, then goes to its own place among the others.
+        let own = spot(.moon, chart.longitudes, start, ring), small = ring * 0.072 / (moon * 0.8), middling = 0.34
+        return ZStack {
+            // The wheel stands a little above the middle, clear of the words under it.
             ZStack {
-                if life { LifeRing(periods: analysis.periods, now: store.now).transition(.scale(scale: 0.9).combined(with: .opacity)) } else {
-                    PetalWheel(houses: analysis.houses, picked: Binding(get: { nil }, set: { if let n = $0 { go(.house(n)) } })).transition(.scale(scale: 0.9).combined(with: .opacity))
-                }
+                wheel(ring).opacity(out).scaleEffect(1.5 - 0.5 * out)
+                VStack(spacing: 5) { Circle().fill(.white).frame(width: 7, height: 7); Text("You").font(.system(size: 13, weight: .semibold)) }.offset(y: 11).opacity(home)
+                ForEach(Graha.allCases.filter { $0 != .moon }, id: \.self) { planet($0, chart.longitudes, start, ring, out) }
+                Text("Moon").font(.system(size: 11, weight: .medium)).foregroundStyle(Ink.soft).offset(x: own.x, y: own.y + ring * 0.052).opacity(done)
+                Sphere(elongation: gap, arrives: true).frame(width: moon, height: moon)
+                    .scaleEffect((1 - (1 - middling) * back) * (1 - home) + small * home).offset(x: own.x * home, y: own.y * home)
             }
-            .frame(height: 430)
-            VStack(alignment: .leading, spacing: 10) {
-                Text(life ? "\(here.lord.english) has the floor until \(here.window.end.formatted(.dateTime.year()))." : "\(best.name.title) is your best supported house.")
-                    .font(.system(size: 34, weight: .bold)).fixedSize(horizontal: false, vertical: true)
-                Text(life ? "It runs from age \(Int(here.ageFrom)) to \(Int(here.ageTo)). Nine planets take turns, 120 years in all." : care == 0 ? "None of the twelve is badly held. Tap a petal to open it." : "\(care) of the twelve \(care == 1 ? "asks" : "ask") for care. Tap a petal to open it.")
-                    .font(.system(size: 17)).foregroundStyle(Ink.soft)
-                if !life {
-                    HStack(spacing: 3) {
-                        ForEach(analysis.houses.sorted { $0.fill > $1.fill }) { Capsule().fill($0.colour).frame(width: nil, height: 7).frame(maxWidth: .infinity).opacity(0.35 + 0.65 * $0.fill) }
-                    }
-                    .padding(.top, 8).accessibilityHidden(true)
-                }
+            .offset(y: -height * 0.07)
+            VStack(spacing: 8) {
+                Text(chart.details.name.isEmpty ? "The Moon you were born under." : "\(chart.details.name), this was your Moon.").font(.system(size: 44, weight: .bold)).tracking(-0.8)
+                Text(birthLine(chart.details)).font(.system(size: 18, weight: .medium)).foregroundStyle(Ink.soft)
+                Image(systemName: "chevron.compact.down").font(.system(size: 30)).foregroundStyle(Ink.soft).symbolEffect(.pulse).padding(.top, 14)
             }
-            .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 34)
-
-            Text("Step by step").font(.system(size: 22, weight: .bold)).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 56).padding(.bottom, 16)
-            VStack(spacing: 10) {
-                ForEach(ReportPage.Step.allCases) { step in
-                    Button { go(.step(step)) } label: {
-                        HStack(spacing: 18) {
-                            Text("\(step.rawValue + 1)").font(.system(size: 15, weight: .semibold)).foregroundStyle(Ink.soft).monospacedDigit().frame(width: 22, alignment: .trailing)
-                            Image(systemName: step.icon).font(.system(size: 19, weight: .medium)).frame(width: 30)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(step.title).font(.system(size: 17, weight: .semibold))
-                                Text(step.line).font(.system(size: 14)).foregroundStyle(Ink.soft)
-                            }
-                            Spacer(minLength: 12)
-                            Text(step.word(store.tradition)).font(.system(size: 16, weight: .medium)).foregroundStyle(Ink.soft)
-                            Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(Ink.line)
-                        }
-                        .padding(.horizontal, 20).frame(minHeight: 74)
-                        .background(Ink.wash, in: .rect(cornerRadius: 22, style: .continuous)).contentShape(.rect(cornerRadius: 22))
-                    }
-                    .buttonStyle(Press())
-                }
+            .multilineTextAlignment(.center).opacity(left).blur(radius: (1 - left) * 8).offset(y: -(1 - left) * 50)
+            .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, height * 0.09)
+            VStack(spacing: 8) {
+                Text("And this was the sky around it.").font(.system(size: 34, weight: .bold)).tracking(-0.6)
+                Text([chart.lagnaSign.map { "\(words.signLatin($0)) rising" }, "Moon in \(words.signLatin(chart.moonSign))", "\(words.starLatin(chart.nakshatra)) star"].compactMap { $0 }.joined(separator: "   ·   "))
+                    .font(.system(size: 17, weight: .medium)).foregroundStyle(Ink.soft)
             }
-            Text("The positions are astronomy. The meanings are tradition, kept here with their sources, and there is no scientific evidence that they predict a life.")
-                .font(.system(size: 13)).foregroundStyle(Ink.soft).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 34)
+            .opacity(done).offset(y: (1 - done) * 26).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, height * 0.115)
         }
     }
 
-    private func dial(_ icon: String, _ label: String, _ value: String, picked: Bool, _ act: @escaping () -> Void) -> some View {
-        Button { withAnimation(.smooth(duration: 0.5)) { act() } } label: {
-            HStack(spacing: 14) {
-                Image(systemName: icon).font(.system(size: 21, weight: .medium)).frame(width: 30)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(label).font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.soft)
-                    Text(value).font(.system(size: 19, weight: .bold))
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 20).frame(height: 78)
-            .background(.white.opacity(picked ? 0.13 : 0.05), in: .rect(cornerRadius: 24, style: .continuous))
-            .contentShape(.rect(cornerRadius: 24))
-        }
-        .buttonStyle(Press()).accessibilityAddTraits(picked ? .isSelected : [])
+    /// Where a planet comes to rest, from the middle of the ring.
+    private func spot(_ graha: Graha, _ longitudes: [Graha: Double], _ start: Double, _ ring: CGFloat, turn: Double = 0) -> CGPoint {
+        let p = SkyRing.point(longitudes[graha]! - turn, start), r = ring * (0.405 - CGFloat(SkyRing.steps(longitudes, 15)[graha]!) * 0.098)
+        return CGPoint(x: p.x * r, y: p.y * r)
     }
 
-    private func housesStep(_ analysis: ChartAnalysis) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            PetalWheel(houses: analysis.houses, picked: Binding(get: { nil }, set: { if let n = $0 { go(.house(n)) } })).frame(height: 380).padding(.bottom, 30)
-            heading(.houses)
-            VStack(spacing: 10) {
-                ForEach(analysis.houses) { house in
-                    Button { go(.house(house.number)) } label: {
-                        HStack(spacing: 16) {
-                            Image(systemName: house.name.icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(.black.opacity(0.78)).frame(width: 40, height: 40).background(house.colour, in: Circle())
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(house.name.title).font(.system(size: 17, weight: .semibold))
-                                Text(house.name.covers).font(.system(size: 14)).foregroundStyle(Ink.soft)
-                            }
-                            Spacer(minLength: 12)
-                            Text(house.level.label).font(.system(size: 14, weight: .semibold)).foregroundStyle(house.colour)
-                        }
-                        .padding(.horizontal, 18).frame(minHeight: 70).background(Ink.wash, in: .rect(cornerRadius: 22, style: .continuous)).contentShape(.rect(cornerRadius: 22))
-                    }
-                    .buttonStyle(Press())
-                }
+    private func planet(_ graha: Graha, _ longitudes: [Graha: Double], _ start: Double, _ ring: CGFloat, _ out: Double) -> some View {
+        // Each leaves a moment after the one before, on a curve that unwinds as it goes.
+        let own = min(max(out * 1.45 - Double(graha.rawValue) * 0.055, 0), 1), p = spot(graha, longitudes, start, ring, turn: (1 - own) * 130), r = pow(own, 0.7)
+        return ZStack {
+            SmallSphere(graha: graha, size: ring * 0.072)
+            Text(graha.english).font(.system(size: 11, weight: .medium)).foregroundStyle(Ink.soft).fixedSize().offset(y: ring * 0.052).opacity(max(0, own * 4 - 3))
+        }
+        .offset(x: p.x * r, y: p.y * r).opacity(min(own * 5, 1))
+    }
+
+    private func wheel(_ ring: CGFloat) -> some View {
+        let start = analysis.chart.ascendant ?? Double(analysis.chart.moonSign * 30)
+        return ZStack {
+            Circle().stroke(.white.opacity(0.34), lineWidth: 1).frame(width: ring * 0.92, height: ring * 0.92)
+            ForEach(0..<27, id: \.self) { i in
+                let p = SkyRing.point((Double(i) + 0.5) * 360 / 27, start), own = i == analysis.chart.nakshatra
+                Circle().fill(own ? Color.white : .white.opacity(0.5)).frame(width: own ? 8 : 3).bloom(.white, own ? 8 : 0, own ? 1 : 0).offset(x: p.x * ring * 0.46, y: p.y * ring * 0.46)
+            }
+            ForEach(0..<12, id: \.self) { sign in
+                let p = SkyRing.point(Double(sign) * 30 + 15, start)
+                Text(Names.signsEnglish[sign]).font(.system(size: 12, weight: .semibold)).foregroundStyle(sign == analysis.chart.lagnaSign ? Ink.words : Ink.soft).fixedSize().offset(x: p.x * ring * 0.535, y: p.y * ring * 0.505)
             }
         }
     }
 
-    @ViewBuilder private func next(_ step: ReportPage.Step) -> some View {
-        let following = ReportPage.Step(rawValue: step.rawValue + 1)
-        Button { go(following.map { .step($0) } ?? .cover) } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(following == nil ? "That is all of it" : "Next").font(.system(size: 14, weight: .medium)).foregroundStyle(Ink.soft)
-                    Text(following?.title ?? "Back to the start").font(.system(size: 24, weight: .bold))
-                }
-                Spacer()
-                Image(systemName: following == nil ? "arrow.uturn.left" : "arrow.right").font(.system(size: 20, weight: .semibold)).foregroundStyle(.black.opacity(0.85)).frame(width: 52, height: 52).background(Ink.accent, in: Circle()).bloom(Ink.accent, 8, 0.5)
-            }
-            .padding(24).background(Ink.wash, in: .rect(cornerRadius: 28, style: .continuous)).contentShape(.rect(cornerRadius: 28))
-        }
-        .buttonStyle(Press()).keyboardShortcut(.rightArrow, modifiers: []).padding(.top, 56)
+    private func birthLine(_ birth: BirthDetails) -> String {
+        let day = Calendar(identifier: .gregorian).date(from: DateComponents(year: birth.year, month: birth.month, day: birth.day, hour: birth.hour, minute: birth.minute)) ?? Date()
+        return day.formatted(date: .long, time: birth.timeKnown ? .shortened : .omitted) + ", " + birth.place.name
     }
 }
 
@@ -278,25 +261,23 @@ public struct ReportView: View {
 struct Press: ButtonStyle {
     @State private var over = false
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.brightness(over ? 0.04 : 0).scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed).animation(.easeOut(duration: 0.12), value: over).onHover { over = $0 }
+        configuration.label.brightness(over ? 0.04 : 0).scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.spring(response: 0.3, dampingFraction: 1), value: configuration.isPressed).animation(.easeOut(duration: 0.12), value: over).onHover { over = $0 }
     }
 }
 
+/// A chapter opens with what it found, said plainly, then what you are looking at.
 struct Heading: View {
-    let word: String
     let title: String
     let line: String
-    var colour = Ink.words
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Word(word, 84).foregroundStyle(colour).padding(.bottom, 2).accessibilityHidden(true)
-            Text(title).font(.system(size: 34, weight: .bold)).fixedSize(horizontal: false, vertical: true)
-            Text(line).font(.system(size: 17)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.system(size: 46, weight: .bold)).tracking(-1).fixedSize(horizontal: false, vertical: true)
+            Text(line).font(.system(size: 19)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 620, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 34)
-        .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 40)
+        .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader).rises()
     }
 }
 
@@ -305,12 +286,13 @@ struct PassageView: View {
     let label: String
     var icon: String?
     var graha: Graha?
-    var colour = Ink.accent
+    var colour = Ink.words
+    var bare = false
     let passage: Passage?
 
     var body: some View {
         if let passage {
-            VStack(alignment: .leading, spacing: 10) {
+            let content = VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 9) {
                     if let graha { SmallSphere(graha: graha, size: 22) } else if let icon { Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(colour) }
                     Text(label).font(.system(size: 14, weight: .semibold)).foregroundStyle(colour)
@@ -326,8 +308,8 @@ struct PassageView: View {
                 }
                 .font(.system(size: 12, weight: .medium)).foregroundStyle(Ink.soft)
             }
-            .frame(maxWidth: .infinity, alignment: .leading).padding(22)
-            .background(Ink.wash, in: .rect(cornerRadius: 24, style: .continuous))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if bare { content } else { content.panel(22) }
         }
     }
 }
@@ -335,13 +317,11 @@ struct PassageView: View {
 struct Fact: View {
     let label: String
     let value: String
-    var word: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(label).font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.soft)
-            if let word { Word(word, 34).frame(height: 38) }
-            Text(value).font(.system(size: word == nil ? 19 : 15, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.7)
+            Text(value).font(.system(size: 18, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -349,15 +329,27 @@ struct Fact: View {
 
 struct Row3<Content: View>: View {
     @ViewBuilder let content: Content
-    var body: some View {
-        HStack(alignment: .top, spacing: 18) { content }.padding(22).background(Ink.wash, in: .rect(cornerRadius: 24, style: .continuous))
-    }
+    var body: some View { HStack(alignment: .top, spacing: 18) { content }.panel(22) }
 }
 
 struct Section2: View {
     let title: String
-    init(_ title: String) { self.title = title }
-    var body: some View { Text(title).font(.system(size: 22, weight: .bold)).padding(.top, 40).padding(.bottom, 14).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader) }
+    var line: String?
+    init(_ title: String, _ line: String? = nil) { (self.title, self.line) = (title, line) }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title).font(.system(size: 26, weight: .bold)).tracking(-0.4).accessibilityAddTraits(.isHeader)
+            if let line { Text(line).font(.system(size: 16)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
+        }
+        .padding(.top, 52).padding(.bottom, 20).frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The one line under a drawing that says where it comes from.
+struct Small: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View { Text(text).font(.system(size: 13)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 14) }
 }
 
 extension Int {

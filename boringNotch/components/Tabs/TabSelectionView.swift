@@ -36,12 +36,10 @@ struct TabSelectionView: View {
     }
 
     var body: some View {
-        Picker("Page", selection: $coordinator.currentView.animation(.smooth(duration: 0.22))) {
-            ForEach(tabs) { tab in
-                Image(systemName: tab.icon).help(tab.label).accessibilityLabel(tab.label).tag(tab.view)
-            }
+        GlassTabs(tabs.map(\.view), picked: Binding(get: { coordinator.currentView }, set: { coordinator.currentView = $0 })) { view in
+            if let tab = tabs.first(where: { $0.view == view }) { Image(systemName: tab.icon).help(tab.label).accessibilityLabel(tab.label) }
         }
-        .pickerStyle(.segmented).labelsHidden().fixedSize().alwaysActive()
+        .alwaysActive()
     }
 }
 

@@ -29,7 +29,7 @@ public final class NaadiStore: ObservableObject {
     /// Where the person is today. Sunrise, and so the whole day, depends on it.
     @Published public var place: Place? { didSet { save(place, "naadi.place"); refresh(force: true) } }
     @Published public var ayanamsa: Ayanamsa { didSet { save(ayanamsa, "naadi.ayanamsa"); refresh(force: true) } }
-    /// Tamil or Hindi: names, script and calendar.
+    /// Plain English, or Tamil or Hindi: names, script and calendar.
     @Published public var tradition: Tradition { didSet { save(tradition, "naadi.tradition") } }
     /// Drawn the southern or the northern way. Follows the tradition until picked.
     @Published public var chartStyle: ChartStyle { didSet { save(chartStyle, "naadi.chartStyle") } }
@@ -49,7 +49,7 @@ public final class NaadiStore: ObservableObject {
         birth = load("naadi.birth")
         place = load("naadi.place")
         ayanamsa = load("naadi.ayanamsa") ?? .lahiri
-        let tradition = load("naadi.tradition") ?? Tradition.tamil
+        let tradition = load("naadi.tradition") ?? Tradition.english
         self.tradition = tradition
         chartStyle = load("naadi.chartStyle") ?? tradition.chart
         isDefaultTab = defaults.object(forKey: "naadi.defaultTab") as? Bool ?? true

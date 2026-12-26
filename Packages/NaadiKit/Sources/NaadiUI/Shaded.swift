@@ -210,7 +210,7 @@ final class Renderer {
         guard w > 0, h > 0 else { return nil }
         let key = Key(shader: shader, inputs: inputs, w: w, h: h)
         if let image = kept[key] { return image }
-        if kept.count > 48 { kept.removeAll() }
+        if kept.count > 140 { kept.removeAll() }
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: Self.format, width: w, height: h, mipmapped: false)
         descriptor.usage = [.renderTarget, .shaderRead]
         descriptor.storageMode = .shared

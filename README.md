@@ -41,7 +41,7 @@ To remove it, quit the app and delete it from `~/Applications`, or from `/Applic
 | Page | What it holds |
 | --- | --- |
 | Today | Tonight's Moon, your day's score, colours and numbers |
-| Birth chart | Your chart in the Tamil or North Indian style, star, Moon sign, rising sign and dasha, with today's sky one click away |
+| Birth chart | Your chart in the South or North Indian style, star, Moon sign, rising sign and dasha, with today's sky one click away |
 | Timings | How long the current window lasts, the day's good and bad times, and what to skip |
 
 ![Today](docs/today.png)
@@ -56,13 +56,15 @@ Point at a planet in the birth chart to see it up close.
 ![A planet up close](docs/planet.png)
 ![Timings](docs/tactical.png)
 
-### Tamil or Hindi
+### English, Tamil or Hindi
 
-Pick one at setup, and change it any time. It switches the names, the months, the chart style and the day's rules together. Tamil uses the South Indian chart and yogams, Hindi the North Indian chart and Choghadiya.
+Everything is in plain English to begin with. In Settings you can switch the names to Tamil or Hindi. That changes the names, the months, the chart style and the day's rules together. Tamil uses the South Indian chart and yogams, Hindi the North Indian chart and Choghadiya.
 
 ### The in-depth report
 
-Press **In-depth report** on the chart page, in Settings or in the menu bar. It opens in its own window and goes one step at a time: your chart, the birthday's panchang, you, the nine planets, twelve houses, combinations, life periods, now, and Lal Kitab. Every line names its book and verse.
+Press **In-depth report** on the chart page, in Settings or in the menu bar. It opens in its own window as one long scroll. Your birth Moon fills the page, then moves off to its place in the sky you were born under.
+
+Below it are 15 chapters, most of them drawn: three facts about you, sixteen divided charts, the day you were born, nine planets with a strength shape each, points for every house, who gets on with whom, a wheel of houses, named combinations, three common worries checked calmly, a map of your life periods, this year, the sky today and six years ahead, Lal Kitab, numbers and stones, and the sources. Lines taken from a book name it.
 
 ![The report](docs/report.jpg)
 
@@ -148,7 +150,8 @@ Every push runs the accuracy suite and builds the app on a clean Mac. If a chang
 ## Not perfect yet
 
 - No signed download, so macOS will only trust a copy you built yourself.
-- Names are in Tamil or Hindi, but the sentences are English.
+- With Tamil or Hindi names on, the sentences are still English.
+- The yearly chart follows general practice and wasn't checked against a book.
 - The Lal Kitab lines follow an English version, not the Urdu books.
 - The place search needs the internet. Everything after setup works offline.
 - Festivals follow the common rules, not every regional calendar.

@@ -44,21 +44,7 @@ public struct NotchTour: View {
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
                 .id(scene).transition(.opacity)
                 .padding(.top, 16)
-            HStack(spacing: 6) {
-                ForEach(Scene.allCases, id: \.self) { one in
-                    Button { playing = false; show(one) } label: {
-                        VStack(spacing: 5) {
-                            Image(systemName: one.icon).font(.system(size: 20, weight: .medium)).frame(height: 24)
-                            Text(one.name).font(.system(size: 12, weight: .medium))
-                        }
-                        .foregroundStyle(one == scene ? Ink.words : Ink.soft)
-                        .frame(maxWidth: .infinity).frame(height: 62)
-                        .background(one == scene ? Color(white: 0.24) : .clear, in: .rect(cornerRadius: 16, style: .continuous))
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain).accessibilityAddTraits(one == scene ? .isSelected : [])
-                }
-            }
+            GlassTabs(Scene.allCases, picked: Binding(get: { scene }, set: { playing = false; show($0) }), height: 34) { Text($0.name) }
             .padding(.top, 8)
         }
         .task {

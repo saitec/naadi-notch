@@ -40,7 +40,7 @@ struct BoringHeader: View {
                     }
             }
 
-            HStack(spacing: 3) {
+            HStack(spacing: 6) {
                 if vm.notchState == .open {
                     if isHUDType(coordinator.sneakPeek.type) && coordinator.sneakPeek.show && Defaults[.showOpenNotchHUD] {
                         OpenNotchHUD(type: $coordinator.sneakPeek.type, value: $coordinator.sneakPeek.value, icon: $coordinator.sneakPeek.icon)
@@ -51,17 +51,9 @@ struct BoringHeader: View {
                                 withAnimation(.smooth) { coordinator.currentView = .home }
                                 vm.toggleCameraPreview()
                             }) {
-                                Capsule()
-                                    .fill(.white.opacity(0.08))
-                                    .frame(width: 28, height: 28)
-                                    .overlay {
-                                        Image(systemName: "web.camera")
-                                            .foregroundColor(.white)
-                                            .padding()
-                                            .font(.system(size: 12, weight: .semibold))
-                                    }
+                                Label("Mirror", systemImage: "web.camera")
                             }
-                            .buttonStyle(PlainButtonStyle())
+                            .buttonStyle(RoundButton()).help("Mirror")
                         }
                         if speakers {
                             tool("airplayaudio", "Speakers and AirPlay") {
@@ -81,17 +73,9 @@ struct BoringHeader: View {
                                 }
                                 
                             }) {
-                                Capsule()
-                                    .fill(.white.opacity(0.08))
-                                    .frame(width: 28, height: 28)
-                                    .overlay {
-                                        Image(systemName: "gear")
-                                            .foregroundColor(.white)
-                                            .padding()
-                                            .font(.system(size: 12, weight: .semibold))
-                                    }
+                                Label("Settings", systemImage: "gearshape")
                             }
-                            .buttonStyle(PlainButtonStyle())
+                            .buttonStyle(RoundButton()).help("Settings")
                         }
                         if Defaults[.showBatteryIndicator] {
                             BoringBatteryView(
@@ -119,11 +103,7 @@ struct BoringHeader: View {
     }
 
     private func tool(_ icon: String, _ name: String, lit: Bool = false, _ act: @escaping () -> Void) -> some View {
-        Button(action: act) {
-            Capsule().fill(.white.opacity(lit ? 0.2 : 0.08)).frame(width: 28, height: 28)
-                .overlay { Image(systemName: icon).foregroundStyle(lit ? Ink.accent : .white).font(.system(size: 12, weight: .semibold)) }
-        }
-        .buttonStyle(.plain).help(name).accessibilityLabel(name)
+        Button(name, systemImage: icon, action: act).buttonStyle(RoundButton(isOn: lit)).help(name)
     }
 
     func isHUDType(_ type: SneakContentType) -> Bool {

@@ -70,7 +70,7 @@ public struct KundliChart: View {
         }
         ForEach(0..<12, id: \.self) { sign in
             let (c, r) = Self.cells[sign]
-            cluster(here(sign), lagna: hasLagna && sign == first, width: cell, height: cell, size: side * 0.082)
+            cluster(here(sign), lagna: hasLagna && sign == first && !tradition.isPlain, width: cell, height: cell, size: side * 0.082)
                 .contentShape(Rectangle())
                 .onTapGesture { picked?((sign - first + 12) % 12 + 1) }
                 .offset(x: CGFloat(c) * cell, y: CGFloat(r) * cell)
@@ -124,7 +124,7 @@ public struct KundliChart: View {
         let count = here.count + (lagna ? 1 : 0), wide = width > height * 1.6, tall = height > width * 1.6
         let perLine = tall ? 1 : wide ? (count > 4 ? 4 : max(count, 1)) : count > 6 ? 3 : 2
         let lines = max(1, (count + perLine - 1) / perLine)
-        let unit = tradition == .tamil ? 1.75 : 1.35
+        let unit = tradition == .tamil ? 1.75 : tradition.isPlain ? 1.62 : 1.35
         let fit = min(size, (height * 0.92) / (CGFloat(lines) * 1.16), (width * 0.92) / (CGFloat(min(perLine, max(count, 1))) * unit))
         let marks: [Graha?] = (lagna ? [nil] : []) + here.map { Optional($0) }
         return VStack(spacing: -fit * 0.06) {

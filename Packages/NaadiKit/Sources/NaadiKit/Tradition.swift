@@ -2,8 +2,8 @@
 //  Tradition.swift
 //  NaadiKit
 //
-//  The same sky, read the Tamil way or the Hindi way: names, script, calendar
-//  and the shape of the chart. Index order matches Names.swift.
+//  The same sky in plain English, or read the Tamil way or the Hindi way: names,
+//  script, calendar and the shape of the chart. English is the default. Index order matches Names.swift.
 //
 
 import Foundation
@@ -11,51 +11,56 @@ import Foundation
 public enum ChartStyle: String, Codable, CaseIterable, Sendable { case south, north }
 
 public enum Tradition: String, Codable, CaseIterable, Sendable, Identifiable {
-    case tamil, hindi
+    case english, tamil, hindi
     public var id: String { rawValue }
 
     /// Its own name, in its own script.
-    public var native: String { self == .tamil ? "தமிழ்" : "हिन्दी" }
-    public var english: String { self == .tamil ? "Tamil" : "Hindi" }
-    public var chart: ChartStyle { self == .tamil ? .south : .north }
+    public var native: String { ["English", "தமிழ்", "हिन्दी"][index] }
+    private var index: Int { Self.allCases.firstIndex(of: self)! }
+    /// True when the big words are already the plain ones.
+    public var isPlain: Bool { self == .english }
+    public var english: String { ["English", "Tamil", "Hindi"][index] }
+    public var chart: ChartStyle { self == .hindi ? .north : .south }
 
     public func graha(_ graha: Graha) -> String {
-        (self == .tamil ? ["சூரியன்", "சந்திரன்", "செவ்வாய்", "புதன்", "குரு", "சுக்கிரன்", "சனி", "ராகு", "கேது"]
+        isPlain ? graha.english : (self == .tamil ? ["சூரியன்", "சந்திரன்", "செவ்வாய்", "புதன்", "குரு", "சுக்கிரன்", "சனி", "ராகு", "கேது"]
             : ["सूर्य", "चन्द्र", "मंगल", "बुध", "गुरु", "शुक्र", "शनि", "राहु", "केतु"])[graha.rawValue]
     }
 
     /// The short forms printed inside a chart.
     public func letter(_ graha: Graha) -> String {
-        (self == .tamil ? ["சூ", "சந்", "செ", "பு", "கு", "சு", "சனி", "ரா", "கே"]
+        isPlain ? ["Su", "Mo", "Ma", "Me", "Ju", "Ve", "Sa", "Ra", "Ke"][graha.rawValue] : (self == .tamil ? ["சூ", "சந்", "செ", "பு", "கு", "சு", "சனி", "ரா", "கே"]
             : ["सू", "चं", "मं", "बु", "गु", "शु", "श", "रा", "के"])[graha.rawValue]
     }
-    public var lagnaLetter: String { self == .tamil ? "ல" : "ल" }
-    public var lagna: String { self == .tamil ? "லக்னம்" : "लग्न" }
+    public var lagnaLetter: String { ["Up", "ல", "ल"][index] }
+    public var lagna: String { ["Rising", "லக்னம்", "लग्न"][index] }
 
-    public func sign(_ index: Int) -> String { (self == .tamil ? Self.signsTamil : Names.signsDevanagari)[index] }
-    public func star(_ index: Int) -> String { (self == .tamil ? Self.starsTamil : Names.nakshatrasDevanagari)[index] }
+    public func sign(_ index: Int) -> String { isPlain ? Names.signsEnglish[index] : (self == .tamil ? Self.signsTamil : Names.signsDevanagari)[index] }
+    public func star(_ index: Int) -> String { isPlain ? Names.nakshatras[index] : (self == .tamil ? Self.starsTamil : Names.nakshatrasDevanagari)[index] }
     public func starLatin(_ index: Int) -> String { (self == .tamil ? Self.starsTamilLatin : Names.nakshatras)[index] }
-    public func signLatin(_ index: Int) -> String { (self == .tamil ? Self.signsTamilLatin : Names.signs)[index] }
+    public func signLatin(_ index: Int) -> String { isPlain ? Names.signsEnglish[index] : (self == .tamil ? Self.signsTamilLatin : Names.signs)[index] }
 
     public func tithi(_ index: Int) -> String {
+        if isPlain { return index == 14 ? "Full Moon" : index == 29 ? "New Moon" : "Day \(index % 15 + 1)" }
         let names = self == .tamil ? Self.tithisTamil : Self.tithisHindi
         return index == 29 ? names[15] : names[index % 15]
     }
     public func tithiLatin(_ index: Int) -> String {
-        guard self == .tamil else { return Names.tithi(index) }
+        guard self == .tamil else { return isPlain ? tithi(index) : Names.tithi(index) }
         return index == 29 ? "Amavasai" : ["Prathamai", "Dwithiyai", "Thiruthiyai", "Chathurthi", "Panchami", "Sashti", "Sapthami", "Ashtami",
                                            "Navami", "Dasami", "Ekadasi", "Dwadasi", "Thirayodasi", "Chathurdasi", "Pournami"][index % 15]
     }
     public func paksha(_ tithi: Int) -> String {
-        self == .tamil ? (tithi < 15 ? "வளர்பிறை" : "தேய்பிறை") : (tithi < 15 ? "शुक्ल पक्ष" : "कृष्ण पक्ष")
+        isPlain ? (tithi < 15 ? "Growing Moon" : "Fading Moon") : self == .tamil ? (tithi < 15 ? "வளர்பிறை" : "தேய்பிறை") : (tithi < 15 ? "शुक्ल पक्ष" : "कृष्ण पक्ष")
     }
     public func pakshaLatin(_ tithi: Int) -> String {
-        self == .tamil ? (tithi < 15 ? "Valarpirai" : "Theipirai") : (tithi < 15 ? "Shukla Paksha" : "Krishna Paksha")
+        isPlain ? paksha(tithi) : self == .tamil ? (tithi < 15 ? "Valarpirai" : "Theipirai") : (tithi < 15 ? "Shukla Paksha" : "Krishna Paksha")
     }
 
-    public func yoga(_ index: Int) -> String { (self == .tamil ? Self.yogasTamil : Self.yogasHindi)[index] }
+    public func yoga(_ index: Int) -> String { isPlain ? Names.yogas[index] : (self == .tamil ? Self.yogasTamil : Self.yogasHindi)[index] }
 
     public func karana(_ index: Int) -> String {
+        if isPlain { return Names.karana(index) }
         let moving = self == .tamil ? ["பவம்", "பாலவம்", "கௌலவம்", "தைதிலம்", "கரசை", "வனிசை", "விஷ்டி"] : ["बव", "बालव", "कौलव", "तैतिल", "गर", "वणिज", "विष्टि"]
         let fixed = self == .tamil ? ["கிம்ஸ்துக்னம்", "சகுனி", "சதுஷ்பாதம்", "நாகவம்"] : ["किंस्तुघ्न", "शकुनि", "चतुष्पद", "नाग"]
         switch index {
@@ -66,14 +71,17 @@ public enum Tradition: String, Codable, CaseIterable, Sendable, Identifiable {
     }
 
     public func weekday(_ index: Int) -> String {
-        (self == .tamil ? ["ஞாயிறு", "திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி"]
+        isPlain ? Self.weekdays[index] : (self == .tamil ? ["ஞாயிறு", "திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி"]
             : ["रविवार", "सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"])[index]
     }
     public func weekdayLatin(_ index: Int) -> String {
-        (self == .tamil ? ["Nyayiru", "Thingal", "Sevvai", "Budhan", "Viyazhan", "Velli", "Sani"] : Names.weekdays)[index]
+        isPlain ? Self.weekdays[index] : (self == .tamil ? ["Nyayiru", "Thingal", "Sevvai", "Budhan", "Viyazhan", "Velli", "Sani"] : Names.weekdays)[index]
     }
 
+    static let weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+
     public func direction(_ english: String) -> String {
+        if isPlain { return english.prefix(1).uppercased() + english.dropFirst() }
         let i = ["east", "south", "west", "north"].firstIndex(of: english) ?? 0
         return (self == .tamil ? ["கிழக்கு", "தெற்கு", "மேற்கு", "வடக்கு"] : ["पूर्व", "दक्षिण", "पश्चिम", "उत्तर"])[i]
     }
@@ -145,6 +153,7 @@ extension Tradition {
     public func dateLine(_ p: Panchang, at date: Date) -> String {
         let tithi = Panchang.current(p.tithis, at: date).index
         switch self {
+        case .english: return [14, 29].contains(tithi) ? self.tithi(tithi) : "\(paksha(tithi)), day \(tithi % 15 + 1)"
         case .tamil: return (p.tamil.map { "\($0.monthName) \($0.day) · " } ?? "") + "\(paksha(tithi)) \(self.tithi(tithi))"
         case .hindi: return "\(p.lunar.isAdhika ? "अधिक " : "")\(Self.monthsHindi[p.lunar.purnimantaMonth]) · \(paksha(tithi)) \(self.tithi(tithi))"
         }
@@ -152,6 +161,7 @@ extension Tradition {
     public func dateLineLatin(_ p: Panchang, at date: Date) -> String {
         let tithi = Panchang.current(p.tithis, at: date).index
         switch self {
+        case .english: return dateLine(p, at: date)
         case .tamil: return (p.tamil.map { "\($0.monthLatin) \($0.day), " } ?? "") + "\(pakshaLatin(tithi)) \(tithiLatin(tithi))"
         case .hindi: return "\(p.lunar.purnimantaName), \(pakshaLatin(tithi)) \(tithiLatin(tithi)), Vikram Samvat \(p.lunar.vikram)"
         }

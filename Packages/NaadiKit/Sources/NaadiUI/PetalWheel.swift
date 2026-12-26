@@ -11,8 +11,8 @@ import NaadiKit
 import SwiftUI
 
 extension House {
-    /// Twelve quiet hues, evenly round the circle.
-    static func hue(_ number: Int, saturation: Double = 0.36, brightness: Double = 0.84) -> Color {
+    /// Twelve hues, evenly round the circle.
+    static func hue(_ number: Int, saturation: Double = 0.62, brightness: Double = 0.95) -> Color {
         Color(hue: (0.07 + Double(number - 1) / 12).truncatingRemainder(dividingBy: 1), saturation: saturation, brightness: brightness)
     }
     var colour: Color { Self.hue(number) }

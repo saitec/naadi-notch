@@ -63,7 +63,6 @@ struct AboutPage: View {
     private var opening: some View {
         VStack(alignment: .leading, spacing: 0) {
             Sphere(elongation: store.reading?.panchang.elongation(at: store.now) ?? 80).frame(height: 300).frame(maxWidth: .infinity)
-            Word(SettingsPage.about.word(store.tradition), 96).padding(.top, 10)
             Text("Before there were clocks, there was this.").font(.system(size: 40, weight: .bold)).fixedSize(horizontal: false, vertical: true)
             Text("For more than two thousand years people in India have read the day off the sky. This app does it again each morning, with modern astronomy, and tells you plainly which parts are science.")
                 .font(.system(size: 19)).lineSpacing(4).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 14)

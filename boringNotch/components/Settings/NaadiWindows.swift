@@ -15,7 +15,7 @@ extension NoNotchLook: @retroactive Defaults.Serializable {}
 
 // MARK: - Windows
 
-/// A black window with nothing in its title bar. The app shows in the Dock while one is open.
+/// The app shows in the Dock while one is open.
 class NaadiWindowController: NSWindowController, NSWindowDelegate {
     private static var open: Set<ObjectIdentifier> = []
 
@@ -37,7 +37,7 @@ class NaadiWindowController: NSWindowController, NSWindowDelegate {
         window.contentView = content()
         window.setContentSize(size)
         window.center()
-        window.setFrameAutosaveName(title)
+        window.setFrameAutosaveName(title + ", 2")
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -61,7 +61,10 @@ final class SettingsWindowController: NaadiWindowController {
     static let shared = SettingsWindowController()
 
     private init() {
-        super.init(title: "Naadi Notch Settings", size: NSSize(width: 980, height: 760), smallest: NSSize(width: 860, height: 560)) { NSHostingView(rootView: SettingsRoot()) }
+        super.init(title: "Naadi Notch Settings", size: NSSize(width: 980, height: 760), smallest: NSSize(width: 860, height: 560)) {
+            NSView()
+        }
+        window?.dressForSettings(SettingsRoot())
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -71,7 +74,7 @@ final class ReportWindowController: NaadiWindowController {
     static let shared = ReportWindowController()
 
     private init() {
-        super.init(title: "In-depth report", size: NSSize(width: 960, height: 800), smallest: NSSize(width: 780, height: 560)) {
+        super.init(title: "In-depth report", size: NSSize(width: 1100, height: 820), smallest: NSSize(width: 900, height: 600)) {
             NSHostingView(rootView: ReportView(openSetup: { NotificationCenter.default.post(name: .showNaadiSetup, object: nil) }))
         }
     }
@@ -198,7 +201,7 @@ struct SettingsRoot: View {
             HStack {
                 Text(panel.rawValue).font(.system(size: 20, weight: .bold))
                 Spacer()
-                Button("Done") { self.panel = nil }.keyboardShortcut(.defaultAction).controlSize(.large)
+                Button("Done") { self.panel = nil }.mainGlassButton().keyboardShortcut(.defaultAction).controlSize(.large)
             }
             .padding(20)
             NavigationStack {

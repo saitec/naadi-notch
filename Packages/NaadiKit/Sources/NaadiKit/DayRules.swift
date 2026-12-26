@@ -32,7 +32,10 @@ extension Panchang {
     /// Notes in force at `date`, the ones to act on first.
     public func notes(_ tradition: Tradition, at date: Date) -> [DayNote] {
         let star = Panchang.current(nakshatras, at: date).index
-        return tradition == .tamil ? tamilNotes(star) : hindiNotes(star, at: date)
+        if tradition == .tamil { return tamilNotes(star) }
+        let notes = hindiNotes(star, at: date)
+        // In English the note says what to do, and keeps its old name for the hover.
+        return tradition.isPlain ? notes.map { DayNote(word: $0.english, latin: $0.latin, english: $0.english, why: $0.why, tone: $0.tone) } : notes
     }
 
     private func tamilNotes(_ star: Int) -> [DayNote] {
@@ -60,7 +63,7 @@ extension Panchang {
 
     private func hindiNotes(_ star: Int, at date: Date) -> [DayNote] {
         var out: [DayNote] = []
-        let day = "\(Names.weekdays[weekday]) with \(Names.nakshatras[star])"
+        let day = "\(Tradition.weekdays[weekday]) with \(Names.nakshatras[star])"
         if star == 7, weekday == 0 { out.append(.init(word: "रवि पुष्य", latin: "Ravi Pushya", english: "Good to begin", why: day, tone: .good)) }
         else if star == 7, weekday == 4 { out.append(.init(word: "गुरु पुष्य", latin: "Guru Pushya", english: "Good to begin", why: day, tone: .good)) }
         else if [12, 4, 0, 16, 7, 26, 3][weekday] == star { out.append(.init(word: "अमृत सिद्धि", latin: "Amrit Siddhi", english: "Good to begin", why: day, tone: .good)) }
@@ -69,7 +72,7 @@ extension Panchang {
         if (1...56).contains(karana.index), karana.index % 7 == 0 { out.append(.init(word: "भद्रा", latin: "Bhadra", english: "Don't begin", why: "The karana is Vishti", tone: .care)) }
         if let moon = try? Ephemeris(ayanamsa: .lahiri).longitude(.moon, date), moon >= 300 { out.append(.init(word: "पंचक", latin: "Panchak", english: "Don't store fuel or go south", why: "The Moon is in Aquarius or Pisces", tone: .care)) }
         if [0, 8, 9, 17, 18, 26].contains(star) { out.append(.init(word: "गण्डमूल", latin: "Gand Mool", english: "A tender star", why: "The Moon is in \(Names.nakshatras[star])", tone: .plain)) }
-        out.append(.init(word: "\(Tradition.hindi.direction(shool)) दिशा शूल", latin: "Disha Shool, \(shool)", english: "Not \(shool) today", why: "\(Names.weekdays[weekday])'s direction to avoid", tone: .plain))
+        out.append(.init(word: "\(Tradition.hindi.direction(shool)) दिशा शूल", latin: "Disha Shool, \(shool)", english: "Not \(shool) today", why: "\(Tradition.weekdays[weekday])'s direction to avoid", tone: .plain))
         return out
     }
 

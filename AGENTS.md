@@ -35,11 +35,18 @@ swift run --package-path Packages/NaadiKit naadi-snapshots places pune   # try t
 - Never write the name Naadi in any script but Tamil: நாடி.
 - Never commit real people's birth details. The samples are a made-up person and India's 1947 chart.
 
+## Look
+
+- Plain English by default. Only the name நாடி stays in Tamil. Other scripts appear only when chosen in Settings.
+- Apple's system colours, from `Ink.swift`. No made-up greys or gradients.
+- System controls first (`Form`, `NavigationSplitView`, `Toggle`, `Picker`), and glass from `Glass.swift` for what floats. Never glass on glass.
+- The report is one scroll. A new chapter is a case in `ReportChapter` and a view in `ReportChapters.swift`; charts go in `ReportCharts.swift`.
+
 ## Things that behave oddly
 
 - The build must work with only the Command Line Tools, so no `#Preview` and no `.metal` files. Shaders are a string in `Shaders.swift`, compiled when the app starts. A mistake there shows as flat circles and a "shaders failed" line in the log.
 - A Hindu day runs from sunrise to sunrise, in the time zone of the place, not of the Mac.
-- `naadi-snapshots` cannot draw glass or the globe behind the birthplace screen. Check those in the app.
+- `naadi-snapshots` draws glass as plain grey, and cannot draw the globe behind the birthplace screen. Check those in the app.
 - A new file in `boringNotch/` must also be in `boringNotch.xcodeproj`, or the build script leaves it out.
 - On a screen with no camera housing the notch is a pill, a drawn notch or hidden (`noNotchLook`). Check all three.
 - "Missing inputs" after adding or removing a file: delete `scripts/clt/.build/release.yaml` and build again.

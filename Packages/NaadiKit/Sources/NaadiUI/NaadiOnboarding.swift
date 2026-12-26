@@ -166,37 +166,21 @@ public struct NaadiOnboarding: View {
 
     // MARK: Screens
 
-    /// First the greeting alone. Then the name, and which almanac you grew up with.
+    /// First the greeting alone. Then the name.
     private func hello(_ size: CGSize) -> some View {
         let large = min(size.height * 0.20, 200), known = greeted || still || reduceMotion
         return VStack(spacing: 0) {
             Spacer()
             ZStack(alignment: .bottom) {
                 if !known {
-                    Text("வணக்கம்").font(.display(large, .tamil)).lineLimit(1).minimumScaleFactor(0.4).modifier(Reveal(line: 0)).padding(.bottom, size.height * 0.10)
+                    Text("Hello").font(.system(size: large * 0.8, weight: .bold)).lineLimit(1).minimumScaleFactor(0.4).modifier(Reveal(line: 0)).padding(.bottom, size.height * 0.10)
                         .transition(.blurReplace)
                 } else {
                     VStack(spacing: 0) {
                         Text("நாடி").font(.display(large, .tamil)).lineLimit(1).fixedSize().padding(.vertical, -large * 0.14).accessibilityHidden(true).modifier(Reveal(line: 0))
                         Text("Naadi").font(.system(size: 34, weight: .bold)).accessibilityAddTraits(.isHeader).modifier(Reveal(line: 1))
                         Text("Your sky, every day, in your notch.").font(.system(size: 19)).foregroundStyle(Ink.soft).padding(.top, 6).modifier(Reveal(line: 2))
-                        HStack(spacing: 10) {
-                            ForEach(Tradition.allCases) { one in
-                                Button { withAnimation(.smooth(duration: 0.25)) { store.use(one) } } label: {
-                                    HStack(spacing: 10) {
-                                        Text(one.native).font(.display(22, one))
-                                        Text(one == .tamil ? "Tamil" : "Hindi").font(.system(size: 15, weight: .medium)).foregroundStyle(Ink.soft)
-                                    }
-                                    .frame(width: 190, height: 54)
-                                    .background(.white.opacity(store.tradition == one ? 0.16 : 0.06), in: Capsule())
-                                    .overlay { Capsule().strokeBorder(Ink.accent.opacity(store.tradition == one ? 0.8 : 0), lineWidth: 1.5) }
-                                    .contentShape(Capsule())
-                                }
-                                .buttonStyle(Press()).accessibilityLabel(one == .tamil ? "Tamil panchangam" : "Hindi panchang").accessibilityAddTraits(store.tradition == one ? .isSelected : [])
-                            }
-                        }
-                        .padding(.top, 30).modifier(Reveal(line: 4))
-                        forward.padding(.top, 22).modifier(Reveal(line: 6))
+                        forward.padding(.top, 30).modifier(Reveal(line: 4))
                     }
                     .transition(.blurReplace)
                 }
@@ -315,10 +299,12 @@ public struct NaadiOnboarding: View {
 
     private func title(_ word: String, _ english: String, _ size: CGFloat = 92, note: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(word).font(.display(size, store.tradition)).lineLimit(1).minimumScaleFactor(0.35).fixedSize(horizontal: false, vertical: true)
-                .padding(.top, -size * 0.16).padding(.bottom, -size * 0.05)
-                .accessibilityHidden(true).modifier(Reveal(line: 0))
-            Text(english).font(.system(size: 34, weight: .bold)).modifier(Reveal(line: 1))
+            if !store.tradition.isPlain {
+                Text(word).font(.display(size, store.tradition)).lineLimit(1).minimumScaleFactor(0.35).fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, -size * 0.16).padding(.bottom, -size * 0.05)
+                    .accessibilityHidden(true).modifier(Reveal(line: 0))
+            }
+            Text(english).font(.system(size: store.tradition.isPlain ? 44 : 34, weight: .bold)).tracking(-0.6).fixedSize(horizontal: false, vertical: true).modifier(Reveal(line: 1))
             if let note { Text(note).font(.system(size: 18)).foregroundStyle(Ink.soft).padding(.top, 6).modifier(Reveal(line: 2)) }
         }
         .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)

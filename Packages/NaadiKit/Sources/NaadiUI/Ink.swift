@@ -7,22 +7,22 @@ import AppKit
 import NaadiKit
 import SwiftUI
 
-/// White on black at three strengths, one wash for every surface, one moonlit
-/// accent, and three dusty marks for how things are going. Nothing is saturated:
-/// colour sits low and gives off a little light instead.
+/// White, then Apple's own dark-mode label and fill colours for words and surfaces, and the system green, orange, red and blue for what they say.
 public enum Ink {
-    public static let words = Color.white.opacity(0.92)
-    public static let soft = Color.white.opacity(0.58)
-    public static let line = Color.white.opacity(0.22)
+    public static let words = Color.white
+    public static let soft = Color(nsColor: .secondaryLabelColor)
+    public static let line = Color(nsColor: .tertiaryLabelColor)
     public static let wash = Color.white.opacity(0.07)
     /// The wash made solid, for cards with something behind them.
     static let card = Color(red: 0.115, green: 0.115, blue: 0.13).opacity(0.94)
     static let panel = Color(red: 0.118, green: 0.118, blue: 0.118)
     public static let page = Color(red: 0.027, green: 0.027, blue: 0.035)
-    public static let accent = Color(red: 0.93, green: 0.88, blue: 0.77)
-    public static let good = Color(red: 0.56, green: 0.75, blue: 0.64)
-    public static let mild = Color(red: 0.87, green: 0.74, blue: 0.54)
-    public static let bad = Color(red: 0.80, green: 0.52, blue: 0.48)
+    public static let accent = Color(nsColor: .systemBlue)
+    /// Moonlight, for the Moon and nothing else.
+    static let moon = Color(red: 0.93, green: 0.90, blue: 0.83)
+    public static let good = Color(nsColor: .systemGreen)
+    public static let mild = Color(nsColor: .systemOrange)
+    public static let bad = Color(nsColor: .systemRed)
 }
 
 extension View {
@@ -33,15 +33,16 @@ extension View {
 }
 
 extension Font {
-    /// The large words. Tamil is set in Noto Serif Tamil Black, Hindi in Rozha One.
+    /// The large words. English is San Francisco. Tamil is set in Noto Serif Tamil Black, Hindi in Rozha One.
     /// Both are SIL OFL, and each keeps to its own script.
     static func display(_ size: CGFloat, _ tradition: Tradition) -> Font {
+        if tradition.isPlain { return .system(size: size * 0.68, weight: .bold) }
         _ = DisplayFace.registered
         return .custom(tradition == .tamil ? "NaadiTamilDisplay" : "RozhaOne-Regular", fixedSize: tradition == .tamil ? size * 0.74 : size)
     }
 }
 
-/// A large word in Tamil or Hindi. Tamil letters are wide, so it squeezes before it cuts.
+/// A large word, in English, Tamil or Hindi. Tamil letters are wide, so it squeezes before it cuts.
 public struct Word: View {
     let text: String
     let size: CGFloat
@@ -50,11 +51,11 @@ public struct Word: View {
     public init(_ text: String, _ size: CGFloat) { (self.text, self.size) = (text, size) }
 
     public var body: some View {
-        Text(text).font(.display(size, tradition)).lineLimit(1).minimumScaleFactor(0.4)
+        Text(text).font(.display(size, tradition)).tracking(tradition.isPlain ? size * -0.012 : 0).lineLimit(1).minimumScaleFactor(0.4)
     }
 }
 
-private struct TraditionKey: EnvironmentKey { static let defaultValue = Tradition.tamil }
+private struct TraditionKey: EnvironmentKey { static let defaultValue = Tradition.english }
 extension EnvironmentValues {
     public var tradition: Tradition {
         get { self[TraditionKey.self] }

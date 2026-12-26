@@ -76,14 +76,15 @@ func run() throws {
         let chart = store.reading!.chart, places = Graha.allCases.map { ($0, Int(chart.longitudes[$0]! / 30)) }
         try render(KundliChart(style: tradition.chart, first: chart.lagnaSign!, places: places, middle: tradition == .tamil ? "ராசி" : nil).naadi(store).frame(width: 420, height: 420).padding(40).background(.black), "chart-\(tradition.rawValue)", folder)
     }
-    store.use(.tamil)
-    // The report, each page at its full height.
-    func report(_ page: ReportPage, _ name: String, _ height: CGFloat) throws {
-        try render(ReportView(store: store, page: page).environment(\.naadiStill, true).frame(width: 920, height: height), "report-" + name, folder, wait: 1)
+    store.use(.english)
+    // The report, a chapter at a time.
+    let depth = try Depth(store.analysis!, now: store.now)
+    for (i, stage) in [0.0, 0.45, 1].enumerated() {
+        try render(ReportView(store: store, only: .opening, stage: stage, depth: depth).frame(width: 1100, height: 920), "report-00-opening-\(i)", folder, wait: 1)
     }
-    try report(.cover, "00-cover", 1750)
-    for step in ReportPage.Step.allCases { try report(.step(step), String(format: "%02d", step.rawValue + 1) + "-\(step)", 1900) }
-    try report(.house(5), "house", 1500)
+    for one in ReportChapter.allCases.dropFirst() {
+        try render(ReportView(store: store, only: one, depth: depth).frame(width: 1100), String(format: "report-%02d-", one.rawValue) + "\(one)", folder, wait: 1)
+    }
     try render(NaadiClosedView(store: store, notchWidth: 185, height: 32).padding(.horizontal, 14).background(.black), "5-closed", folder)
     try render(NaadiClosedView(store: store, notchWidth: 116, height: 24, hasCamera: false).padding(.horizontal, 14).background(.black, in: Capsule()), "5-pill", folder)
     for graha in [Graha.saturn, .rahu] {
@@ -105,14 +106,30 @@ func run() throws {
                   Extra("speakers", icon: "airplayaudio", title: "Speakers and AirPlay", line: "Switch where the sound goes, from the notch.", isOn: .constant(true)),
                   Extra("levels", icon: "speaker.wave.2.fill", title: "Volume and brightness", line: "Shows them in the notch, not over your work.", asks: "Asks for Accessibility", isOn: .constant(false)),
                   Extra("battery", icon: "battery.75percent", title: "Battery", line: "Your charge, and a word when you plug in.", isOn: .constant(false))]
-    for (page, height) in [(SettingsPage.you, 2050.0), (.notch, 2300), (.extras, 1100), (.sky, 1500), (.about, 6900)] {
-        try render(SettingsPages(store: store, page: page, notch: options, extras: extras, version: "1.0", openReport: {}, quit: {}).frame(width: 980, height: height), "settings-\(page)", folder, wait: 1)
+    for (page, height) in [(SettingsPage.you, 1250.0), (.notch, 1500), (.extras, 1000), (.sky, 900), (.about, 6900)] {
+        try render(SettingsPages(store: store, page: page, notch: options, extras: extras, version: "1.0", openReport: {}, quit: {}).frame(width: 980, height: height).background(Color(nsColor: .windowBackgroundColor)), "settings-\(page)", folder, wait: 1)
+    }
+    // The real settings window, title bar and all, off the edge of the screen.
+    if CommandLine.arguments.count < 3 || CommandLine.arguments.dropFirst(2).contains(where: { "window-settings".hasPrefix($0) }) {
+        let window = NSWindow(contentRect: NSRect(x: -4000, y: 0, width: 980, height: 760), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.titlebarAppearsTransparent = true
+        window.title = "Settings"
+        window.dressForSettings(SettingsPages(store: store, notch: options, extras: extras, version: "1.0", openReport: {}, quit: {}).environment(\.naadiStill, true))
+        window.orderBack(nil)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 1.5))
+        let whole = window.contentView!.superview!, bitmap = whole.bitmapImageRepForCachingDisplay(in: whole.bounds)!
+        whole.cacheDisplay(in: whole.bounds, to: bitmap)
+        try bitmap.representation(using: .png, properties: [:])!.write(to: folder.appendingPathComponent("window-settings.png"))
+        print("window-settings \(window.title) \(window.frame.size) toolbar items: \(window.toolbar?.items.count ?? -1)")
+        window.close()
     }
     try render(HStack(spacing: 0) { ForEach(Graha.allCases, id: \.self) { Sphere($0, elongation: 110).frame(width: 220, height: 220) } }.background(.black), "planets", folder)
     // Longest text the pages have to hold, on a Chandrashtama night.
     store.birth = BirthDetails(year: 1990, month: 4, day: 5, timeKnown: false, place: delhi)
     store.refresh(force: true, at: at(28, 23, 10))
-    for page in NaadiPage.allCases { try render(notch(page), "9-late-\(page.rawValue)", folder) }
+    for page in NaadiPage.allCases { try render(notch(page).environment(\.colorScheme, .dark), "9-late-\(page.rawValue)", folder) }
 }
 
 MainActor.assumeIsolated {

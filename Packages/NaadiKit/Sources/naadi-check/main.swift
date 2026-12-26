@@ -296,6 +296,38 @@ for offset in 0..<366 {
     for t in Tradition.allCases { check(!p.notes(t, at: day).isEmpty, "notes \(clock(day, chennai))") }
     check(p.tamil != nil, "Tamil date \(clock(day, chennai))")
 }
+
+// MARK: 8. The deep half of the report
+
+if CommandLine.arguments.contains("divisions") {
+    // One line per division, for comparing with other software.
+    for v in Varga.all.dropFirst() { print(v.parts, stride(from: 0, to: 3600, by: 3).map { String(Varga.sign(Double($0) / 10 + 0.013, v.parts), radix: 16) }.joined()) }
+    exit(0)
+}
+let deepNow = at(delhi, 2026, 6, 1)
+for chart in births {
+    let a = ChartAnalysis(chart), d = try Depth(a, now: deepNow)
+    if chart.lagnaSign != nil {
+        // The totals the old tables must give, whatever the chart.
+        for (g, n) in zip(Graha.allCases, [48, 49, 39, 54, 56, 52, 39]) { check(d.points[g]!.reduce(0, +) == n, "ashtakavarga of \(g)") }
+        check(d.total.reduce(0, +) == 337, "ashtakavarga total \(d.total)")
+    }
+    for p in a.placements { check(Varga.sign(p.longitude, 9) == p.navamsa, "navamsa of \(p.graha)") }
+    for (g, list) in d.measures { check(list.allSatisfy { (0...1).contains($0.value) }, "measures of \(g)") }
+    check(d.year.window.contains(deepNow) || deepNow < chart.details.instant(), "birthday year of \(chart.details.year)")
+    check(abs(d.year.window.end.timeIntervalSince(d.year.window.start) / 86400 - 365.256) < 0.03, "length of the birthday year")
+    check(abs(d.year.parts.last!.window.end.timeIntervalSince(d.year.window.end)) < 1, "year parts")
+    for v in d.saturn { check(v.window.end.timeIntervalSince(v.window.start) / 86400 / 365.25 < (v.kind == .sadeSati ? 8.9 : 4), "Saturn visit \(v.kind) \(v.window)") }
+    for (x, y) in zip(d.next, d.next.dropFirst()) where x.graha == y.graha { check(abs(x.window.end.timeIntervalSince(y.window.start)) < 1 && x.sign != y.sign, "stays of \(x.graha)") }
+    check(d.roles.count == 7 && d.elements.map(\.count).reduce(0, +) == 9, "roles")
+}
+for t in Tradition.allCases {
+    for g in Graha.allCases { check(!t.graha(g).isEmpty && !t.letter(g).isEmpty, "names") }
+    for i in 0..<27 { check(!t.star(i).isEmpty && !t.yoga(i).isEmpty, "names") }
+}
+// Plain English means plain English: no Tamil or Devanagari anywhere in it.
+let plain = (0..<30).map(Tradition.english.tithi) + (0..<27).map(Tradition.english.star) + (0..<12).map(Tradition.english.sign) + (0..<60).map(Tradition.english.karana) + (0..<7).map(Tradition.english.weekday) + Graha.allCases.map(Tradition.english.graha)
+check(plain.allSatisfy { $0.unicodeScalars.allSatisfy { $0.value < 0x250 } }, "English words")
 print("Furthest from a printed page: \(Int(furthest)) s")
 
 print("Largest difference from JPL DE421:")

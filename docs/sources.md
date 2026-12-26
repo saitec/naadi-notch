@@ -52,6 +52,8 @@ Publishers' own pages could not be opened, so these were read through open proje
 - Kala Sarpa. A search of the scanned books did not find it.
 - Saravali was not read, so nothing cites it.
 - Some Tamil and Hindi labels are our wording. Corrections from native readers are welcome.
+- **The yearly chart.** The Sun's return, the muntha and the year's split among the nine planets follow common Tajika practice.
+- **The number square.** It is the Chinese Lo Shu square, used in modern numerology. The birth and destiny numbers are modern too.
 
 ## Left out on purpose
 

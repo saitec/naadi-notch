@@ -103,7 +103,7 @@ public enum Names {
 
 public struct DayColour: Hashable, Sendable {
     public let name: String
-    /// 0xRRGGBB. Dusty versions, so they glow on black without shouting.
+    /// 0xRRGGBB. The dark-mode system colours Apple uses, so a colour looks like its name.
     public let hex: UInt32
 }
 
@@ -117,11 +117,11 @@ extension Graha {
     public var number: Int { [1, 2, 9, 5, 3, 6, 8, 4, 7][rawValue] }
     public var colour: DayColour {
         [
-            DayColour(name: "Saffron", hex: 0xE0A469), DayColour(name: "White", hex: 0xF1EDE2),
-            DayColour(name: "Red", hex: 0xC87D72), DayColour(name: "Green", hex: 0x86B093),
-            DayColour(name: "Yellow", hex: 0xE0C680), DayColour(name: "Pink", hex: 0xDDB2BA),
-            DayColour(name: "Blue", hex: 0x8297C9), DayColour(name: "Grey", hex: 0x9C9EA8),
-            DayColour(name: "Brown", hex: 0xAD8C70),
+            DayColour(name: "Saffron", hex: 0xFF9F0A), DayColour(name: "White", hex: 0xF2F2F7),
+            DayColour(name: "Red", hex: 0xFF453A), DayColour(name: "Green", hex: 0x30D158),
+            DayColour(name: "Yellow", hex: 0xFFD60A), DayColour(name: "Pink", hex: 0xFF375F),
+            DayColour(name: "Blue", hex: 0x0A84FF), DayColour(name: "Grey", hex: 0x98989D),
+            DayColour(name: "Brown", hex: 0xAC8E68),
         ][rawValue]
     }
 
