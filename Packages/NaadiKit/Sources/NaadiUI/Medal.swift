@@ -348,7 +348,8 @@ struct SmallMedal: View {
             if let picture { Image(decorative: picture, scale: 1).resizable().interpolation(.high).transition(.opacity) }
         }
         .frame(width: size, height: size)
-        .task(id: design) {
+        // The big one is what the eye goes to, so it is struck first.
+        .task(id: design, priority: size > 200 ? .high : .utility) {
             let one = await Mint.shared.picture(design)
             if still { picture = one } else { withAnimation(.easeOut(duration: 0.25)) { picture = one } }
         }

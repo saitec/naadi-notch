@@ -94,6 +94,8 @@ Settings is part of the app, not a list beside it. Six places share one sky, and
 
 The medals are worked out from your chart and your dates, never from how much you use the app. Some mark chapters of life you came through, like Saturn's seven slow years. Some are what you were born with, some are happening now, and some count real Moons and sunrises. Each one shows its rule and its source. If your chart doesn't have one, it isn't shown as missing.
 
+![Explore](docs/explore.jpg)
+
 Under Explore, "Why this exists" has the astronomy that holds up, the tests astrology failed, and why a daily pause may still help.
 
 The controls are native SwiftUI with Liquid Glass on macOS 26, and frosted material before that. The Moon is a small Metal shader that stops drawing when it stops moving.
