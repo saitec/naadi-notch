@@ -63,7 +63,7 @@ enum BoardPlan {
 
     /// Where the nth of `count` planets stands on its tile, and how large it is there.
     static func seat(_ n: Int, of count: Int, _ tile: [Point]) -> (Point, Float) {
-        let middle = middle(tile), size: Float = [1.28, 1.28, 1.1, 1, 0.92, tile.count == 3 ? 0.84 : 0.94][min(count, 5)] * (count > 5 ? 0.66 : 1)
+        let middle = Self.middle(tile), size: Float = [1.28, 1.28, 1.1, 1, 0.92, tile.count == 3 ? 0.84 : 0.94][min(count, 5)] * (count > 5 ? 0.66 : 1)
         guard count > 1 else { return (middle, size) }
         if tile.count == 3 {
             // Along the outer edge first, then in toward the point.
@@ -250,7 +250,7 @@ final class BoardScene {
     enum Hit: Equatable { case planet(Int), house(Int) }
     func hit(_ p: CGPoint, in frame: CGSize) -> Hit? {
         guard near.at < 0.5 else { return nil }
-        let lens = lens(frame)
+        let lens = self.lens(frame)
         if !small, let ball = shown(lens).last(where: { hypot($0.at.x - p.x, $0.at.y - p.y) < $0.radius * 1.05 }) { return .planet(ball.planet) }
         let spot = lens.ground(p)
         return (0..<12).first { BoardPlan.holds(BoardPlan.tile($0, drawn, first: chart.first), spot) }.map(Hit.house)
@@ -330,14 +330,14 @@ extension Renderer {
 
     func board(_ scene: BoardScene, _ pass: MTLRenderPassDescriptor, size: CGSize, scale: CGFloat, samples: Int, finish done: (MTLCommandBuffer) -> Void) {
         // Pictures are made before the pass is opened: each has a pass of its own.
-        let ink = ink(scene), faces = scene.chart.signs.indices.map { face($0, scene.chart.elongation) }
+        let ink = self.ink(scene), faces = scene.chart.signs.indices.map { face($0, scene.chart.elongation) }
         guard let ink, let buffer = queue.makeCommandBuffer(), let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
         let lens = scene.lens(size), numbers = scene.numbers(lens, scale: Float(scale), samples: samples)
-        encoder.setRenderPipelineState(board)
+        encoder.setRenderPipelineState(tiles)
         encoder.setFragmentBytes(numbers, length: MemoryLayout<SIMD4<Float>>.stride * numbers.count, index: 0)
         encoder.setFragmentTexture(ink, index: 0)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
-        encoder.setRenderPipelineState(ball)
+        encoder.setRenderPipelineState(stood)
         for one in scene.shown(lens) {
             guard let face = faces[one.planet] else { continue }
             // The drawings leave room in their frame for glow and rings. Saturn is measured across its rings.

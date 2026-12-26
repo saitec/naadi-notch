@@ -120,7 +120,7 @@ final class Renderer {
     private var pipelines: [Shader: MTLRenderPipelineState] = [:]
     private let finish: MTLRenderPipelineState
     private let liquid: MTLRenderPipelineState
-    let board: MTLRenderPipelineState, ball: MTLRenderPipelineState
+    let tiles: MTLRenderPipelineState, stood: MTLRenderPipelineState
 
     private init?() {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { return nil }
@@ -141,14 +141,14 @@ final class Renderer {
             descriptor.fragmentFunction = library.makeFunction(name: "liquid")
             liquid = try device.makeRenderPipelineState(descriptor: descriptor)
             descriptor.fragmentFunction = library.makeFunction(name: "board")
-            board = try device.makeRenderPipelineState(descriptor: descriptor)
+            tiles = try device.makeRenderPipelineState(descriptor: descriptor)
             descriptor.vertexFunction = library.makeFunction(name: "stand")
             descriptor.fragmentFunction = library.makeFunction(name: "ball")
             let paint = descriptor.colorAttachments[0]!
             paint.isBlendingEnabled = true
             (paint.sourceRGBBlendFactor, paint.sourceAlphaBlendFactor) = (.one, .one)
             (paint.destinationRGBBlendFactor, paint.destinationAlphaBlendFactor) = (.oneMinusSourceAlpha, .oneMinusSourceAlpha)
-            ball = try device.makeRenderPipelineState(descriptor: descriptor)
+            stood = try device.makeRenderPipelineState(descriptor: descriptor)
         } catch {
             NSLog("Naadi: shaders failed, using flat shapes. \(error)")
             return nil
