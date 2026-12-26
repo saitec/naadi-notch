@@ -66,6 +66,8 @@ Press **In-depth report** on the chart page, in Settings or in the menu bar. It 
 
 Next, your chart comes apart. It lifts into five plates on four posts as you scroll, and each planet is picked out in turn: where it stood, what the old books say, and what that means in your life. "Why we say this" opens the source.
 
+![Your chart, taken apart](docs/anatomy.jpg)
+
 After that come 15 more chapters, most of them drawn: three facts about you, sixteen divided charts, the day you were born, nine planets with a strength shape each, points for every house, who gets on with whom, a wheel of houses, named combinations, three common worries checked calmly, a map of your life periods, this year, the sky today and six years ahead, Lal Kitab, numbers and stones, and the sources. Lines taken from a book name it.
 
 ![The report](docs/report.jpg)
