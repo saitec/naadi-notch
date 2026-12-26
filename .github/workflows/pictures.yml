@@ -23,6 +23,7 @@ jobs:
           swift build -c release --package-path Packages/NaadiKit --product naadi-snapshots > out/build.txt 2>&1
           echo "build $?" >> out/build.txt
           grep -q "build 0" out/build.txt && Packages/NaadiKit/.build/release/naadi-snapshots out settings window tour live > out/draw.txt 2>&1
+          Packages/NaadiKit/.build/release/naadi-snapshots out feel > out/feel.txt 2>&1 & t=$!; (sleep 900; kill $t) & wait $t
           for f in out/*.png; do [ -e "$f" ] && sips -Z 1400 "$f" --out "$f" >/dev/null; done; true
       - name: Hand back
         run: |

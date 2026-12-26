@@ -50,13 +50,20 @@ extension View {
 
 /// Tells `naadi-snapshots feel` where the buttons are, so it can try each one. Does nothing in the app.
 public struct Pressable: View {
-    @MainActor public static var found: [CGRect] = []
+    @MainActor public static var found: [UUID: CGRect] = [:]
     @MainActor public static var lit = 0
     let over: Bool
+    @State private var id = UUID()
     @Environment(\.naadiStill) private var still
 
     public var body: some View {
-        if still { GeometryReader { geo in Color.clear.onAppear { Self.found.append(geo.frame(in: .global)) }.onChange(of: over) { _, now in Self.lit += now ? 1 : -1 } } }
+        if still {
+            GeometryReader { geo in
+                Color.clear.onChange(of: geo.frame(in: .global), initial: true) { _, now in Self.found[id] = now }
+            }
+            .onDisappear { Self.found[id] = nil }
+            .onChange(of: over) { _, now in Self.lit += now ? 1 : -1 }
+        }
     }
 }
 

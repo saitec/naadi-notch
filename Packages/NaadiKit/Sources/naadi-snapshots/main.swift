@@ -57,7 +57,7 @@ final class PretendWindow: NSWindow {
 func feel(_ view: some View, _ name: String) -> Int {
     let host = NSHostingView(rootView: view.environment(\.colorScheme, .dark).environment(\.naadiStill, true))
     host.appearance = NSAppearance(named: .darkAqua)
-    (Pressable.found, Pressable.lit) = ([], 0)
+    (Pressable.found, Pressable.lit) = ([:], 0)
     host.frame = NSRect(origin: .zero, size: host.fittingSize)
     let window = PretendWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
@@ -69,7 +69,16 @@ func feel(_ view: some View, _ name: String) -> Int {
     func rest(_ seconds: Double) { RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds)) }
     rest(1.5)
     welcome(host)
-    let found = Pressable.found
+    let found = Pressable.found.values.sorted { ($0.minY, $0.minX) < ($1.minY, $1.minX) }
+    // A menu waits for a choice, so it is closed as soon as it opens. Opening is its answer.
+    var menus = 0
+    let watch = NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil) { note in
+        menus += 1
+        let menu = note.object as? NSMenu, timer = Timer(timeInterval: 0.1, repeats: false) { _ in menu?.cancelTrackingWithoutAnimation() }
+        RunLoop.main.add(timer, forMode: .common)
+        RunLoop.main.add(timer, forMode: .eventTracking)
+    }
+    defer { NotificationCenter.default.removeObserver(watch) }
     func send(_ kind: NSEvent.EventType, _ at: NSPoint) {
         guard let event = NSEvent.mouseEvent(with: kind, location: host.convert(at, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { return }
         window.pointer = event.locationInWindow
@@ -91,8 +100,9 @@ func feel(_ view: some View, _ name: String) -> Int {
         let calm = picture(area)
         send(.mouseMoved, middle); rest(0.25)
         let over = Pressable.lit
+        menus = 0
         send(.leftMouseDown, middle); rest(0.25)
-        let down = change(calm, picture(area))
+        let down = menus > 0 ? 9999 : change(calm, picture(area))
         send(.leftMouseDragged, away); rest(0.1); send(.leftMouseUp, away); rest(0.15)
         if over != 1 || down < 20 { quiet += 1 }
         print("  \(over != 1 || down < 20 ? "QUIET" : "ok   ") \(name) at \(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))x\(Int(frame.height)) pointer \(before)>\(over) press \(down)")
@@ -197,6 +207,7 @@ func run() throws {
         SettingsPages(store: store, page: page, notch: options, extras: extras, offers: offers, version: "1.0", openReport: {}, quit: {})
     }
     if CommandLine.arguments.contains("feel") {
+        setvbuf(stdout, nil, _IOLBF, 0)
         var quiet = 0
         let only = CommandLine.arguments.last ?? ""
         for page in NaadiPage.allCases { quiet += feel(notch(page), "notch \(page)") }
