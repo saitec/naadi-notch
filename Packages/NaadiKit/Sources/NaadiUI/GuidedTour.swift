@@ -21,7 +21,7 @@ public enum TourStop: Int, CaseIterable, Identifiable, Sendable {
     }
     var line: String {
         ["A fresh reading every sunrise: a score, your colours and your numbers.", "Twelve houses and nine planets, drawn from real astronomy.",
-         "Green is good for starting. Red is worth sitting out.", "Drag it. The Moon's light is the real light on it right now.",
+         "Green is good for starting. Red is worth sitting out.", "Turn any of them. The Moon is lit the way it is right now.",
          "\(ReportChapter.allCases.count) chapters of charts, in plain words, each with its source.", "Music, AirPlay, battery, a shelf for files. All off until you ask.",
          "A quiet note with the day's colours and the hour to avoid."][rawValue]
     }
@@ -37,6 +37,7 @@ struct GuidedTour: View {
     /// 1 going on, -1 going back, so pages leave and arrive the right way.
     @State private var way: CGFloat = 1
     @State private var open = false
+    @State private var up = false
     @State private var graha = Graha.moon
     @State private var icons: Set<String> = ["music.note"]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -112,10 +113,10 @@ struct GuidedTour: View {
                 case .planets: planets
                 case .report: PageFan(analysis: analysis ?? Self.example, now: now, side: 250, spread: true)
                 case .extras: extras
-                default: SunriseNote(reading: reading ?? NotchTour.example).scaleEffect(1.25)
+                default: sunrise
                 }
             }
-            .padding(.top, 44).frame(maxWidth: .infinity, maxHeight: .infinity).transition(slide(80))
+            .padding(.top, stop == .sunrise ? 0 : 44).frame(maxWidth: .infinity, maxHeight: .infinity).transition(slide(80))
         }
     }
 
@@ -129,6 +130,17 @@ struct GuidedTour: View {
             default: TodayPage(reading: reading, now: NotchTour.morning).transition(.opacity)
             }
         }
+    }
+
+    /// The Sun comes up from under the edge, and the note with it.
+    private var sunrise: some View {
+        GeometryReader { geo in
+            let side = geo.size.width * 0.52
+            Sphere(.sun, stars: false).frame(width: side, height: side).position(x: geo.size.width / 2, y: geo.size.height + side * (up || still ? 0.10 : 0.45))
+            SunriseNote(reading: reading ?? NotchTour.example).scaleEffect(1.25).position(x: geo.size.width / 2, y: geo.size.height * 0.27).opacity(up || still ? 1 : 0).offset(y: up || still || reduceMotion ? 0 : -16)
+        }
+        .onAppear { withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 1.1, dampingFraction: 1).delay(0.1)) { up = true } }
+        .onDisappear { up = false }
     }
 
     private var planets: some View {

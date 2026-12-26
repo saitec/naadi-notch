@@ -484,7 +484,7 @@ struct NotchPage: View {
             Spacer(minLength: 14)
             Text("How soon").font(.system(size: 16, weight: .semibold))
             Picker("How soon", selection: options.delay) { Text("Now").tag(0.05); Text("Quick").tag(0.12); Text("Pause").tag(0.4) }
-                .pickerStyle(.segmented).labelsHidden().frame(height: 35).padding(.top, 3).disabled(!on)
+                .pickerStyle(.segmented).labelsHidden().frame(height: 32).padding(.top, 3).disabled(!on)
         }
         .pane(18, radius: 24).opacity(on ? 1 : 0.6)
     }
@@ -506,7 +506,7 @@ private struct NotchStage: View {
     var body: some View {
         let bar: CGFloat = 34, reading = store.reading ?? NotchTour.example
         ZStack(alignment: .top) {
-            desktop
+            Wallpaper()
             Rectangle().fill(.white.opacity(0.10)).frame(height: bar)
             HStack(spacing: 14) {
                 Image(systemName: "apple.logo"); Text("Finder").fontWeight(.bold); Text("File"); Text("Edit")
@@ -530,7 +530,7 @@ private struct NotchStage: View {
             Text(open ? "Move away and it closes." : options.opensOnHover.wrappedValue ? "Point at the notch." : "Click the notch.")
                 .font(.system(size: 14, weight: .medium)).foregroundStyle(.white.opacity(0.7)).contentTransition(.opacity).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 16)
         }
-        .foregroundStyle(Ink.words).frame(height: 260)
+        .foregroundStyle(Ink.words).frame(height: 246)
         .clipShape(.rect(cornerRadius: 30, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(.white.opacity(0.16), lineWidth: 1) }
         .onContinuousHover { phase in
@@ -631,10 +631,10 @@ struct ExtrasPage: View {
                     let on = extra.isOn.wrappedValue
                     SwitchTile(icon: extra.icon, title: extra.title, line: !on && extra.asks != nil ? extra.line + " \(extra.asks!)." : extra.line,
                                colour: Color(nsColor: Self.colours[extra.id] ?? .systemGray), isOn: extra.isOn)
-                        .overlay(alignment: .top) {
+                        .overlay(alignment: .topTrailing) {
                             if on, let adjust = extra.adjust {
                                 Button("Adjust \(extra.title)", systemImage: "slider.horizontal.3", action: adjust).labelStyle(.iconOnly).buttonStyle(Quiet(round: true)).help("Adjust")
-                                    .padding(.top, 14).transition(.opacity)
+                                    .padding(.top, 11).padding(.trailing, 48).transition(.opacity)
                             }
                         }
                 }
@@ -651,7 +651,7 @@ struct NotchPreview: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            desktop
+            Color.clear
             VStack(spacing: 0) {
                 HStack(spacing: 14) {
                     ForEach(["moon.stars.fill", "square.split.diagonal.2x2.fill", "clock.fill"], id: \.self) { Image(systemName: $0) }
@@ -672,7 +672,7 @@ struct NotchPreview: View {
             }
             .frame(width: 420, height: 122).background(.black, in: UnevenRoundedRectangle(bottomLeadingRadius: 24, bottomTrailingRadius: 24, style: .continuous))
         }
-        .scaleEffect(scale, anchor: .top).frame(maxWidth: .infinity).frame(height: 150 * scale)
+        .scaleEffect(scale, anchor: .top).frame(maxWidth: .infinity).frame(height: 150 * scale).background { Wallpaper() }
         .clipShape(.rect(cornerRadius: 26, style: .continuous)).accessibilityHidden(true)
     }
 }

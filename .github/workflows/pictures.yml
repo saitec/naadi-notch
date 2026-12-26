@@ -16,6 +16,9 @@ jobs:
         run: |
           xcodebuild -version; swift --version
           mkdir -p out
+          # The runner has both switched on, which hides the glass and the motion this is here to show.
+          for k in reduceTransparency reduceMotion; do defaults write com.apple.universalaccess $k -bool false || sudo defaults write com.apple.universalaccess $k -bool false; done
+          defaults write com.apple.Accessibility ReduceMotionEnabled -int 0; defaults write com.apple.Accessibility EnhancedBackgroundContrastEnabled -int 0; true
           set +e
           swift build -c release --package-path Packages/NaadiKit --product naadi-snapshots > out/build.txt 2>&1
           echo "build $?" >> out/build.txt

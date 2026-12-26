@@ -97,7 +97,7 @@ struct MockMac<Page: View>: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Color(red: 0.13, green: 0.17, blue: 0.26)
+            Wallpaper()
             HStack(spacing: 9) {
                 Image(systemName: "apple.logo")
                 Text("Finder").fontWeight(.semibold)

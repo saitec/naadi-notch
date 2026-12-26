@@ -154,6 +154,21 @@ func run() throws {
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.03))
             }
         }
+        /// Pictures while something moves: the camera is slower than the motion, so several go off at once.
+        func burst(_ window: NSWindow, _ name: String) {
+            var cameras: [Process] = []
+            for i in 0..<8 {
+                let camera = Process()
+                camera.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+                camera.arguments = ["-x", "-o", "-l\(window.windowNumber)", folder.appendingPathComponent("\(name)-\(i).png").path]
+                try? camera.run()
+                cameras.append(camera)
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+            }
+            while cameras.contains(where: \.isRunning) { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05)) }
+        }
+        let screen = NSWorkspace.shared
+        print("reduce transparency \(screen.accessibilityDisplayShouldReduceTransparency), reduce motion \(screen.accessibilityDisplayShouldReduceMotion)")
         NSApplication.shared.setActivationPolicy(.regular)
         NSApplication.shared.activate(ignoringOtherApps: true)
         for page in SettingsPage.allCases {
@@ -167,12 +182,23 @@ func run() throws {
             shoot(window, "live-\(page)")
             if page == .discover {
                 press(window, 300, 300)
-                for i in 0..<4 { shoot(window, "live-opening-\(i)") }
+                burst(window, "live-opening")
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 2))
                 shoot(window, "live-tour")
                 window.sendEvent(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53)!)
+                burst(window, "live-closing")
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 1))
                 shoot(window, "live-closed")
+            }
+            if page == .notch {
+                press(window, 490, 210)
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 1))
+                shoot(window, "live-notch-open")
+            }
+            if page == .home, let turn = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -260, wheel2: 0, wheel3: 0), let event = NSEvent(cgEvent: turn) {
+                window.contentView?.hitTest(NSPoint(x: 490, y: 300))?.scrollWheel(with: event)
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 1))
+                shoot(window, "live-home-scrolled")
             }
             window.close()
         }

@@ -157,7 +157,7 @@ private struct WeekPane: View {
             HStack(alignment: .bottom, spacing: 8) {
                 ForEach(0..<7, id: \.self) { i in bar(i, all) }
             }
-            .frame(height: 118).padding(.top, 10)
+            .frame(height: 142).padding(.top, 10)
             VStack(alignment: .leading, spacing: 5) {
                 Text(one.headline).font(.system(size: 17, weight: .semibold)).lineLimit(1)
                 DayMarks(reading: one)
@@ -185,8 +185,11 @@ private struct WeekPane: View {
             VStack(spacing: 6) {
                 Spacer(minLength: 0)
                 Text(day.map { "\($0.score)" } ?? " ").font(.system(size: 12, weight: .semibold)).monospacedDigit().foregroundStyle(on ? Ink.words : Ink.soft)
-                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(day.map { $0.zone.opacity(on ? 1 : 0.34) } ?? .white.opacity(0.08))
-                    .frame(height: 12 + 56 * CGFloat(day?.score ?? 0) / 100)
+                // The pale track is a hundred, so a day can be read by itself.
+                Capsule().fill(.white.opacity(on ? 0.14 : 0.07)).overlay(alignment: .bottom) {
+                    if let day { Capsule().fill(day.zone.opacity(on ? 1 : 0.62)).frame(height: max(22, 92 * CGFloat(day.score) / 100)).bloom(day.zone, 8, on ? 0.6 : 0) }
+                }
+                .frame(width: 22, height: 92)
                 Text(day.map { name($0, .narrow) } ?? " ").font(.system(size: 12, weight: on ? .bold : .medium)).foregroundStyle(on ? Ink.words : Ink.soft)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
@@ -344,9 +347,9 @@ private struct StopPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            picture.frame(maxWidth: .infinity).frame(height: 132).clipped().allowsHitTesting(false).accessibilityHidden(true)
+            picture.frame(maxWidth: .infinity).frame(height: 132).allowsHitTesting(false).accessibilityHidden(true)
             PaneTitle(title: stop.title).padding(.top, 14)
-            Text(stop.line).font(.system(size: 13)).foregroundStyle(Ink.soft).multilineTextAlignment(.leading).lineLimit(3, reservesSpace: true).padding(.top, 4)
+            Text(stop.line).font(.system(size: 13)).foregroundStyle(Ink.soft).multilineTextAlignment(.leading).lineLimit(2, reservesSpace: true).padding(.top, 4)
         }
         .pane(20, radius: 26, presses: true)
     }
@@ -366,7 +369,7 @@ private struct StopPane: View {
         case .planets:
             HStack(spacing: -10) { SmallSphere(graha: .mars, size: 56); SmallSphere(graha: .saturn, size: 84).zIndex(1); SmallSphere(graha: .jupiter, size: 64) }
         case .report:
-            PageFan(analysis: store.analysis ?? reading.map { ChartAnalysis($0.chart) }, now: store.now, side: 104)
+            PageFan(analysis: store.analysis ?? reading.map { ChartAnalysis($0.chart) }, now: store.now, side: 100)
         case .extras:
             HStack(spacing: 10) { Lamp(icon: "music.note", colour: Color(nsColor: .systemPink), isOn: true, size: 50); Lamp(icon: "airplayaudio", colour: Ink.accent, isOn: true, size: 50); Lamp(icon: "battery.75percent", colour: Ink.good, isOn: true, size: 50) }
         case .sunrise:

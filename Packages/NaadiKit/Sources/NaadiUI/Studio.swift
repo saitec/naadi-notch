@@ -139,11 +139,11 @@ enum Room: Equatable {
 
     var size: CGSize {
         switch self {
-        case .birth: return CGSize(width: 600, height: 560)
+        case .birth: return CGSize(width: 600, height: 470)
         case .stars: return CGSize(width: 640, height: 640)
         case .science: return CGSize(width: 820, height: 900)
         case .tour: return CGSize(width: 900, height: 640)
-        case .offer: return CGSize(width: 640, height: 560)
+        case .offer: return CGSize(width: 620, height: 480)
         }
     }
 }
@@ -288,6 +288,19 @@ private struct CloseButton: View {
     let act: () -> Void
     var body: some View {
         Button("Close", systemImage: "xmark", action: act).labelStyle(.iconOnly).buttonStyle(Quiet(round: true)).keyboardShortcut(.cancelAction).help("Close")
+    }
+}
+
+/// The desktop behind every picture of a Mac: night, and a planet large and low.
+struct Wallpaper: View {
+    var body: some View {
+        GeometryReader { geo in
+            Color(red: 0.10, green: 0.13, blue: 0.22)
+            Stars(seed: 5, count: 60, size: 0.5, area: geo.size)
+            let side = min(geo.size.width * 0.44, 380)
+            SmallSphere(graha: .saturn, size: side).position(x: geo.size.width * 0.80, y: geo.size.height + side * 0.02)
+        }
+        .clipped().accessibilityHidden(true)
     }
 }
 
