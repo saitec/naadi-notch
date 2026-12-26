@@ -18,9 +18,21 @@ scripts/build-app.sh install
 
 This builds the app, puts it in `~/Applications` and opens it. With full Xcode, open `boringNotch.xcodeproj` and press Run.
 
+### Make an installer
+
+```bash
+scripts/make-dmg.sh
+```
+
+This makes `build/Naadi Notch.dmg`. Open it and drag the app down into Applications.
+
+<img src="docs/installer.jpg" width="300" alt="The installer window">
+
+If you send the file to someone, their Mac will block the app the first time, because it isn't signed with an Apple developer account. They can allow it in System Settings, under Privacy & Security, with **Open Anyway**. It needs an Apple silicon Mac.
+
 There is no ready-made download yet, so you build it on your own Mac. The first build fetches a few packages and takes some minutes.
 
-To remove it, quit the app and delete it from `~/Applications`.
+To remove it, quit the app and delete it from `~/Applications`, or from `/Applications` if you used the installer.
 
 ## What you see
 

@@ -7,6 +7,7 @@ A native macOS app: Boring Notch (GPL-3.0) with three panchang pages added. Read
 ```bash
 scripts/build-app.sh                                              # build into build/
 scripts/build-app.sh install                                      # also copy to ~/Applications and open
+scripts/make-dmg.sh                                               # build, then pack build/Naadi Notch.dmg
 swift run -c release --package-path Packages/NaadiKit naadi-check # accuracy suite, must print PASS
 swift run --package-path Packages/NaadiKit naadi-snapshots out    # draw every page to PNG
 swift run --package-path Packages/NaadiKit naadi-snapshots places pune   # try the place search
@@ -19,6 +20,7 @@ swift run --package-path Packages/NaadiKit naadi-snapshots places pune   # try t
 - `Packages/NaadiKit/Sources/NaadiUI`: the notch pages, setup, settings, report and planet shaders.
 - `Packages/NaadiKit/Sources/CSwissEph`: Swiss Ephemeris. Third-party, do not edit.
 - `boringNotch/components/Settings/NaadiWindows.swift`: the settings, report and hello windows, and the list of extras.
+- `Configuration/dmg`: the installer window's layout and its backdrop, drawn by `background.swift`.
 - `boringNotch/`: the host app. Keep edits here small so upstream changes still merge.
 
 ## Never

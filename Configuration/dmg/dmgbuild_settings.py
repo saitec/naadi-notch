@@ -29,22 +29,27 @@ background = BACKGROUND
 
 
 # Window rectangle: ((left, top), (right, bottom))
-window_rect = ((0, 0), (660, 400))
+# The backdrop is 380 by 540; the rest is the title bar.
+window_rect = ((400, 160), (380, 568))
 
 # Icon size (points)
-icon_size = 128
+icon_size = 104
+text_size = 13
 
 # Icon locations: map filename (or bundle name) -> (x, y) in window coords
 app_basename = os.path.basename(APP_PATH) if APP_PATH else 'Boring Notch.app'
 icon_locations = {
-    app_basename: (150, 180),
-    'Applications': (510, 180),
+    app_basename: (190, 172),
+    'Applications': (190, 408),
 }
 
 # Misc Finder options
 show_statusbar = False
 show_tabview = False
 show_toolbar = False
+show_pathbar = False
+show_sidebar = False
+hide_extension = [app_basename]
 
 # Optionally set a custom icon for the DMG volume (leave empty to skip)
 if BADGE_ICON and os.path.exists(BADGE_ICON):
