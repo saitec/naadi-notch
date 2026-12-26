@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-26, macos-15]
-        ref: ["${{ github.sha }}", 669e2d8]
+        ref: ["${{ github.sha }}", 669e2d85cad8520f340fb6270bcb92de36da2c70]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
