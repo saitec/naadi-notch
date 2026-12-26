@@ -77,7 +77,7 @@ enum BoardPlan {
         if tile.count == 3 {
             let point = tile.first { abs($0.x) == 0.5 && abs($0.y) == 0.5 } ?? middle, toward = point - middle
             let inward: Point = abs(middle.x) > abs(middle.y) ? [toward.x > 0 ? 1 : -1, 0] : [0, toward.y > 0 ? 1 : -1]
-            let spots: [Point] = [[-0.10, 0.22], [-0.10, -0.22], [0.20, 0], [-0.10, 0.31], [-0.10, -0.31], [0.05, 0.19], [0.05, -0.19], [0.26, 0]]
+            let spots: [Point] = [[-0.065, 0.265], [-0.065, -0.265], [0.055, 0.17], [0.055, -0.17], [0.20, 0], [-0.085, 0.165], [-0.085, -0.165], [0.13, 0]]
             return middle + inward * spots[n % 8].x + Point(-inward.y, inward.x) * spots[n % 8].y
         }
         let turn = (0.25 + Float(n) * 0.5 + (n > 3 ? 0.25 : 0)) * Float.pi
