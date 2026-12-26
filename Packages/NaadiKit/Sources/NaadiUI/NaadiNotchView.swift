@@ -193,11 +193,6 @@ struct TodayPage: View {
             },
             BarItem("star", .symbol("star.fill"), tradition.star(star.index), "The Moon's star until \(clock.time(star.end))") { Limbs(reading: reading, now: now) },
         ]
-        for one in reading.skips(at: now).prefix(2) {
-            out.append(BarItem(one.title, .symbol(one.icon), one.title, one.detail.firstSentence) {
-                Beside(word: "Skip", line: one.window.map { clock.range($0) } ?? "All day") { Lamp(icon: one.icon, colour: Ink.bad, isOn: true, size: 96) }.help(one.why)
-            })
-        }
         out.append(BarItem("life", .symbol("circle.grid.3x3.fill"), "Your life", "Press to open it", act: .run("Open", openLife)) {
             LifePicture(chart: BoardChart(ChartAnalysis(reading.chart)))
         })
@@ -260,9 +255,10 @@ struct Limbs: View {
             ForEach(all, id: \.0) { limb in
                 let part = now.timeIntervalSince(limb.1.start) / limb.1.end.timeIntervalSince(limb.1.start)
                 VStack(spacing: 8) {
-                    RingGauge(value: part, colour: .white, size: size, line: size > 48 ? 8 : 4) { Text("\(Int(part * 100))").font(.step(size > 48 ? .body : .caption, .semibold)).monospacedDigit() }
+                    RingGauge(value: part, colour: .white, size: size, line: size > 48 ? 8 : 4) { Text("\(Int(part * 100))%").font(.step(size > 48 ? .body : .caption, .semibold)).monospacedDigit() }
                     Text(limb.2).font(.step(size > 48 ? .body : .caption, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                    Text(limb.0).font(.step(size > 48 ? .note : .caption)).foregroundStyle(.white.opacity(0.64)).lineLimit(1)
+                    Text(limb.0).font(.step(size > 48 ? .note : .caption)).foregroundStyle(Ink.soft).lineLimit(1)
+                    if size > 48 { Text("to \(clock.time(limb.1.end))").type(.note).foregroundStyle(Ink.soft).lineLimit(1).minimumScaleFactor(0.8) }
                 }
                 .frame(maxWidth: .infinity).help("\(limb.0) \(limb.2), until \(clock.time(limb.1.end))")
                 .accessibilityElement(children: .ignore).accessibilityLabel("\(limb.0) \(limb.2), until \(clock.time(limb.1.end))")
@@ -305,7 +301,7 @@ public struct ChartPage: View {
         for (graha, sign) in birth {
             out.append(BarItem(graha.english, .planet(graha), "\(tradition.graha(graha)) in \(tradition.sign(sign))", HouseName.all[(sign - first + 12) % 12].title, group: "chart") { picture(graha, birth) })
         }
-        out.append(BarItem("now", .symbol("globe.asia.australia.fill"), "The sky today", "Where the planets are now, on your chart", group: "chart") { picture(nil, reading.transits.map { ($0.graha, $0.sign) }) })
+        out.append(BarItem("now", .symbol("globe.asia.australia.fill"), "The sky today", "Today's planets, your chart", group: "chart") { picture(nil, reading.transits.map { ($0.graha, $0.sign) }) })
         if let period = reading.dashas.first {
             let whole = period.window.end.timeIntervalSince(period.window.start), part = min(max(now.timeIntervalSince(period.window.start) / whole, 0), 1)
             out.append(BarItem("period", .planet(period.lord), "Your \(period.lord.english) years", "Until \(period.window.end.formatted(.dateTime.year()))" + (reading.sadeSati.map { ". \($0)" } ?? "")) {
@@ -319,7 +315,7 @@ public struct ChartPage: View {
     /// The board, with the chosen planet's house up. Press a house and the rows go to who lives there.
     private func picture(_ graha: Graha?, _ places: [(Graha, Int)]) -> some View {
         let table = BoardChart(first: first, hasLagna: reading.chart.lagnaSign != nil, signs: places.sorted { $0.0.rawValue < $1.0.rawValue }.map(\.1), elongation: elongation)
-        return Board(table, style: style, picked: graha.map { table.house($0.rawValue) }, small: true, press: { house in
+        return Board(table, style: style, picked: graha.map { table.house($0.rawValue) }, small: true, proud: graha, press: { house in
             if let one = Graha.allCases.first(where: { table.house($0.rawValue) == house && $0 != graha }) { at = one.rawValue + 1 }
         })
         .help(reading.chart.lagnaSign == nil ? "Counted from your Moon, because the birth time is unknown" : "Press a house")
@@ -410,7 +406,7 @@ struct TacticalPage: View {
         for one in p.muhurtas.filter({ $0.kind.isOnDial && $0.window.end > now }).sorted(by: { $0.window.start < $1.window.start }) {
             let live = one.window.contains(now)
             out.append(BarItem(one.id, .symbol(one.kind.isGood ? "checkmark.circle.fill" : "hand.raised.fill"), one.kind.name, clock.range(one.window), group: "dial") {
-                dial(one.id, live ? "Now" : "In", Self.span((live ? one.window.end : one.window.start).timeIntervalSince(now)))
+                dial(one.id, live ? "Now" : "Starts in", Self.span((live ? one.window.end : one.window.start).timeIntervalSince(now)))
             })
         }
         // The direction to avoid has a row of its own in English, where both read the same.
@@ -421,7 +417,7 @@ struct TacticalPage: View {
         }
         for one in reading.skips(at: now).prefix(3) {
             out.append(BarItem("skip " + one.short, .symbol(one.icon), one.title, one.detail.firstSentence) {
-                Beside(word: "Skip", line: one.window.map { clock.range($0) } ?? "All day") { Lamp(icon: one.icon, colour: Ink.bad, isOn: true, size: 96) }.help(one.why)
+                Beside(word: "Skip", line: one.window.map { clock.range($0) } ?? "All day") { Lamp(icon: one.icon, colour: Ink.bad, isOn: false, size: 96) }.help(one.why)
             })
         }
         return out

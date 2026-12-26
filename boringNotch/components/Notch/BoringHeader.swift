@@ -69,7 +69,7 @@ struct BoringHeader: View {
                         if Defaults[.settingsIconInNotch] {
                             Button(action: {
                                 DispatchQueue.main.async {
-                                    SettingsWindowController.shared.showWindow()
+                                    SettingsWindowController.shared.show(.you)
                                 }
                                 
                             }) {

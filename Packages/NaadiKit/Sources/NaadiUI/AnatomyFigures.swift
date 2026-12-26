@@ -34,9 +34,6 @@ struct AnatomyFigure: View {
         case .strength: Lollipops(strength: anatomy.strength, progress: progress)
         case .signs: SlideRule(sign: chart.lagnaSign ?? chart.moonSign, degrees: (chart.ascendant ?? chart.longitudes[.moon]!).truncatingRemainder(dividingBy: 30), progress: progress)
         case .stars: StarStrip(star: chart.nakshatra, pada: chart.pada)
-        case .houses: Rose(houses: analysis.houses, progress: progress)
-        case .clock: LifeStrip(periods: analysis.periods, now: now, progress: progress)
-        case .whole: Badges(analysis: analysis, anatomy: anatomy)
         }
     }
 
@@ -357,71 +354,5 @@ private struct StarStrip: View {
             }
         }
         .accessibilityElement(children: .ignore).accessibilityLabel("Star \(star + 1) of 27, quarter \(pada)")
-    }
-}
-
-/// Twelve petals, longer where life has more help.
-private struct Rose: View {
-    let houses: [House]
-    let progress: Double
-    var body: some View {
-        Canvas { context, size in
-            let c = CGPoint(x: size.width / 2, y: size.height / 2), full = size.height / 2 - 18
-            for ring in [0.33, 0.66, 1.0] { let r = full * ring; context.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(Ink.raised), lineWidth: 1) }
-            for house in houses {
-                let a = -90 - Double(house.number - 1) * 30, r = full * house.fill * progress
-                let petal = Path { p in p.move(to: c); p.addArc(center: c, radius: max(r, 1), startAngle: .degrees(a - 13.5), endAngle: .degrees(a + 13.5), clockwise: false); p.closeSubpath() }
-                context.fill(petal, with: .color(([.care: Ink.mild, .mixed: .white.opacity(0.48), .steady: .white.opacity(0.8), .strong: Ink.good][house.level] ?? .white).opacity(0.9)))
-                context.draw(Text("\(house.number)").type(.caption, .semibold).foregroundStyle(.white.opacity(0.64)), at: CGPoint(x: c.x + cos(a * .pi / 180) * (full + 10), y: c.y + sin(a * .pi / 180) * (full + 10)))
-            }
-        }
-        .frame(height: 208)
-        .accessibilityElement(children: .ignore).accessibilityLabel(houses.map { "\(HouseName.all[$0.number - 1].short): \($0.level.label)" }.joined(separator: ", "))
-    }
-}
-
-/// One life, nine turns, and where you are in it.
-private struct LifeStrip: View {
-    let periods: [LifePeriod]
-    let now: Date
-    let progress: Double
-    var body: some View {
-        let start = periods.first!.window.start, whole = periods.last!.window.end.timeIntervalSince(start)
-        GeometryReader { geo in
-            ForEach(periods) { period in
-                let x = period.window.start.timeIntervalSince(start) / whole * geo.size.width, w = period.window.end.timeIntervalSince(period.window.start) / whole * geo.size.width, live = period.window.contains(now)
-                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(period.lord.tint.opacity(live ? 1 : 0.38)).frame(width: max(w - 3, 2) * progress, height: 48).offset(x: x, y: 18)
-                if w > 26 { Text(period.lord.english.prefix(2)).type(.note, .bold).foregroundStyle(.white.opacity(live ? 1 : 0.75)).position(x: x + w / 2 - 1, y: 40) }
-                if w > 26 { Text("\(Int(period.ageFrom))").type(.caption).foregroundStyle(Ink.soft).position(x: x + 8, y: 74) }
-            }
-            let x = now.timeIntervalSince(start) / whole * geo.size.width
-            Capsule().fill(.white).frame(width: 3, height: 56).position(x: x, y: 40)
-            Text("Now").type(.caption, .bold).position(x: min(max(x, 14), geo.size.width - 14), y: 4)
-        }
-        .frame(height: 88)
-        .accessibilityElement(children: .ignore).accessibilityLabel(periods.map { "\($0.lord.english) from age \(Int($0.ageFrom))" }.joined(separator: ", "))
-    }
-}
-
-/// One thing to keep from each layer.
-private struct Badges: View {
-    let analysis: ChartAnalysis
-    let anatomy: Anatomy
-    var body: some View {
-        let chart = analysis.chart, best = analysis.houses.max { $0.fill < $1.fill }!, top = anatomy.strength.max { ($0.value, $1.key.rawValue) < ($1.value, $0.key.rawValue) }!.key
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-            badge("Rising", chart.lagnaSign.map { Names.signsEnglish[$0] } ?? "Unknown") { Image(systemName: "sunrise.fill").type(.heading).foregroundStyle(Color(nsColor: .systemOrange)) }
-            badge("Star", Names.nakshatras[chart.nakshatra]) { SmallSphere(graha: .moon, elongation: (chart.longitudes[.moon]! - chart.longitudes[.sun]! + 360).truncatingRemainder(dividingBy: 360), size: 32) }
-            badge("Loudest", top.english) { SmallSphere(graha: top, size: 32) }
-            badge("Best supported", HouseName.all[best.number - 1].short) { Image(systemName: HouseName.all[best.number - 1].icon).type(.lead).foregroundStyle(Ink.good) }
-        }
-    }
-    private func badge(_ label: String, _ value: String, @ViewBuilder _ picture: () -> some View) -> some View {
-        HStack(spacing: 16) {
-            picture().frame(width: 32, height: 32)
-            VStack(alignment: .leading, spacing: 0) { Text(label).type(.note).foregroundStyle(Ink.soft); Text(value).type(.body, .semibold).lineLimit(1).minimumScaleFactor(0.7) }
-            Spacer(minLength: 0)
-        }
-        .panel(16)
     }
 }

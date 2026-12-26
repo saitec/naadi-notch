@@ -326,7 +326,7 @@ for chart in births {
     let anatomy = Anatomy(a, d, now: deepNow), count = anatomy.pieces.map(\.words).reduce(0, +)
     wordCounts.append(count)
     check((1000...2000).contains(count), "anatomy is \(count) words for \(chart.details.year)")
-    check(anatomy.pieces.count == 18 && Set(anatomy.pieces.map(\.id)).count == 18, "anatomy pieces")
+    check(anatomy.pieces.count == 15 && Set(anatomy.pieces.map(\.id)).count == 15, "anatomy pieces")
     for piece in anatomy.pieces {
         check(!piece.reasons.isEmpty && piece.reasons.allSatisfy { !$0.source.isEmpty && !$0.text.isEmpty }, "no source for \(piece.title)")
         check((piece.text + [piece.title, piece.life]).allSatisfy { $0.unicodeScalars.allSatisfy { $0.value < 0x250 || $0.value == 0x202F } && !$0.contains("  ") && !$0.contains("..") }, "words of \(piece.title)")

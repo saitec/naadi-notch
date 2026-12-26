@@ -168,10 +168,13 @@ struct Clock {
         formatter.timeStyle = .short
     }
 
-    /// "+1" marks a time that falls on the next calendar date.
+    /// A time that falls on the next calendar date carries its weekday.
     func time(_ date: Date) -> String {
         let days = panchang.place.calendar.dateComponents([.day], from: panchang.civilDate, to: date).day ?? 0
-        return formatter.string(from: date) + (days > 0 ? " +\(days)" : "")
+        guard days > 0 else { return formatter.string(from: date) }
+        var day = Date.FormatStyle.dateTime.weekday(.abbreviated)
+        day.timeZone = panchang.place.timeZone
+        return formatter.string(from: date) + " " + date.formatted(day)
     }
 
     /// Start times on the bar: "11:03", no AM or PM.

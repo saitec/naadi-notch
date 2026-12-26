@@ -233,9 +233,9 @@ struct PointsGrid: View {
 
     private func cell(_ graha: Graha, _ house: Int) -> some View {
         let n = depth.points[graha]![(first + house) % 12]
-        let light: Double = progress * (0.06 + 0.94 * pow(Double(n) / 8, 1.5)), dark = n >= 7 || (graha == .moon && n > 5)
-        return RoundedRectangle(cornerRadius: 8, style: .continuous).fill(graha.tint.opacity(light))
-            .overlay { Text("\(n)").type(.note, .semibold).monospacedDigit().foregroundStyle(dark ? Color.black.opacity(0.8) : Ink.words) }
+        return RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Ink.wash)
+            .overlay { Text("\(n)").type(.note, .semibold).monospacedDigit().foregroundStyle(Ink.words).padding(.bottom, 4) }
+            .overlay(alignment: .bottomLeading) { GeometryReader { geo in Capsule().fill(graha.tint).frame(width: geo.size.width * Double(n) / 8 * progress, height: 4).frame(maxHeight: .infinity, alignment: .bottomLeading) }.padding(4) }
             .frame(height: 40).help("\(graha.english) has \(n) of 8 points in your \((house + 1).ordinal) house")
     }
 }
@@ -310,6 +310,17 @@ struct GlanceWeb: View {
 }
 
 extension Regard {
+    /// Colour is never the only sign.
+    var symbol: String {
+        switch self {
+        case .great: return "heart.fill"
+        case .friend: return "plus"
+        case .neutral: return "circle"
+        case .rival: return "minus"
+        case .bitter: return "xmark"
+        }
+    }
+
     var tint: Color {
         switch self {
         case .great: return Ink.good
@@ -333,7 +344,8 @@ struct RegardGrid: View {
                 GridRow {
                     SmallSphere(graha: a, size: 24)
                     ForEach(seven, id: \.self) { b in
-                        RoundedRectangle(cornerRadius: 8, style: .continuous).fill(a == b ? Color.clear : depth.regard(a, b).tint).frame(height: 32)
+                        RoundedRectangle(cornerRadius: 8, style: .continuous).fill(a == b ? Color.clear : Ink.wash).frame(height: 32)
+                            .overlay { if a != b { Image(systemName: depth.regard(a, b).symbol).type(.note, .bold).foregroundStyle(depth.regard(a, b).tint) } }
                             .help(a == b ? "" : "\(a.english) sees \(b.english) as: \(depth.regard(a, b).label.lowercased())")
                     }
                 }
@@ -481,14 +493,15 @@ struct Ahead: View {
                         ZStack(alignment: .leading) {
                             ForEach(mine) { stay in
                                 let from = stay.window.start.timeIntervalSince(now) / whole, width = geo.size.width * stay.window.end.timeIntervalSince(stay.window.start) / whole
-                                RoundedRectangle(cornerRadius: 8, style: .continuous).fill((Library.passesWell(graha, stay.house) ? Ink.good : Ink.mild).opacity(0.85))
+                                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Ink.raised)
+                                    .overlay(alignment: .bottom) { Capsule().fill(Library.passesWell(graha, stay.house) ? Ink.good : Ink.mild).frame(height: 4).padding(4) }
                                     .overlay {
                                         if width > 52 {
                                             VStack(spacing: 0) {
                                                 Text(Names.signsEnglish[stay.sign]).type(.note, .bold)
-                                                Text(HouseName.all[stay.house - 1].short).type(.caption, .medium).opacity(0.7)
+                                                Text(HouseName.all[stay.house - 1].short).type(.caption, .medium).foregroundStyle(Ink.soft)
                                             }
-                                            .foregroundStyle(.black.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 4)
+                                            .foregroundStyle(Ink.words).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 4).padding(.bottom, 8)
                                         }
                                     }
                                     .frame(width: max(2, width * progress - 3)).offset(x: geo.size.width * from)
@@ -496,7 +509,7 @@ struct Ahead: View {
                             }
                         }
                     }
-                    .frame(height: 40)
+                    .frame(height: 48)
                 }
             }
             HStack(spacing: 0) {
@@ -554,10 +567,15 @@ struct DigitSquare: View {
                 GridRow {
                     ForEach(row, id: \.self) { n in
                         let count = digits[n - 1], graha = Graha.number(n)
-                        let fill = count == 0 ? Ink.wash : graha.tint.opacity(min(0.35 + 0.3 * Double(count), 1))
-                        let ink = count == 0 ? Ink.line : count > 1 ? Color.black.opacity(0.8) : Ink.words
-                        RoundedRectangle(cornerRadius: 16, style: .continuous).fill(fill)
-                            .overlay { Text(String(repeating: "\(n)", count: max(count, 1))).type(.heading, .bold).monospacedDigit().foregroundStyle(ink).minimumScaleFactor(0.5) }
+                        RoundedRectangle(cornerRadius: 16, style: .continuous).fill(count == 0 ? Color.clear : Ink.raised)
+                            .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Ink.wash, lineWidth: 1) }
+                            .overlay {
+                                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                                    Text("\(n)").type(.heading, .bold).monospacedDigit().foregroundStyle(count == 0 ? Ink.line : Ink.words)
+                                    if count > 1 { Text("×\(count)").type(.note, .semibold).foregroundStyle(Ink.soft) }
+                                }
+                            }
+                            .overlay(alignment: .bottom) { if count > 0 { Capsule().fill(graha.tint).frame(width: 24, height: 4).padding(.bottom, 8) } }
                             .aspectRatio(1, contentMode: .fit)
                     }
                 }

@@ -75,6 +75,9 @@ extension NSWindow {
         host.sceneBridgingOptions = [.title, .toolbars]
         host.sizingOptions = []
         contentView = host
+        // An empty toolbar gives the window's own buttons the same middle line as the tabs.
+        toolbar = NSToolbar()
+        titlebarSeparatorStyle = .none
         titleVisibility = .hidden
         titlebarAppearsTransparent = true
         toolbarStyle = .unified
@@ -278,8 +281,8 @@ struct ScreenMap: View {
             ForEach(options.screens) { screen in
                 let on = options.everywhere.wrappedValue || options.screen.wrappedValue == screen.id
                 Button { withAnimation(Glide.quick) { options.everywhere.wrappedValue = false; options.screen.wrappedValue = screen.id } } label: {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous).fill(on ? Ink.accent.opacity(0.32) : Ink.raised)
-                        .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(on ? Ink.accent : Ink.raised, lineWidth: 2) }
+                    RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Ink.raised)
+                        .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(on ? Ink.words : Ink.raised, lineWidth: 2.5) }
                         .overlay(alignment: .top) { mark(screen, on) }
                         .overlay {
                             VStack(spacing: 4) {
@@ -301,9 +304,9 @@ struct ScreenMap: View {
 
     @ViewBuilder private func mark(_ screen: ScreenInfo, _ on: Bool) -> some View {
         if screen.hasNotch || options.look.wrappedValue == .notch {
-            UnevenRoundedRectangle(bottomLeadingRadius: 4, bottomTrailingRadius: 4).fill(on ? Ink.accent : .white.opacity(0.24)).frame(width: 32, height: 8)
+            UnevenRoundedRectangle(bottomLeadingRadius: 4, bottomTrailingRadius: 4).fill(.white.opacity(on ? 0.96 : 0.24)).frame(width: 32, height: 8)
         } else if options.look.wrappedValue == .pill {
-            Capsule().fill(on ? Ink.accent : .white.opacity(0.24)).frame(width: 32, height: 8).padding(.top, 4)
+            Capsule().fill(.white.opacity(on ? 0.96 : 0.24)).frame(width: 32, height: 8).padding(.top, 4)
         }
     }
 }

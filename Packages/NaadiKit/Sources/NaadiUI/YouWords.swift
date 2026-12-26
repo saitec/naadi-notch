@@ -41,13 +41,17 @@ struct YouWords: View {
             VStack(alignment: .leading, spacing: 0) {
                 Flip("sunrise.fill", "A note at sunrise", refused ? "macOS is blocking notifications. Allow them in System Settings." : "One line, as your day begins", note)
                 Way("macbook", "The notch", "Which screen, and how it opens") { go(.notch) }
-                Way("square.grid.2x2.fill", "Extras", "Music, AirPlay, battery, a shelf. All off until you ask") { go(.extras) }
+                Way("square.grid.2x2.fill", "Extras", "Music, AirPlay, battery and more. All off until you ask") { go(.extras) }
                 RoomWay("scope", "The sky, measured", store.ayanamsa.label, .stars)
+                ForEach(app.offers) { RoomWay($0.icon, $0.title, "\($0.line) \($0.price)", .offer($0.id)) }
+            }
+        }
+        Block("About") {
+            VStack(alignment: .leading, spacing: 0) {
                 RoomWay("book.fill", "Why this exists", "Old sky, new astronomy", .science)
                 RoomWay("play.fill", "Show me round", "What the app can do", .tour(.day))
                 Way("books.vertical.fill", "Sources", "Every book the words come from") { go(.sources) }
-                ForEach(app.offers) { RoomWay($0.icon, $0.title, "\($0.line) \($0.price)", .offer($0.id)) }
-                Way("power", "Quit Naadi Notch", "Version \(app.version)", act: app.quit)
+                Way("power", "Quit Naadi Notch", "Version \(app.version)", leads: false, act: app.quit)
             }
         }
     }
@@ -111,11 +115,11 @@ struct NotchWords: View {
     let go: (Spot) -> Void
 
     var body: some View {
-        Top(title: "The notch", line: options.opensOnHover.wrappedValue ? "Point at it. What you change here shows up straight away." : "Click it. What you change here shows up straight away.", back: ("You", { go(.you) }))
+        Top(title: "The notch", line: options.opensOnHover.wrappedValue ? "Point at it. What you change here shows up straight away." : "Click it. What you change here shows up straight away.")
         Flip("moon.fill", "Moon and number", "Beside the notch while it's closed", $store.showWhenClosed)
         Flip("cursorarrow.rays", "Open when I point at it", "Or click it, or swipe down with two fingers", options.opensOnHover)
         if options.opensOnHover.wrappedValue {
-            Picker("How soon", selection: options.delay) { Text("Now").tag(0.05); Text("Quick").tag(0.12); Text("Pause").tag(0.4) }.pickerStyle(.segmented).labelsHidden().controlSize(.large).padding(.leading, 48).padding(.vertical, 8)
+            Picker("How soon", selection: options.delay) { Text("At once").tag(0.05); Text("Short wait").tag(0.12); Text("Longer wait").tag(0.4) }.pickerStyle(.segmented).type(.body).controlSize(.large).padding(.leading, 48).padding(.vertical, 8)
         }
         Flip("power", "Start at login", "There when your Mac is", options.atLogin)
         Flip("menubar.rectangle", "Moon in the menu bar", "A second way in", options.inMenuBar)
@@ -137,7 +141,7 @@ struct ExtraWords: View {
     let extras: [Extra]
     let go: (Spot) -> Void
     var body: some View {
-        Top(title: "Extras", line: "All off until you ask, and doing nothing while they are.", back: ("You", { go(.you) }))
+        Top(title: "Extras", line: "All off until you ask, and doing nothing while they are.")
         ForEach(extras) { extra in
             let on = extra.isOn.wrappedValue
             Flip(extra.icon, extra.title, !on && extra.asks != nil ? "\(extra.line) \(extra.asks!)." : extra.line, extra.isOn)
@@ -164,7 +168,7 @@ struct BirthdayWords: View {
     var body: some View {
         if let day {
             let known = chart.details.timeKnown, at = known ? chart.details.instant() : day.sunrise, clock = Clock(day)
-            Top(title: "It was a \(Tradition.english.weekday(day.weekday)).", line: "Hindu days begin at sunrise. This is how the almanac described yours.", back: ("You", { go(.you) }))
+            Top(title: "It was a \(Tradition.english.weekday(day.weekday)).", line: "Hindu days begin at sunrise. This is how the almanac described yours.")
             Arrive { DayArc(day: day, at: known ? at : nil, progress: $0) }.frame(height: 176).padding(.bottom, 24)
             Facts([("Sunrise", clock.time(day.sunrise)), ("Sunset", clock.time(day.sunset)), known ? ("You", clock.time(at)) : nil, ("Season", day.lunar.ritu)])
             Block("The almanac that minute", known ? "How far through each one you were born." : "Your birth time is unknown, so this is at sunrise.") {
@@ -185,7 +189,7 @@ struct BirthdayWords: View {
                     }
                 }
             }
-        } else { Top(title: "The day you were born", line: "That date couldn't be worked out.", back: ("You", { go(.you) })) }
+        } else { Top(title: "The day you were born", line: "That date couldn't be worked out.") }
     }
 
     private func limb(_ name: String, _ spans: [Span], _ at: Date, _ word: (Int) -> String) -> some View {
@@ -210,8 +214,8 @@ private struct DayArc: View {
             let y = { (x: Double) -> CGFloat in x < set ? middle - sin(x / set * .pi) * middle * 0.86 : middle + sin((x - set) / (1 - set) * .pi) * geo.size.height * 0.30 }
             ZStack(alignment: .topLeading) {
                 Path { p in p.move(to: CGPoint(x: 0, y: middle)); p.addLine(to: CGPoint(x: geo.size.width, y: middle)) }.stroke(Ink.line, lineWidth: 1)
-                Path { p in p.addLines((0...100).map { CGPoint(x: geo.size.width * set * Double($0) / 100, y: y(set * Double($0) / 100)) }) }.trim(from: 0, to: progress).stroke(Color(nsColor: .systemYellow), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                Path { p in p.addLines((0...100).map { let x = set + (1 - set) * Double($0) / 100; return CGPoint(x: geo.size.width * x, y: y(x)) }) }.trim(from: 0, to: progress).stroke(Color(nsColor: .systemIndigo), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                Path { p in p.addLines((0...100).map { CGPoint(x: 4 + (geo.size.width - 8) * set * Double($0) / 100, y: y(set * Double($0) / 100)) }) }.trim(from: 0, to: progress).stroke(Color(nsColor: .systemYellow), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                Path { p in p.addLines((0...100).map { let x = set + (1 - set) * Double($0) / 100; return CGPoint(x: 4 + (geo.size.width - 8) * x, y: y(x)) }) }.trim(from: 0, to: progress).stroke(Color(nsColor: .systemIndigo), style: StrokeStyle(lineWidth: 6, lineCap: .round))
                 if let at {
                     let x = min(max(at.timeIntervalSince(day.sunrise) / whole, 0), 1), up = x < set
                     SmallSphere(graha: up ? .sun : .moon, size: 48).position(x: geo.size.width * x, y: y(x)).opacity(progress)
@@ -228,7 +232,7 @@ private struct DayArc: View {
 struct SourceWords: View {
     let go: (Spot) -> Void
     var body: some View {
-        Top(title: "Where all this comes from", line: "The positions are astronomy. The meanings are tradition, and there is no scientific evidence that they predict a life.", back: ("You", { go(.you) }))
+        Top(title: "Where all this comes from", line: "The positions are astronomy. The meanings are tradition, and there is no scientific evidence that they predict a life.")
         ForEach(Self.books, id: \.0) { book in
             Link(destination: URL(string: book.3)!) {
                 HStack(alignment: .top, spacing: 16) {
@@ -246,7 +250,7 @@ struct SourceWords: View {
         }
         points("How the words were made", ["Each line is a short paraphrase of a verse, written for this app. Nothing is made up by an AI while you read.",
                                            "The English translations were read, not the Sanskrit, and from scans that have errors."])
-        points("What was left out", ["Lines about death, lifespan, illness, caste, sex, crime and a partner's character. Wherever that happened, the source line says “part left out”.",
+        points("What was left out", ["Lines about death, lifespan, illness, caste, sex, crime and a partner's character. Wherever that happened, the source line says “shortened”. “From memory” marks a line written from general knowledge of a book, without its page open.",
                                      "Paid rituals and health remedies. Stones are listed, never advised.",
                                      "Saravali. No readable English copy could be opened."])
         points("Where the books disagree", ["Gajakesari: Phaladeepika asks only for Jupiter in an angle from the Moon, and this app follows it. Parashara adds more conditions.",

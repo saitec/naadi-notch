@@ -328,7 +328,7 @@ func run() throws {
         let whole = try read()
         if only != "notch" {
             let sheet = home(store, .life).showing("award-star", read: whole).frame(width: 980, height: 760)
-            quiet += touch(Board(BoardChart(store.analysis!), style: .north).frame(width: 640, height: 640), "board", at: UnitPoint(x: 0.5, y: 0.3), still: false)
+            quiet += touch(home(store, .life).showing(read: whole).frame(width: 1104, height: 760), "board", at: UnitPoint(x: 0.5, y: 0.35), all: true)
             quiet += touch(home(store, .notch).frame(width: 1104, height: 760), "preview", at: UnitPoint(x: 0.5, y: 0.3))
             quiet += touch(notch(.today), "sphere", at: .center, drag: CGSize(width: 40, height: 10))
             quiet += touch(NaadiOnboarding(store: store, step: .place) {}.frame(width: 1512, height: 982), "map", at: UnitPoint(x: 0.5, y: 0.25), all: true)
@@ -374,7 +374,7 @@ func run() throws {
         try render(home(nobody, .you).frame(width: 1104, height: 760), "home-empty-you", folder, wait: 1)
     }
     for page in NaadiPage.allCases {
-        for row in 0..<(page == .chart ? 13 : page == .today ? 8 : 7) { try render(notch(page).environment(\.menuRow, row), "row-\(page)-" + String(format: "%02d", row), folder) }
+        for row in 0..<(page == .chart ? 13 : page == .today ? 5 : 7) { try render(notch(page).environment(\.menuRow, row), "row-\(page)-" + String(format: "%02d", row), folder) }
     }
     // The real settings window, title bar and all, off the edge of the screen.
     if CommandLine.arguments.count < 3 || CommandLine.arguments.dropFirst(2).contains(where: { "window-settings".hasPrefix($0) }) {
@@ -433,7 +433,7 @@ func run() throws {
             window.isReleasedWhenClosed = false
             window.appearance = NSAppearance(named: .darkAqua)
             window.title = "Naadi Notch"
-            window.dressForSettings(home(store, spot))
+            window.dressForSettings(home(store, spot).alwaysActive())
             window.makeKeyAndOrderFront(nil)
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 3))
             shoot(window, "live-\(name)")

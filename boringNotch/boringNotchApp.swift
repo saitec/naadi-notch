@@ -23,7 +23,7 @@ struct DynamicNotchApp: App {
             }
             Button("Settings") {
                 DispatchQueue.main.async {
-                    SettingsWindowController.shared.showWindow()
+                    SettingsWindowController.shared.show(.you)
                 }
             }
             .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
@@ -35,6 +35,11 @@ struct DynamicNotchApp: App {
                 NSApplication.shared.terminate(self)
             }
             .keyboardShortcut(KeyEquivalent("Q"), modifiers: .command)
+        }
+        .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { SettingsWindowController.shared.show(.you) }.keyboardShortcut(",", modifiers: .command)
+            }
         }
     }
 }

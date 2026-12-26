@@ -27,7 +27,7 @@ struct PlaceField: View {
                 VStack(alignment: .trailing) {
                     Text(shown.name)
                     Text("\(shown.coordinates) · \(shown.timeZoneID)")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .type(.note).foregroundStyle(Ink.soft)
                 }
                 Button("Change") { editing = true }
             }

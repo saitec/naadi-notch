@@ -198,7 +198,7 @@ struct ContentView: View {
                     .contextMenu {
                         Button("Settings") {
                             DispatchQueue.main.async {
-                                SettingsWindowController.shared.showWindow()
+                                SettingsWindowController.shared.show(.you)
                             }
                         }
                         .keyboardShortcut(KeyEquivalent(","), modifiers: .command)

@@ -13,21 +13,34 @@ import SwiftUI
 struct Top: View {
     let title: String
     var line = ""
-    /// The page it was opened from, by name.
-    var back: (String, () -> Void)?
+    @Environment(\.wayBack) private var back
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let back {
-                Button(action: back.1) {
-                    HStack(spacing: 8) { Image(systemName: "chevron.left").type(.note, .bold); Text(back.0).type(.body, .semibold) }.foregroundStyle(Ink.soft).frame(height: 32).contentShape(Rectangle())
+                Button(action: back.act) {
+                    HStack(spacing: 8) { Image(systemName: "chevron.left").type(.note, .bold); Text(back.name).type(.body, .semibold) }.foregroundStyle(Ink.soft).frame(height: 32).contentShape(Rectangle())
                 }
-                .buttonStyle(Press()).padding(.bottom, 8)
+                .buttonStyle(Press()).keyboardShortcut("[", modifiers: .command).accessibilityLabel("Back to \(back.name)").padding(.bottom, 8)
             }
             Text(title).type(.large, .bold).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             if !line.isEmpty { Say(line, .lead) }
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 24)
+    }
+}
+
+/// The page this one was opened from, by name.
+struct WayBack {
+    let name: String
+    let act: () -> Void
+}
+
+private struct WayBackKey: EnvironmentKey { static let defaultValue: WayBack? = nil }
+extension EnvironmentValues {
+    var wayBack: WayBack? {
+        get { self[WayBackKey.self] }
+        set { self[WayBackKey.self] = newValue }
     }
 }
 
@@ -64,6 +77,8 @@ struct Way<Face: View>: View {
     var line = ""
     var value = ""
     var colour = Ink.soft
+    /// False for something that happens here and leads nowhere.
+    var leads = true
     let act: () -> Void
     @ViewBuilder let face: Face
 
@@ -77,7 +92,7 @@ struct Way<Face: View>: View {
                 }
                 Spacer(minLength: 8)
                 if !value.isEmpty { Text(value).type(.body, .semibold).foregroundStyle(colour).lineLimit(1) }
-                Image(systemName: "chevron.right").type(.note, .bold).foregroundStyle(Ink.soft)
+                if leads { Image(systemName: "chevron.right").type(.note, .bold).foregroundStyle(Ink.soft) }
             }
             .padding(.vertical, 8).frame(minHeight: 48).contentShape(Rectangle())
         }
@@ -86,8 +101,8 @@ struct Way<Face: View>: View {
 }
 
 extension Way where Face == AnyView {
-    init(_ icon: String, _ title: String, _ line: String = "", value: String = "", act: @escaping () -> Void) {
-        self.init(title: title, line: line, value: value, act: act) { AnyView(Image(systemName: icon).type(.lead, .semibold)) }
+    init(_ icon: String, _ title: String, _ line: String = "", value: String = "", leads: Bool = true, act: @escaping () -> Void) {
+        self.init(title: title, line: line, value: value, leads: leads, act: act) { AnyView(Image(systemName: icon).type(.lead, .semibold)) }
     }
 }
 
@@ -156,7 +171,7 @@ struct PassageView: View {
                 if !label.isEmpty { Text(label).type(.body, .semibold) }
                 Text(passage.text).type(.lead).lineSpacing(4)
                 if let remedy = passage.remedy { Label(remedy, systemImage: "leaf.fill").type(.body).foregroundStyle(Ink.good) }
-                Text(passage.source + (passage.isTrimmed ? ", part left out" : "") + (passage.isChecked ? "" : ", not checked on the page")).type(.body).foregroundStyle(Ink.soft)
+                Text(passage.source + (passage.isTrimmed ? ", shortened" : "") + (passage.isChecked || passage.source.hasPrefix("Common") ? "" : ", from memory")).type(.body).foregroundStyle(Ink.soft)
                     .help(passage.isTrimmed ? "The verse also speaks of death, illness, caste or someone's character. Those lines are left out of this app." : passage.isChecked ? "" : "Written from general knowledge of the book. The page itself wasn't opened.")
             }
             .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
@@ -200,13 +215,15 @@ struct PieceView: View {
     let analysis: ChartAnalysis
     let read: LifeRead
     let now: Date
+    /// What the page has already quoted, so no line is printed twice.
+    var said: [Passage?] = []
     var body: some View {
         if let piece = read.anatomy.pieces.first(where: { $0.kind == kind }) {
             VStack(alignment: .leading, spacing: 16) {
                 Text(piece.life).type(.lead, .semibold).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
                 Arrive { AnatomyFigure(kind: kind, analysis: analysis, anatomy: read.anatomy, depth: read.depth, now: now, progress: $0) }.padding(.vertical, 8)
                 ForEach(piece.text, id: \.self) { Say($0) }
-                Fold("Why we say this") { VStack(alignment: .leading, spacing: 24) { ForEach(piece.reasons) { PassageView(passage: $0) } } }
+                Fold("Why we say this") { VStack(alignment: .leading, spacing: 24) { ForEach(piece.reasons.filter { one in !said.contains { $0?.text == one.text } }) { PassageView(passage: $0) } } }
             }
         }
     }

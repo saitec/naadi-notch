@@ -172,7 +172,7 @@ public struct DayReading: Sendable {
             cautions.append(Caution(short: "New accounts", icon: "creditcard.fill", title: "Don't open new accounts", detail: "Better for clearing, returning and finishing than for starting.",
                                     why: "\(Names.tithi(tithi)) is a rikta tithi", window: nil))
         }
-        cautions.append(Caution(short: "Going \(panchang.dishaShool)", icon: "safari.fill", title: "Avoid setting out \(panchang.dishaShool)", detail: "If you must, take a first step another way.",
+        cautions.append(Caution(short: "Going \(panchang.dishaShool)", icon: "safari.fill", title: "Avoid setting out \(panchang.dishaShool)", detail: "Or step another way first.",
                                 why: "Disha shool for \(Names.weekdays[panchang.weekday])", window: nil))
         self.cautions = cautions
 

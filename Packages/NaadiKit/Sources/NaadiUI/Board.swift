@@ -73,7 +73,7 @@ enum BoardPlan {
 
     /// Where the nth of `count` planets stands on its tile, and how large it is there.
     static func seat(_ n: Int, of count: Int, _ tile: [Point]) -> (Point, Float) {
-        let middle = Self.middle(tile), size: Float = [1.28, 1.28, 1.1, 1, 0.92, tile.count == 3 ? 0.84 : 0.94][min(count, 5)] * (count > 5 ? 0.66 : 1)
+        let middle = Self.middle(tile), size: Float = [1.28, 1.28, 1.1, 0.98, 0.84, tile.count == 3 ? 0.76 : 0.80][min(count, 5)] * (count > 5 ? 0.66 : 1)
         guard count > 1 else { return (middle, size) }
         if tile.count == 3 {
             // Along the outer edge first, then in toward the point.
@@ -131,9 +131,11 @@ final class BoardScene {
     /// The layout on show. A new one waits for the tiles to sink before it is drawn.
     private(set) var drawn: ChartStyle
     private(set) var small: Bool
-    private var picked: Int?, over: Int?, close: Int?, last = 4
+    private var picked: Int?, over: Int?, close: Int?, proud: Int?, last = 4
     private var lift = Array(repeating: Spring(0, 0.45), count: 12)
     private var spots: [[Spring]]
+    /// The planet a row of the notch is about grows, and the others on its tile make room.
+    private var grown = Array(repeating: Spring(1, 0.45), count: 9)
     private var yaw = Spring(0.10, 0.8), lean = Spring(1.02, 0.8), rise = Spring(1, 0.36), near = Spring(0, 0.7)
 
     init(_ chart: BoardChart, _ style: ChartStyle, small: Bool) {
@@ -148,14 +150,14 @@ final class BoardScene {
         }
     }
 
-    func set(_ chart: BoardChart, _ style: ChartStyle, small: Bool, picked: Int?, close: Int?) {
+    func set(_ chart: BoardChart, _ style: ChartStyle, small: Bool, picked: Int?, close: Int?, proud: Int? = nil) {
         if chart != self.chart || style != self.style {
             // The tiles sink, the planets hop across, and the new ones come up under them.
             if style != self.style || chart.first != self.chart.first { rise.goal = 0 }
             (self.chart, self.style) = (chart, style)
             for (k, seat) in Self.seats(chart, style).enumerated() { (spots[k][0].goal, spots[k][1].goal, spots[k][2].goal) = (seat.0.x, seat.0.y, seat.1) }
         }
-        (self.small, self.picked, self.close) = (small, picked, close)
+        (self.small, self.picked, self.close, self.proud) = (small, picked, close, proud)
         if let close { last = close }
         aim()
     }
@@ -171,6 +173,7 @@ final class BoardScene {
     private func aim() {
         for i in 0..<12 { lift[i].goal = rise.goal == 0 ? 0 : i == picked ? 1 : i == over ? 0.22 : 0 }
         near.goal = close == nil ? 0 : 1
+        for k in grown.indices { grown[k].goal = proud == nil ? 1 : k == proud ? 1.6 : chart.signs[k] == chart.signs[proud!] ? 0.8 : 1 }
         let to = picked.map { BoardPlan.middle(BoardPlan.tile($0, style, first: chart.first)) } ?? .zero
         (yaw.goal, lean.goal) = (0.10 - to.x * 0.09, 1.02 - to.y * 0.05)
     }
@@ -180,6 +183,7 @@ final class BoardScene {
         aim()
         for i in lift.indices { lift[i].land() }
         for k in spots.indices { for i in 0..<3 { spots[k][i].land() } }
+        for k in grown.indices { grown[k].land() }
         yaw.land(); lean.land(); rise.land(); near.land()
     }
 
@@ -191,6 +195,7 @@ final class BoardScene {
             moving = false
             for i in lift.indices { moving = lift[i].step(part) || moving }
             for k in spots.indices { for i in 0..<3 { moving = spots[k][i].step(part) || moving } }
+            for k in grown.indices { moving = grown[k].step(part) || moving }
             moving = yaw.step(part) || moving
             moving = lean.step(part) || moving
             moving = rise.step(part) || moving
@@ -226,7 +231,7 @@ final class BoardScene {
     }
 
     func lens(_ frame: CGSize) -> Lens {
-        let t = lean.at, y = yaw.at, far: Float = 4.6, size = SIMD2(Float(frame.width), Float(frame.height)), unit = min(size.y, size.x / (small ? 1 : 0.86))
+        let t = lean.at, y = yaw.at, far: Float = 4.6, size = SIMD2(Float(frame.width), Float(frame.height)), unit = min(size.y, size.x / (small ? 1 : 0.97))
         let eye = far * SIMD3<Float>(sin(y) * cos(t), sin(t), -cos(y) * cos(t))
         let ahead = -simd_normalize(eye), right = simd_normalize(simd_cross([0, 1, 0], ahead)), up = simd_cross(ahead, right)
         var zoom: Float = small ? 1.68 : 1.54, middle: SIMD2<Float> = small ? [0.52, 0.5] : [0.503, 0.5]
@@ -242,7 +247,7 @@ final class BoardScene {
 
     var balls: [Ball] {
         spots.indices.map { k in
-            let up = lift[chart.house(k)].at, r = Self.sizes[k] * (small ? 1.2 : 1) * spots[k][2].at * (1 + 0.16 * up)
+            let up = lift[chart.house(k)].at, r = Self.sizes[k] * (small ? 1.2 : 1) * spots[k][2].at * grown[k].at * (1 + 0.16 * up)
             let hop = min(1, hypot(spots[k][0].at - spots[k][0].goal, spots[k][1].at - spots[k][1].goal) * 2.2) * 0.16
             return Ball(planet: k, middle: [spots[k][0].at, 0.030 * rise.at + 0.105 * up + r + hop, spots[k][1].at], size: r)
         }
@@ -296,7 +301,7 @@ extension Renderer {
         try? MTKTextureLoader(device: device).newTexture(cgImage: image, options: [.SRGB: false, .generateMipmaps: true, .textureStorageMode: MTLStorageMode.private.rawValue, .textureUsage: MTLTextureUsage.shaderRead.rawValue])
     }
 
-    /// What is written on the tiles: the sign's number in a northern chart, a stroke across the first house in a southern one.
+    /// What is written on the tiles: the sign's number in a northern chart, a brass corner on the first house in a southern one.
     private func ink(_ scene: BoardScene) -> MTLTexture? {
         let chart = scene.chart, style = scene.drawn, key = "\(style)\(chart.first)\(chart.hasLagna)\(scene.small)"
         if let kept = Self.inks[key] { return kept }
@@ -317,11 +322,12 @@ extension Renderer {
             NSGraphicsContext.restoreGraphicsState()
         } else if style == .south, chart.hasLagna {
             let corner = BoardPlan.tile(0, .south, first: chart.first)[0]
-            canvas.setStrokeColor(CGColor(srgbRed: 0.88, green: 0.65, blue: 0.35, alpha: 1))
-            canvas.setLineWidth(half * 0.010)
-            canvas.move(to: spot(corner + [0.028, -0.15]))
-            canvas.addLine(to: spot(corner + [0.15, -0.028]))
-            canvas.strokePath()
+            // A brass corner let into the tile, from one edge to the other.
+            canvas.setFillColor(CGColor(srgbRed: 0.80, green: 0.56, blue: 0.28, alpha: 1))
+            canvas.move(to: spot(corner))
+            canvas.addLine(to: spot(corner + [0, -0.125]))
+            canvas.addLine(to: spot(corner + [0.125, 0]))
+            canvas.fillPath()
         }
         if Self.inks.count > 6 { Self.inks.removeAll() }
         Self.inks[key] = canvas.makeImage().flatMap(texture)
@@ -376,6 +382,8 @@ public struct Board: View {
     let near: Graha?
     /// In the notch: closer, with no numbers, and only the houses can be pressed.
     let small: Bool
+    /// The one planet the picture is about, drawn larger.
+    let proud: Graha?
     let press: (Int) -> Void
     let visit: (Graha) -> Void
     /// Pressed while a planet is close: back up to the board.
@@ -387,8 +395,8 @@ public struct Board: View {
     @Environment(\.isBehind) private var isBehind
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(_ chart: BoardChart, style: ChartStyle, picked: Int? = nil, near: Graha? = nil, small: Bool = false, press: @escaping (Int) -> Void = { _ in }, visit: @escaping (Graha) -> Void = { _ in }, leave: @escaping () -> Void = {}) {
-        (self.chart, self.picked, self.near, self.small, self.press, self.visit, self.leave) = (chart, picked, near, small, press, visit, leave)
+    public init(_ chart: BoardChart, style: ChartStyle, picked: Int? = nil, near: Graha? = nil, small: Bool = false, proud: Graha? = nil, press: @escaping (Int) -> Void = { _ in }, visit: @escaping (Graha) -> Void = { _ in }, leave: @escaping () -> Void = {}) {
+        (self.chart, self.picked, self.near, self.small, self.proud, self.press, self.visit, self.leave) = (chart, picked, near, small, proud, press, visit, leave)
         _scene = State(initialValue: BoardScene(chart, style, small: small))
     }
 
@@ -400,7 +408,7 @@ public struct Board: View {
                 } else if still {
                     if let image = picture(geo.size) { Image(decorative: image, scale: 2) }
                 } else {
-                    BoardSurface(scene: scene, chart: chart, style: style, small: small, picked: picked, near: near?.rawValue, jumps: reduceMotion, beat: beat)
+                    BoardSurface(scene: scene, chart: chart, style: style, small: small, picked: picked, near: near?.rawValue, proud: proud?.rawValue, jumps: reduceMotion, beat: beat)
                 }
             }
             .contentShape(Rectangle()).background { Touchable(name: "board") }
@@ -429,7 +437,7 @@ public struct Board: View {
     }
 
     private func picture(_ size: CGSize) -> CGImage? {
-        scene.set(chart, style, small: small, picked: picked, close: near?.rawValue)
+        scene.set(chart, style, small: small, picked: picked, close: near?.rawValue, proud: proud?.rawValue)
         scene.land()
         _ = beat
         return Renderer.shared?.image(scene, size: size)
@@ -443,6 +451,7 @@ private struct BoardSurface: NSViewRepresentable {
     let small: Bool
     let picked: Int?
     let near: Int?
+    let proud: Int?
     let jumps: Bool
     /// Changes when the pointer moves to another tile, to wake the drawing.
     let beat: Int
@@ -459,13 +468,13 @@ private struct BoardSurface: NSViewRepresentable {
         view.preferredFramesPerSecond = 60
         view.delegate = context.coordinator
         // The first time, everything is already in its place.
-        scene.set(chart, style, small: small, picked: picked, close: near)
+        scene.set(chart, style, small: small, picked: picked, close: near, proud: proud)
         scene.land()
         return view
     }
 
     func updateNSView(_ view: Table, context: Context) {
-        scene.set(chart, style, small: small, picked: picked, close: near)
+        scene.set(chart, style, small: small, picked: picked, close: near, proud: proud)
         context.coordinator.jumps = jumps
         view.isPaused = false
     }
