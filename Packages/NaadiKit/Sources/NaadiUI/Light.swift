@@ -2,7 +2,7 @@
 //  Light.swift
 //  NaadiUI
 //
-//  The wall behind everything: a sheet of liquid in one planet's colour. It
+//  The wall behind everything: a sheet of liquid in one planet's colours. It
 //  flows slowly, leans away from the pointer, slides as the menu moves and
 //  changes colour with the chosen planet. It is drawn at half a point to the
 //  pixel, thirty times a second, and only while it can be seen.
@@ -13,13 +13,52 @@ import NaadiKit
 import SwiftUI
 
 extension Graha {
-    /// Its light on a wall. Deep enough that white words read on all of it.
-    var wall: SIMD3<Float> {
-        let hex: UInt32 = [0xC4620A, 0x47699C, 0xA8301C, 0x2C7A63, 0xA65C38, 0xAE4F6B, 0x8F7020, 0x5A3F9E, 0x24697F][rawValue]
-        return SIMD3(Float(hex >> 16 & 255), Float(hex >> 8 & 255), Float(hex & 255)) / 255
+    /// Its five colours on a wall: deep, main, a neighbour, bright, and the light at the foot.
+    /// All but the last two are held dark enough for white words.
+    var wall: [UInt32] {
+        let all: [[UInt32]] = [
+            [0xA82A00, 0xFF7A14, 0xFF4B3A, 0xFFC93C, 0xFFF3D6], // sun
+            [0x0A4BD0, 0x3A84FF, 0x6C74FF, 0x66E4FF, 0xECF8FF], // moon
+            [0x8A0A22, 0xE8322E, 0xFF3F78, 0xFF8E50, 0xFFE6DA], // mars
+            [0x00604F, 0x0FA57C, 0x138FC4, 0x7DF0A8, 0xEDFFF1], // mercury
+            [0x8C4200, 0xDE8A16, 0xD9553C, 0xFFDB66, 0xFFF7DC], // jupiter
+            [0xA0186C, 0xF04A94, 0xA858F4, 0xFFA6BC, 0xFFEEF3], // venus
+            [0x1A2796, 0x3D56EA, 0x7A48E6, 0x7CC0FF, 0xEEF2FF], // saturn
+            [0x43128A, 0x8638E4, 0xCB45D2, 0xFF92DE, 0xFCEAFF], // rahu
+            [0x06566A, 0x1294A6, 0x2A74D8, 0x74F0DC, 0xEAFFFB], // ketu
+        ]
+        return all[rawValue]
     }
-    /// The same, darker: a plain fill where there is no liquid.
-    var shade: Color { Color(red: Double(wall.x) * 0.6, green: Double(wall.y) * 0.6, blue: Double(wall.z) * 0.6) }
+    /// A plain fill of it, where there is no liquid.
+    var shade: Color { Color(red: Double(wall[0] >> 16 & 255) / 255, green: Double(wall[0] >> 8 & 255) / 255, blue: Double(wall[0] & 255) / 255) }
+}
+
+/// What the liquid reads, in the shader's own order.
+struct Clouds {
+    /// Size and time are filled in as it is drawn. The last is 1 for a window and 0 for the notch.
+    var frame: SIMD4<Float>
+    /// How far the menu has moved, then the pointer.
+    var place: SIMD4<Float>
+    var deep, main, side, bright, cloud: SIMD4<Float>
+
+    init(_ graha: Graha, place: CGPoint, rises: Bool) {
+        let c = graha.wall.map { SIMD4<Float>(Float($0 >> 16 & 255), Float($0 >> 8 & 255), Float($0 & 255), 255) / 255 }
+        (deep, main, side, bright, cloud) = (c[0], c[1], c[2], c[3], c[4])
+        frame = SIMD4(1, 1, 0, rises ? 0 : 1)
+        self.place = SIMD4(Float(place.x) * 0.16, Float(place.y) * 0.035, 0.5, 0.5)
+    }
+
+    /// Moves toward `goal`; returns true once there.
+    mutating func approach(_ goal: Clouds, by part: Float) -> Bool {
+        var far: Float = 0
+        for one in [\Clouds.place, \.deep, \.main, \.side, \.bright, \.cloud] as [WritableKeyPath<Clouds, SIMD4<Float>>] {
+            let gap = goal[keyPath: one] - self[keyPath: one]
+            far = max(far, abs(gap).max())
+            self[keyPath: one] += gap * part
+        }
+        if far * (1 - part) < 0.0006 { self = goal; return true }
+        return false
+    }
 }
 
 struct Backdrop: View {
@@ -33,18 +72,18 @@ struct Backdrop: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let inputs = Inputs(a: SIMD4(graha.wall, rises ? 1 : 0), b: SIMD4(Float(place.x) * 0.16, Float(place.y) * 0.035, 0.5, 0.5))
+        let clouds = Clouds(graha, place: place, rises: rises)
         Group {
             if Renderer.shared == nil {
                 graha.shade.mask { LinearGradient(colors: [rises ? .clear : .black, .black], startPoint: .top, endPoint: .bottom) }
             } else if still {
                 GeometryReader { geo in
-                    if let image = Renderer.shared?.wall(inputs, size: CGSize(width: geo.size.width / 2, height: geo.size.height / 2), time: 24) {
+                    if let image = Renderer.shared?.wall(clouds, size: CGSize(width: geo.size.width / 2, height: geo.size.height / 2), time: 24) {
                         Image(decorative: image, scale: 1).resizable().interpolation(.high)
                     }
                 }
             } else {
-                Liquid(inputs: inputs, flows: !isBehind && !reduceMotion, jumps: reduceMotion)
+                Liquid(clouds: clouds, flows: !isBehind && !reduceMotion, jumps: reduceMotion)
             }
         }
         .allowsHitTesting(false).accessibilityHidden(true)
@@ -52,7 +91,7 @@ struct Backdrop: View {
 }
 
 private struct Liquid: NSViewRepresentable {
-    let inputs: Inputs
+    let clouds: Clouds
     /// Moving by itself. When it isn't, it only changes colour, then rests.
     let flows: Bool
     let jumps: Bool
@@ -82,7 +121,7 @@ private struct Liquid: NSViewRepresentable {
         }
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(inputs) }
+    func makeCoordinator() -> Coordinator { Coordinator(clouds) }
 
     func makeNSView(context: Context) -> Pool {
         let view = Pool(frame: .zero, device: Renderer.shared?.device)
@@ -95,7 +134,7 @@ private struct Liquid: NSViewRepresentable {
     }
 
     func updateNSView(_ view: Pool, context: Context) {
-        (context.coordinator.goal, context.coordinator.flows, context.coordinator.jumps) = (inputs, flows, jumps)
+        (context.coordinator.goal, context.coordinator.flows, context.coordinator.jumps) = (clouds, flows, jumps)
         view.isPaused = false
     }
 
@@ -106,16 +145,16 @@ private struct Liquid: NSViewRepresentable {
 
     @MainActor
     final class Coordinator: NSObject, MTKViewDelegate {
-        var goal: Inputs
+        var goal: Clouds
         var flows = true, jumps = false
-        private var shown: Inputs
+        private var shown: Clouds
         private var last = CACurrentMediaTime()
         /// Eases in and out, so the liquid never starts or stops with a jolt.
         private var speed = 1.0
         /// Kept between one wall and the next, so a new page carries on where the last left off.
         private static var time = 24.0
 
-        init(_ inputs: Inputs) { (goal, shown) = (inputs, inputs) }
+        init(_ clouds: Clouds) { (goal, shown) = (clouds, clouds) }
 
         func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
@@ -130,9 +169,9 @@ private struct Liquid: NSViewRepresentable {
             // The dent follows the pointer while it is over the wall, and stays where it was left.
             let point = view.convert(window.mouseLocationOutsideOfEventStream, from: nil)
             if flows, view.bounds.contains(point) {
-                goal.b.z = Float(point.x / view.bounds.width)
-                goal.b.w = Float(1 - point.y / view.bounds.height)
-            } else { (goal.b.z, goal.b.w) = (shown.b.z, shown.b.w) }
+                goal.place.z = Float(point.x / view.bounds.width)
+                goal.place.w = Float(1 - point.y / view.bounds.height)
+            } else { (goal.place.z, goal.place.w) = (shown.place.z, shown.place.w) }
             let settled = shown.approach(goal, by: jumps ? 1 : Float(1 - exp(-step * 5)))
             guard view.drawableSize.width > 0, let pass = view.currentRenderPassDescriptor, let drawable = view.currentDrawable else { return }
             Renderer.shared?.flow(shown, pass, size: view.drawableSize, time: Self.time) { $0.present(drawable) }

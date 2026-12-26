@@ -105,7 +105,7 @@ struct BarColumn: View {
                 BarFace(face: item.face, size: size.face).scaleEffect(on ? 1 : 0.8).frame(width: size.pill.width)
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
-                        Text(item.title).type(size.title, on ? .bold : .semibold).lineLimit(1).minimumScaleFactor(0.7).bloom(.white, 8, on ? 0.7 : 0)
+                        Text(item.title).type(size.title, on ? .bold : .semibold).lineLimit(1).minimumScaleFactor(0.7).reads().bloom(.white, 8, on ? 0.4 : 0)
                         if let isOn = item.isOn {
                             Text(isOn ? "On" : "Off").type(.note, .semibold).foregroundStyle(.white.opacity(isOn ? 0.96 : 0.64)).padding(.horizontal, 8).frame(height: 24)
                                 .background(.white.opacity(isOn ? 0.24 : 0.08), in: .capsule)
@@ -113,13 +113,13 @@ struct BarColumn: View {
                     }
                     if on, !item.line.isEmpty {
                         Rectangle().fill(LinearGradient(colors: [.white.opacity(0.64), .white.opacity(0)], startPoint: .leading, endPoint: .trailing)).frame(height: 1)
-                        Text(item.line).type(size.line).foregroundStyle(.white.opacity(0.8)).lineLimit(size.lines).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
+                        Text(item.line).type(size.line, .medium).foregroundStyle(.white.opacity(0.96)).reads().lineLimit(size.lines).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
                     }
                 }
                 .scaleEffect(on ? 1 : 0.88, anchor: .leading)
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(.white).opacity(on ? 1 : max(0.8 - 0.07 * Double(abs(i - at)), 0.36))
+            .foregroundStyle(.white).opacity(on ? 1 : max(0.92 - 0.06 * Double(abs(i - at)), 0.56))
             .frame(height: tall(i)).contentShape(Rectangle())
             .animation(reduceMotion ? nil : Glide.grow, value: on)
         }
@@ -158,9 +158,9 @@ struct BarRow: View {
                 Button { page = one } label: {
                     VStack(spacing: 8) {
                         Image(systemName: one.icon).type(.title, .semibold).frame(width: 48, height: 40).scaleEffect(on ? 1.12 : 0.8).bloom(.white, 12, on ? 0.9 : 0)
-                        Text(one.title).type(.note, .semibold).fixedSize().opacity(on ? 1 : 0)
+                        Text(one.title).type(.note, .semibold).fixedSize().reads().opacity(on ? 1 : 0)
                     }
-                    .foregroundStyle(.white).opacity(on ? 1 : 0.56).frame(width: 88, height: 72).contentShape(Rectangle())
+                    .foregroundStyle(.white).opacity(on ? 1 : 0.72).frame(width: 88, height: 72).contentShape(Rectangle())
                     .animation(reduceMotion ? nil : Glide.grow, value: on)
                 }
                 .buttonStyle(Press()).keyboardShortcut(KeyEquivalent(Character("\(one.rawValue + 1)")), modifiers: .command).help(one.title)

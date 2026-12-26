@@ -42,12 +42,12 @@ struct Gallery: View {
                 }
                 .frame(width: stage.width, height: stage.height).offset(x: stage.minX, y: stage.minY)
                 FocusPill().frame(width: size.pill.width, height: size.pill.height).offset(x: anchor - size.pill.width / 2, y: slot - size.pill.height / 2)
-                BarColumn(items: items, at: at, size: size, slot: slot, height: geo.size.height) { i in i == at ? act(item, stage) : go(to: i) }
+                BarColumn(items: items, at: at, size: size, slot: slot, height: geo.size.height - 88) { i in i == at ? act(item, stage) : go(to: i) }
                     .frame(width: geo.size.width - anchor + size.pill.width / 2 - 40)
                     .modifier(Arrival(from: way)).id(page)
                     .offset(x: anchor - size.pill.width / 2)
                 BarRow(page: Binding(get: { page }, set: { turn(to: $0) }), anchor: anchor).offset(y: bar - 36)
-                keys.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(24)
+                keys(seen.tint ?? light).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(24)
             }
             .background { Wheel(isOn: !isBehind) { across, down in across != 0 ? turn(by: across) : go(to: at + down) } }
             .focusable().focused($hasKeys).focusEffectDisabled()
@@ -113,17 +113,17 @@ struct Gallery: View {
         }
     }
 
-    private var keys: some View {
+    private func keys(_ graha: Graha) -> some View {
         HStack(spacing: 16) {
             hint(["arrow.left", "arrow.right"], "Places")
             hint(["arrow.up", "arrow.down"], "Choose")
             hint(["return"], "Open")
         }
-        .type(.note, .medium).foregroundStyle(.white.opacity(0.64)).allowsHitTesting(false).accessibilityHidden(true)
+        .type(.note, .semibold).foregroundStyle(graha.shade).allowsHitTesting(false).accessibilityHidden(true)
     }
     private func hint(_ icons: [String], _ name: String) -> some View {
         HStack(spacing: 4) {
-            ForEach(icons, id: \.self) { Image(systemName: $0).type(.caption, .bold).frame(width: 24, height: 24).background(.white.opacity(0.16), in: .rect(cornerRadius: 8, style: .continuous)) }
+            ForEach(icons, id: \.self) { Image(systemName: $0).type(.caption, .bold).frame(width: 24, height: 24).background(.white.opacity(0.48), in: .rect(cornerRadius: 8, style: .continuous)) }
             Text(name).padding(.leading, 4)
         }
     }

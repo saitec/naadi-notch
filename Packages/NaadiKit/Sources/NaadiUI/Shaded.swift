@@ -209,11 +209,12 @@ final class Renderer {
     }
 
     /// The wall. One small pass, with none of the light and bloom the planets need.
-    func flow(_ inputs: Inputs, _ pass: MTLRenderPassDescriptor, size: CGSize, time: Double, finish done: (MTLCommandBuffer) -> Void) {
+    func flow(_ clouds: Clouds, _ pass: MTLRenderPassDescriptor, size: CGSize, time: Double, finish done: (MTLCommandBuffer) -> Void) {
         guard let buffer = queue.makeCommandBuffer(), let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
-        var uniforms = Uniforms(frame: SIMD4(Float(size.width), Float(size.height), Float(time), 1), inputs: inputs)
+        var clouds = clouds
+        clouds.frame = SIMD4(Float(size.width), Float(size.height), Float(time), clouds.frame.w)
         encoder.setRenderPipelineState(liquid)
-        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 0)
+        encoder.setFragmentBytes(&clouds, length: MemoryLayout<Clouds>.stride, index: 0)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         encoder.endEncoding()
         done(buffer)
@@ -221,8 +222,8 @@ final class Renderer {
     }
 
     /// One frame of the wall, for pictures.
-    func wall(_ inputs: Inputs, size: CGSize, time: Double) -> CGImage? {
-        picture(Int(size.width), Int(size.height)) { pass, done in flow(inputs, pass, size: size, time: time, finish: done) }
+    func wall(_ clouds: Clouds, size: CGSize, time: Double) -> CGImage? {
+        picture(Int(size.width), Int(size.height)) { pass, done in flow(clouds, pass, size: size, time: time, finish: done) }
     }
 
     func image(_ shader: Shader, _ inputs: Inputs, size: CGSize, scale: CGFloat) -> CGImage? {

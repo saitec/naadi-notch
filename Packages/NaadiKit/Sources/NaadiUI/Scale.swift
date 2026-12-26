@@ -129,6 +129,8 @@ extension Shape where Self == RoundedRectangle {
 // MARK: - Depth
 
 extension View {
+    /// Words on a wall of light: a thin dark edge that keeps white apart from bright colour.
+    func reads() -> some View { shadow(color: .black.opacity(0.32), radius: 3, y: 1) }
     /// Just off the surface: a list over a field, a card in a fan.
     func lifts() -> some View { shadow(color: .black.opacity(0.32), radius: 16, y: 8) }
     /// Held well above it: a sheet, a medal in the hand.

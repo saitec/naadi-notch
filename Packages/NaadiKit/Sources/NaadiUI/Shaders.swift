@@ -358,39 +358,32 @@ fragment Light planet(Out in [[stage_in]], constant Uniforms &u [[buffer(0)]]) {
     return split(sum / float(count));
 }
 
-// The wall: a sheet of liquid lit from the upper left. Long folds, each turn bending the next.
-static float liquidAt(float2 p, float t) {
-    float2 q = p * 1.25 + float2(0.3, 0.0);
-    for (int i = 1; i < 6; i++) {
-        float k = float(i), a = 0.62 / k;
-        q.x += a * sin(k * 1.35 * q.y + t * 0.22 + k * 1.7);
-        q.y += a * cos(k * 1.15 * q.x - t * 0.17 + k * 0.9);
-    }
-    return 0.5 + 0.5 * sin(q.x * 1.1 + q.y * 1.7);
-}
-// a: the planet's colour, and how far down the light starts. b: how far the menu has moved, and the pointer.
-fragment float4 liquid(Out in [[stage_in]], constant Uniforms &u [[buffer(0)]]) {
+// The wall: soft clouds of one planet's colours, slowly folding, with light coming up from the foot.
+struct Clouds { float4 frame, place, deep, main, side, bright, cloud; };
+fragment float4 liquid(Out in [[stage_in]], constant Clouds &u [[buffer(0)]]) {
     float2 uv = in.position.xy / u.frame.xy;
-    float aspect = u.frame.x / u.frame.y, t = u.frame.z, e = 0.004;
-    float2 p = float2(uv.x * aspect, uv.y);
-    // The pointer pushes a shallow dent that the folds slide round.
-    float2 away = p - float2(u.b.z * aspect, u.b.w);
-    p += away * 0.10 * exp(-dot(away, away) * 9.0) + u.b.xy;
-    float z = liquidAt(p, t);
-    float2 slope = (float2(liquidAt(p + float2(e, 0), t), liquidAt(p + float2(0, e), t)) - z) / e;
-    float3 n = normalize(float3(-0.34 * slope, 1.0)), l = normalize(float3(-0.45, -0.62, 0.64)), h = normalize(l + float3(0, 0, 1));
-    float lit = saturate(dot(n, l)), shine = pow(saturate(dot(n, h)), 46.0), rim = pow(1.0 - n.z, 2.2);
-    float3 tint = u.a.rgb;
-    float3 c = mix(tint * 0.30, tint * 0.84, smoothstep(0.05, 0.95, lit * 0.75 + z * 0.35));
-    c = mix(c, mix(tint, float3(1.0), 0.10), smoothstep(0.55, 1.0, z) * 0.5);
-    c += (0.35 * tint + 0.65) * (shine * 0.22 + rim * 0.10);
-    // Darker where the window's buttons are.
-    c *= 1.0 - 0.45 * exp(-(pow(uv.x - 0.05, 2.0) + uv.y * uv.y) / 0.12);
-    // Never brighter than white words can stand on.
-    float light = dot(pow(saturate(c), 2.2), float3(0.2126, 0.7152, 0.0722)), top = 0.20;
-    if (light > top * 0.6) c *= pow((top * 0.6 + top * 0.4 * (1.0 - exp(-(light - top * 0.6) / (top * 0.4)))) / light, 1.0 / 2.2);
-    // In the notch the light rises from below and is gone by the camera.
-    c *= mix(1.0, smoothstep(0.0, 0.9, uv.y), u.a.w);
+    float aspect = u.frame.x / u.frame.y, t = u.frame.z;
+    // The pointer pushes a shallow dent that the clouds slide round.
+    float2 p = float2(uv.x * aspect, uv.y), away = p - float2(u.place.z * aspect, u.place.w);
+    p = (p + away * 0.22 * exp(-dot(away, away) * 7.0)) * 1.1 + u.place.xy;
+    for (int i = 1; i < 5; i++) {
+        float k = float(i), a = 0.42 / k;
+        p.x += a * sin(k * 1.9 * p.y + t * 0.21 + k * 1.7);
+        p.y += a * cos(k * 1.7 * p.x - t * 0.16 + k * 2.3);
+    }
+    float dark = 0.5 + 0.5 * sin(p.x * 2.3 + p.y * 1.3 + 0.4), hue = 0.5 + 0.5 * sin(p.y * 2.1 - p.x * 1.7 + t * 0.05 + 2.0);
+    float hill = 0.5 + 0.5 * sin(p.x * 1.9 + p.y * 2.6 + 4.0), pale = 0.5 + 0.5 * sin(p.x * 2.7 - p.y * 1.9 + 1.0);
+    float3 c = mix(u.main.rgb, u.deep.rgb, smoothstep(0.35, 1.0, dark) * 0.9 * (1.0 - 0.6 * uv.y));
+    c = mix(c, u.side.rgb, smoothstep(0.30, 0.95, hue) * 0.9 * (1.0 - smoothstep(0.35, 0.95, uv.y)) * (0.45 + 0.55 * uv.x));
+    c = mix(c, mix(u.main.rgb, u.bright.rgb, 0.2), smoothstep(0.45, 1.0, pale) * (0.35 + 0.45 * uv.y));
+    // A ceiling, so white words read, before the light at the foot is laid over it.
+    float light = dot(pow(c, 2.2), float3(0.2126, 0.7152, 0.0722)) / 0.235;
+    c *= pow(1.0 / pow(1.0 + light * light * light * light, 0.25), 1.0 / 2.2);
+    float rise = uv.y + 0.20 * (hill - 0.5) + 0.12 * (hue - 0.5);
+    c = mix(c, u.bright.rgb, pow(smoothstep(0.64, 1.06, rise), 1.25) * 0.96 * u.frame.w);
+    c = mix(c, u.cloud.rgb, smoothstep(0.90, 1.14, rise) * 0.92 * u.frame.w);
+    // In the notch the colour rises from below and is gone by the camera.
+    c *= mix(smoothstep(0.0, 0.85, uv.y), 1.0, u.frame.w);
     return float4(c + dither(in.position.xy), 1.0);
 }
 """

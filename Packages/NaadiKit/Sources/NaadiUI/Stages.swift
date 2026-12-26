@@ -21,8 +21,8 @@ struct Plate<Picture: View>: View {
         VStack(spacing: 24) {
             picture.frame(maxWidth: .infinity).frame(height: Stage.picture)
             VStack(spacing: 8) {
-                Text(title).type(.title, .bold).lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
-                if !line.isEmpty { Text(line).type(.body).lineSpacing(4).foregroundStyle(.white.opacity(0.8)).lineLimit(4).minimumScaleFactor(0.85) }
+                Text(title).type(.title, .bold).reads().lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
+                if !line.isEmpty { Text(line).type(.body, .medium).lineSpacing(4).foregroundStyle(.white.opacity(0.96)).reads().lineLimit(4).minimumScaleFactor(0.85) }
             }
             .multilineTextAlignment(.center).frame(maxWidth: 424)
             Spacer(minLength: 0)
@@ -57,7 +57,7 @@ struct DayStage: View {
     private func figure(_ value: String, _ unit: String, _ name: String) -> some View {
         VStack(spacing: 4) {
             (Text(value).type(.large, .bold, .rounded) + Text(unit).type(.lead, .semibold, .rounded)).monospacedDigit()
-            Text(name).type(.body).foregroundStyle(.white.opacity(0.8))
+            Text(name).type(.body).foregroundStyle(.white.opacity(0.96)).reads()
         }
         .lineLimit(1).frame(maxWidth: .infinity).accessibilityElement(children: .combine)
     }
@@ -90,7 +90,7 @@ struct SkipStage: View {
                     Image(systemName: one.icon).type(.heading, .semibold).frame(width: 56, height: 56).background(.white.opacity(0.16), in: Circle())
                     VStack(alignment: .leading, spacing: 4) {
                         Text(one.title).type(.lead, .bold).lineLimit(1).minimumScaleFactor(0.8)
-                        Text(one.window.map { clock.range($0) + ". " + one.detail } ?? one.detail).type(.body).foregroundStyle(.white.opacity(0.8)).lineLimit(2)
+                        Text(one.window.map { clock.range($0) + ". " + one.detail } ?? one.detail).type(.body).foregroundStyle(.white.opacity(0.96)).reads().lineLimit(2)
                     }
                 }
                 .help(one.why).accessibilityElement(children: .combine)
@@ -115,7 +115,7 @@ struct WeekStage: View {
         VStack(spacing: 32) {
             HStack(alignment: .bottom, spacing: 8) { ForEach(0..<7, id: \.self) { i in bar(i, all) } }.frame(height: 280)
             VStack(spacing: 8) {
-                Text(picked == 0 ? "Today" : name(one, .wide)).type(.lead, .semibold).foregroundStyle(.white.opacity(0.8))
+                Text(picked == 0 ? "Today" : name(one, .wide)).type(.lead, .semibold).foregroundStyle(.white.opacity(0.96)).reads()
                 Text(one.headline).type(.title, .bold).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
             }
             .id(picked).transition(.opacity)
@@ -182,7 +182,7 @@ struct LifeStage: View {
                 VStack(spacing: 4) {
                     Image(systemName: HouseName.all[one.number - 1].icon).type(.heading, .semibold).foregroundStyle(one.level.glow).frame(width: 48, height: 48).background(.black.opacity(0.24), in: Circle())
                     Text(HouseName.all[one.number - 1].short).type(.body, .semibold).padding(.top, 4)
-                    Text(one.level.label).type(.note).foregroundStyle(.white.opacity(0.8))
+                    Text(one.level.label).type(.note).foregroundStyle(.white.opacity(0.96)).reads()
                 }
                 .lineLimit(1).accessibilityElement(children: .combine)
             }
@@ -229,7 +229,7 @@ struct PlanetStage: View {
     private func fact(_ value: String, _ name: String) -> some View {
         VStack(spacing: 0) {
             Text(value).type(.heading, .bold)
-            Text(name).type(.note).foregroundStyle(.white.opacity(0.8))
+            Text(name).type(.note).foregroundStyle(.white.opacity(0.96)).reads()
         }
         .lineLimit(1).accessibilityElement(children: .combine)
     }
