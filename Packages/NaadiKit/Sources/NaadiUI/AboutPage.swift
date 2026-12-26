@@ -10,11 +10,13 @@
 import NaadiKit
 import SwiftUI
 
-struct AboutPage: View {
+public struct AboutPage: View {
     @ObservedObject var store: NaadiStore
     let version: String
 
-    var body: some View {
+    public init(store: NaadiStore, version: String) { (self.store, self.version) = (store, version) }
+
+    public var body: some View {
         VStack(alignment: .leading, spacing: 112) {
             opening
             part("The sky is a clock with one very bright hand.",
@@ -52,7 +54,7 @@ struct AboutPage: View {
             HStack(spacing: 8) {
                 ForEach(cite, id: \.self) { name in
                     if let url = Self.sources.first(where: { $0.0 == name })?.2 {
-                        Link(destination: URL(string: url)!) { Label(name, systemImage: "arrow.up.right").labelStyle(Trailing()).type(.note, .medium).padding(.horizontal, 8).padding(.vertical, 8).background(Ink.wash, in: Capsule()) }.foregroundStyle(Ink.soft)
+                        Link(destination: URL(string: url)!) { Label(name, systemImage: "arrow.up.right").labelStyle(Trailing()).type(.note, .medium).padding(.horizontal, 8).padding(.vertical, 8).background(Ink.wash, in: Capsule()) }.foregroundStyle(Ink.soft).buttonStyle(Press())
                     }
                 }
             }
@@ -167,14 +169,16 @@ struct AboutPage: View {
             Text("Read it like an old friend's advice.").type(.large, .bold).fixedSize(horizontal: false, vertical: true)
             Text("Listen, smile, then decide for yourself. Never use it for health, money or legal choices.").type(.lead).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 16)
             Text("Sources").type(.heading, .bold).padding(.top, 72).padding(.bottom, 16)
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
                 ForEach(Self.sources, id: \.0) { source in
                     Link(destination: URL(string: source.2)!) {
                         HStack(alignment: .firstTextBaseline, spacing: 16) {
                             Text(source.0).type(.note, .semibold).foregroundStyle(Ink.words).frame(width: 128, alignment: .leading)
-                            Text(source.1).type(.note).foregroundStyle(Ink.soft).multilineTextAlignment(.leading)
+                            Text(source.1).type(.note).foregroundStyle(Ink.soft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                         }
+                        .padding(.vertical, 4).contentShape(Rectangle())
                     }
+                    .buttonStyle(Press())
                 }
             }
             Text("Most of the medical papers were read as abstracts, and Carlson's test through later papers about it.").type(.note).foregroundStyle(Ink.soft).padding(.top, 16)
@@ -186,7 +190,7 @@ struct AboutPage: View {
                     Link("Boring Notch", destination: URL(string: "https://github.com/TheBoredTeam/boring.notch")!)
                     Link("Swiss Ephemeris", destination: URL(string: "https://www.astro.com/swisseph/")!)
                 }
-                .type(.body, .semibold).padding(.top, 4)
+                .buttonStyle(Press()).foregroundStyle(Ink.accent).type(.body, .semibold).padding(.top, 4)
             }
             .padding(24).frame(maxWidth: .infinity, alignment: .leading).background(Ink.wash, in: .rect(cornerRadius: 24, style: .continuous)).padding(.top, 56)
         }

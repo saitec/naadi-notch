@@ -19,11 +19,10 @@ public struct KundliChart: View {
     @Binding var looking: Graha?
     /// Written in the empty middle of a southern chart.
     var middle: String?
-    var picked: ((Int) -> Void)?
     @Environment(\.tradition) private var tradition
 
-    public init(style: ChartStyle, first: Int, hasLagna: Bool = true, places: [(Graha, Int)], looking: Binding<Graha?> = .constant(nil), middle: String? = nil, picked: ((Int) -> Void)? = nil) {
-        (self.style, self.first, self.hasLagna, self.places, self.middle, self.picked) = (style, first, hasLagna, places, middle, picked)
+    public init(style: ChartStyle, first: Int, hasLagna: Bool = true, places: [(Graha, Int)], looking: Binding<Graha?> = .constant(nil), middle: String? = nil) {
+        (self.style, self.first, self.hasLagna, self.places, self.middle) = (style, first, hasLagna, places, middle)
         _looking = looking
     }
 
@@ -72,7 +71,6 @@ public struct KundliChart: View {
             let (c, r) = Self.cells[sign]
             cluster(here(sign), lagna: hasLagna && sign == first && !tradition.isPlain, width: cell, height: cell, size: side * 0.082)
                 .contentShape(Rectangle())
-                .onTapGesture { picked?((sign - first + 12) % 12 + 1) }
                 .offset(x: CGFloat(c) * cell, y: CGFloat(r) * cell)
                 .help(Names.signsEnglish[sign])
         }
@@ -111,7 +109,6 @@ public struct KundliChart: View {
             }
             cluster(here(sign), lagna: false, width: room.w * side, height: room.h * side, size: side * 0.080)
                 .contentShape(Rectangle())
-                .onTapGesture { picked?(house + 1) }
                 .position(x: room.x * side, y: room.y * side)
                 .help("House \(house + 1), \(Names.signsEnglish[sign])")
         }

@@ -539,7 +539,7 @@ private struct NotchStage: View {
             .background(.black, in: outline)
             .clipShape(outline).contentShape(outline)
             .offset(y: isPill && !open ? 4 : isHidden ? -bar : 0)
-            .onTapGesture { move(!open) }
+            .onTapGesture { move(!open) }.background { Touchable(name: "preview") }
             Text(open ? "Move away and it closes." : options.opensOnHover.wrappedValue ? "Point at the notch." : "Click the notch.")
                 .type(.body, .medium).foregroundStyle(.white.opacity(0.64)).contentTransition(.opacity).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading).padding(24)
         }

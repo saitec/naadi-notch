@@ -31,7 +31,7 @@ public struct Sphere: View {
                 else if graha == .moon { MoonDisc(elongation: elongation).padding(side * 0.1) }
                 else { Circle().fill(Color(graha.colour)).padding(side * 0.05) }
             }
-            .contentShape(Circle())
+            .contentShape(Circle()).background { Touchable(name: "sphere") }
             .onContinuousHover { phase in
                 if case .active(let p) = phase {
                     lean = CGPoint(x: (p.x - geo.size.width / 2) / side * 0.6, y: (geo.size.height / 2 - p.y) / side * 0.45)

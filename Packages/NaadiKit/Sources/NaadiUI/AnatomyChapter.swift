@@ -92,10 +92,28 @@ private struct PieceCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 16).padding(.leading, 4)
-            } label: { Text("Why we say this").type(.body, .semibold).contentShape(Rectangle()).onTapGesture { withAnimation(Glide.quick) { opened.toggle() } } }
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 16).padding(.leading, 16)
+            } label: { Text("Why we say this").type(.body, .semibold) }
+                .disclosureGroupStyle(Reveal())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The whole line opens it, and it answers like every other button.
+private struct Reveal: DisclosureGroupStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button { withAnimation(Glide.quick) { configuration.isExpanded.toggle() } } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "chevron.right").type(.note, .bold).foregroundStyle(Ink.soft).rotationEffect(.degrees(configuration.isExpanded ? 90 : 0)).frame(width: 8)
+                    configuration.label
+                }
+                .frame(height: 32).contentShape(Rectangle())
+            }
+            .buttonStyle(Press()).accessibilityValue(configuration.isExpanded ? "Open" : "Closed")
+            if configuration.isExpanded { configuration.content.transition(.opacity) }
+        }
     }
 }
 

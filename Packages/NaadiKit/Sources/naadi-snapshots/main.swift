@@ -7,6 +7,7 @@
 import AppKit
 import NaadiKit
 import NaadiUI
+import SceneKit
 import SwiftUI
 
 /// Draws the view into a bitmap inside this process. Glass comes out plain.
@@ -115,6 +116,52 @@ func feel(_ view: some View, _ name: String) -> Int {
     return quiet
 }
 
+/// Clicks or drags something that isn't a button, and says whether what it should change did change.
+/// `at` is a part of its size. A medal turns in SceneKit, which only draws itself, so it is asked for its own picture.
+@MainActor
+func touch(_ view: some View, _ what: String, at: UnitPoint, drag: CGSize = .zero, still: Bool = true, all: Bool = false) -> Int {
+    let host = NSHostingView(rootView: view.environment(\.colorScheme, .dark).environment(\.naadiStill, still))
+    host.appearance = NSAppearance(named: .darkAqua)
+    Touchable.found = [:]
+    host.frame = NSRect(origin: .zero, size: host.fittingSize)
+    let window = PretendWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.contentView = host
+    window.setFrameOrigin(NSPoint(x: -6000, y: 0))
+    window.orderBack(nil)
+    defer { window.contentView = nil; window.close() }
+    func rest(_ seconds: Double) { RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds)) }
+    rest(3)
+    welcome(host)
+    func scenes(_ view: NSView) -> [SCNView] { (view as? SCNView).map { [$0] } ?? view.subviews.flatMap(scenes) }
+    let scene = still ? nil : scenes(host).first
+    guard let frame = scene.map({ host.convert($0.bounds, from: $0) }) ?? Touchable.found[what] else { print("  QUIET \(what): not found"); return 1 }
+    func picture() -> [UInt8] {
+        if let scene { return scene.snapshot().tiffRepresentation.map(Array.init) ?? [] }
+        let area = all ? host.bounds : frame.intersection(host.bounds)
+        guard let map = host.bitmapImageRepForCachingDisplay(in: area) else { return [] }
+        host.cacheDisplay(in: area, to: map)
+        return Array(UnsafeBufferPointer(start: map.bitmapData, count: map.bytesPerRow * map.pixelsHigh))
+    }
+    func send(_ kind: NSEvent.EventType, _ at: NSPoint) {
+        guard let event = NSEvent.mouseEvent(with: kind, location: host.convert(at, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { return }
+        window.pointer = event.locationInWindow
+        window.sendEvent(event)
+    }
+    func change(_ a: [UInt8], _ b: [UInt8]) -> Int { a.count == b.count ? zip(a, b).reduce(0) { $0 + (abs(Int($1.0) - Int($1.1)) > 6 ? 1 : 0) } : -1 }
+    let start = NSPoint(x: frame.minX + frame.width * at.x, y: frame.minY + frame.height * at.y), end = NSPoint(x: start.x + drag.width, y: start.y + drag.height)
+    // Anything that moves by itself must not count as an answer.
+    let first = picture(); rest(1)
+    let calm = picture(), noise = change(first, calm)
+    send(.leftMouseDown, start); rest(0.1)
+    if drag != .zero { for step in 1...6 { send(.leftMouseDragged, NSPoint(x: start.x + drag.width * Double(step) / 6, y: start.y + drag.height * Double(step) / 6)); rest(0.05) } }
+    let held = drag == .zero ? 0 : change(calm, picture())
+    send(.leftMouseUp, end); rest(drag == .zero ? 1.5 : 0.3)
+    let answer = max(held, change(calm, picture())), good = answer > max(200, noise * 3)
+    print("  \(good ? "ok   " : "QUIET") \(what) \(drag == .zero ? "click" : "drag") changed \(answer), by itself \(noise)")
+    return good ? 0 : 1
+}
+
 @MainActor
 func places(_ text: String) async {
     do { for place in try await PlaceFinder.find(text) { print("  \(place.name)  \(place.latitude), \(place.longitude)  \(place.timeZoneID)") } } catch { print("  \(error.localizedDescription)") }
@@ -214,13 +261,25 @@ func run() throws {
         setvbuf(stdout, nil, _IOLBF, 0)
         var quiet = 0
         let only = CommandLine.arguments.last ?? ""
+        let science = AboutPage(store: store, version: "1.0").padding(48).frame(width: 736).foregroundStyle(.white).background(.black)
         if only == "report" {
-            quiet += feel(settings(store, .discover, offers: [offer]).showing("tour-1").frame(width: 980, height: 760), "sheet tour-1")
-            quiet += feel(ReportView(store: store).frame(width: 1104, height: 824), "report")
-            quiet += feel(ReportView(store: store, only: .houses, depth: try Depth(store.analysis!, now: store.now)).frame(width: 1104), "report houses")
+            quiet += feel(science, "science page")
+            try render(science, "report-science", folder, wait: 1)
+            quiet += feel(ReportView(store: store, only: .anatomy, stage: 3, depth: try Depth(store.analysis!, now: store.now)).frame(width: 1104, height: 1200), "report anatomy")
             print("quiet buttons: \(quiet)")
             exit(quiet == 0 ? 0 : 1)
         }
+        let depth = try Depth(store.analysis!, now: store.now)
+        if only != "notch" {
+            let sheet = settings(store, .discover).showing("award-star").frame(width: 980, height: 760)
+            quiet += touch(ReportView(store: store, only: .houses, depth: depth).frame(width: 1104), "wheel", at: UnitPoint(x: 0.5, y: 0.12))
+            quiet += touch(settings(store, .notch).frame(width: 984, height: 1600), "preview", at: UnitPoint(x: 0.5, y: 0.3))
+            quiet += touch(notch(.today), "sphere", at: .center, drag: CGSize(width: 40, height: 10))
+            quiet += touch(NaadiOnboarding(store: store, step: .place) {}.frame(width: 1512, height: 982), "map", at: UnitPoint(x: 0.5, y: 0.25), all: true)
+            quiet += touch(sheet, "medal", at: .center, still: false)
+            quiet += touch(sheet, "medal", at: .center, drag: CGSize(width: 90, height: 0), still: false)
+        }
+        if only == "touch" { exit(quiet == 0 ? 0 : 1) }
         for page in NaadiPage.allCases { quiet += feel(notch(page), "notch \(page)") }
         if only == "notch" { return }
         for step in [NaadiOnboarding.Step.hello, .tour, .date, .time, .place, .star] { quiet += feel(NaadiOnboarding(store: store, step: step) {}.frame(width: 1512, height: 982), "setup \(step)") }
@@ -228,7 +287,7 @@ func run() throws {
         for name in ["birth", "stars", "science", "sample", "award-star"] + (0..<7).map({ "tour-\($0)" }) {
             quiet += feel(settings(store, .discover, offers: [offer]).showing(name).frame(width: 980, height: 760), "sheet \(name)")
         }
-        let depth = try Depth(store.analysis!, now: store.now)
+        quiet += feel(science, "science page")
         quiet += feel(ReportView(store: store).frame(width: 1104, height: 824), "report")
         for one in ReportChapter.allCases {
             quiet += feel(ReportView(store: store, only: one, stage: one == .anatomy ? 3 : 1, depth: depth).frame(width: 1104), "report \(one)")

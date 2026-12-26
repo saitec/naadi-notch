@@ -244,6 +244,7 @@ struct PlaceMap: View {
                 if let spot = reader.convert(point, from: .local) { drop(spot) }
             }
         }
+        .background { Touchable(name: "map") }
         .overlay { Color.black.opacity(place == nil ? 0.10 : 0.45).allowsHitTesting(false) }
         .ignoresSafeArea()
     }

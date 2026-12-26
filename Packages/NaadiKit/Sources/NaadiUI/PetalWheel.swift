@@ -84,7 +84,7 @@ struct PetalWheel: View {
             }
             .frame(width: side, height: side)
             .rotationEffect(.degrees(opened || still || reduceMotion ? 0 : -50)).animation(.smooth(duration: 1.3), value: opened)
-            .contentShape(Circle())
+            .contentShape(Circle()).background { Touchable(name: "wheel") }
             .onContinuousHover { phase in
                 if case .active(let p) = phase { under = house(at: p, side) } else { under = nil }
             }

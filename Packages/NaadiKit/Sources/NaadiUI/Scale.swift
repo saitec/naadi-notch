@@ -78,6 +78,20 @@ public struct Pressable: View {
     }
 }
 
+/// The same for things that are touched but are not buttons: a wheel, a map, a sphere.
+public struct Touchable: View {
+    @MainActor public static var found: [String: CGRect] = [:]
+    let name: String
+    @Environment(\.naadiStill) private var still
+    @Environment(\.isBehind) private var isBehind
+
+    public var body: some View {
+        if still, !isBehind {
+            GeometryReader { geo in Color.clear.onChange(of: geo.frame(in: .global), initial: true) { _, now in Self.found[name] = now } }
+        }
+    }
+}
+
 /// For a control that brings its own look, or a card with `card: true`.
 public struct Press: ButtonStyle {
     var card = false
