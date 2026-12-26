@@ -153,7 +153,7 @@ struct LifePane: View {
             }
             .pane(presses: true)
         }
-        .buttonStyle(Press()).accessibilityHint("Opens the report")
+        .buttonStyle(Press(card: true)).accessibilityHint("Opens the report")
     }
 }
 

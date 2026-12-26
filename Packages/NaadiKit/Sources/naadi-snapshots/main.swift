@@ -33,6 +33,74 @@ func render(_ view: some View, _ name: String, _ folder: URL, wait: Double = 0.4
     print(name)
 }
 
+/// This program is rarely the active one, and a gesture in an inactive window ignores the first press.
+@MainActor
+func welcome(_ view: NSView?) {
+    guard let view else { return }
+    let yes: @convention(block) (AnyObject, NSEvent?) -> Bool = { _, _ in true }
+    class_replaceMethod(object_getClass(view), #selector(NSView.acceptsFirstMouse(for:)), imp_implementationWithBlock(yes), "c@:@")
+    view.subviews.forEach(welcome)
+}
+
+/// A window that believes the pointer is where it is told, and that it is in front.
+final class PretendWindow: NSWindow {
+    var pointer = NSPoint(x: 1, y: 1)
+    override var mouseLocationOutsideOfEventStream: NSPoint { pointer }
+    override var isKeyWindow: Bool { true }
+    override var isMainWindow: Bool { true }
+    override var canBecomeKey: Bool { true }
+}
+
+/// Finds every button on a screen, points at it, then holds it down, and says which ones don't answer.
+/// Each press slides away before letting go, so nothing is set off.
+@MainActor
+func feel(_ view: some View, _ name: String) -> Int {
+    let host = NSHostingView(rootView: view.environment(\.colorScheme, .dark).environment(\.naadiStill, true))
+    host.appearance = NSAppearance(named: .darkAqua)
+    (Pressable.found, Pressable.lit) = ([], 0)
+    host.frame = NSRect(origin: .zero, size: host.fittingSize)
+    let window = PretendWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.acceptsMouseMovedEvents = true
+    window.contentView = host
+    window.setFrameOrigin(NSPoint(x: -6000, y: 0))
+    window.orderBack(nil)
+    defer { window.close() }
+    func rest(_ seconds: Double) { RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds)) }
+    rest(1.5)
+    welcome(host)
+    let found = Pressable.found
+    func send(_ kind: NSEvent.EventType, _ at: NSPoint) {
+        guard let event = NSEvent.mouseEvent(with: kind, location: host.convert(at, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { return }
+        window.pointer = event.locationInWindow
+        if kind == .mouseMoved { host.mouseMoved(with: event) } else { window.sendEvent(event) }
+    }
+    func picture(_ area: NSRect) -> [UInt8] {
+        guard let map = host.bitmapImageRepForCachingDisplay(in: area) else { return [] }
+        host.cacheDisplay(in: area, to: map)
+        return Array(UnsafeBufferPointer(start: map.bitmapData, count: map.bytesPerRow * map.pixelsHigh))
+    }
+    func change(_ a: [UInt8], _ b: [UInt8]) -> Int { a.count == b.count ? zip(a, b).reduce(0) { $0 + (abs(Int($1.0) - Int($1.1)) > 6 ? 1 : 0) } : -1 }
+    var quiet = 0
+    let away = NSPoint(x: 1, y: 1)
+    for frame in found {
+        let area = frame.insetBy(dx: -4, dy: -4).intersection(host.bounds), middle = NSPoint(x: frame.midX, y: frame.midY)
+        guard area.width > 8, area.height > 8, host.bounds.contains(middle) else { continue }
+        send(.mouseMoved, away); rest(0.25)
+        let before = Pressable.lit
+        let calm = picture(area)
+        send(.mouseMoved, middle); rest(0.25)
+        let over = Pressable.lit
+        send(.leftMouseDown, middle); rest(0.25)
+        let down = change(calm, picture(area))
+        send(.leftMouseDragged, away); rest(0.1); send(.leftMouseUp, away); rest(0.15)
+        if over != 1 || down < 20 { quiet += 1 }
+        print("  \(over != 1 || down < 20 ? "QUIET" : "ok   ") \(name) at \(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))x\(Int(frame.height)) pointer \(before)>\(over) press \(down)")
+    }
+    print("\(name): \(found.count) buttons, \(quiet) quiet")
+    return quiet
+}
+
 @MainActor
 func places(_ text: String) async {
     do { for place in try await PlaceFinder.find(text) { print("  \(place.name)  \(place.latitude), \(place.longitude)  \(place.timeZoneID)") } } catch { print("  \(error.localizedDescription)") }
@@ -128,6 +196,16 @@ func run() throws {
     func settings(_ store: NaadiStore, _ page: SettingsPage, offers: [Offer] = []) -> SettingsPages {
         SettingsPages(store: store, page: page, notch: options, extras: extras, offers: offers, version: "1.0", openReport: {}, quit: {})
     }
+    if CommandLine.arguments.contains("feel") {
+        var quiet = 0
+        let only = CommandLine.arguments.last ?? ""
+        for page in NaadiPage.allCases { quiet += feel(notch(page), "notch \(page)") }
+        if only == "notch" { return }
+        for step in [NaadiOnboarding.Step.hello, .tour, .date, .time, .place, .star] { quiet += feel(NaadiOnboarding(store: store, step: step) {}.frame(width: 1512, height: 982), "setup \(step)") }
+        for page in SettingsPage.allCases { quiet += feel(settings(store, page).frame(width: 984, height: 1600), "settings \(page)") }
+        print("quiet buttons: \(quiet)")
+        return
+    }
     for (page, height) in [(SettingsPage.home, 1760.0), (.discover, 1560), (.awards, 2480), (.notch, 1180), (.extras, 840), (.you, 1260)] {
         try render(settings(store, page).frame(width: 980, height: height).background(.black), "settings-\(page)", folder, wait: 1.5)
     }
@@ -166,13 +244,6 @@ func run() throws {
             camera.waitUntilExit()
             print(name, camera.terminationStatus)
         }
-        /// This program is rarely the active one, and a gesture in an inactive window ignores the first press.
-        func welcome(_ view: NSView?) {
-            guard let view else { return }
-            let yes: @convention(block) (AnyObject, NSEvent?) -> Bool = { _, _ in true }
-            class_replaceMethod(object_getClass(view), #selector(NSView.acceptsFirstMouse(for:)), imp_implementationWithBlock(yes), "c@:@")
-            view.subviews.forEach(welcome)
-        }
         func press(_ window: NSWindow, _ x: CGFloat, _ y: CGFloat, dragging: CGFloat = 0) {
             welcome(window.contentView)
             let steps: [(NSEvent.EventType, CGFloat)] = [(.leftMouseDown, 0)] + (dragging == 0 ? [] : (1...6).map { (.leftMouseDragged, CGFloat($0) / 6) }) + [(.leftMouseUp, 1)]
@@ -200,7 +271,7 @@ func run() throws {
         NSApplication.shared.setActivationPolicy(.regular)
         NSApplication.shared.activate(ignoringOtherApps: true)
         for page in SettingsPage.allCases where page != .extras && page != .you {
-            let window = NSWindow(contentRect: NSRect(x: 20, y: 20, width: 980, height: 700), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+            let window = PretendWindow(contentRect: NSRect(x: 20, y: 20, width: 980, height: 700), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             window.appearance = NSAppearance(named: .darkAqua)
             window.title = "Settings"
@@ -225,6 +296,17 @@ func run() throws {
                     shoot(window, "live-slide-\(slide)")
                 }
             }
+            // What the pointer does to real glass: a card, a bar and a round button.
+            func point(_ x: CGFloat, _ y: CGFloat, _ name: String) {
+                window.pointer = NSPoint(x: x, y: window.frame.height - y)
+                guard let event = NSEvent.mouseEvent(with: .mouseMoved, location: window.pointer, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0) else { return }
+                func tell(_ view: NSView) { view.mouseMoved(with: event); view.subviews.forEach(tell) }
+                if let content = window.contentView { tell(content) }
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.4))
+                shoot(window, name)
+            }
+            if page == .awards { point(130, 560, "live-over-card"); point(410, 657, "live-over-bar"); point(490, 60, "live-over-none") }
+            if page == .discover { point(922, 250, "live-over-round"); point(490, 60, "live-over-none") }
             if page == .awards {
                 press(window, 640, 200)
                 burst(window, "live-medal")

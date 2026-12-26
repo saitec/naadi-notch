@@ -263,10 +263,9 @@ struct Quiet: ButtonStyle {
     @State private var over = false
 
     func makeBody(configuration: Configuration) -> some View {
-        QuietFace(main: main, round: round, over: over) { configuration.label }
+        QuietFace(main: main, round: round, over: over && isEnabled) { configuration.label }
             .opacity(isEnabled ? 1 : 0.4)
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .animation(Glide.touch, value: configuration.isPressed).animation(Glide.touch, value: over)
+            .gives(configuration.isPressed, over: false, lit: over && isEnabled).animation(Glide.touch, value: over)
             .onHover { over = $0 }
     }
 }
@@ -309,7 +308,7 @@ struct SwitchTile: View {
             }
             .multilineTextAlignment(.leading).pane(16, presses: true)
         }
-        .buttonStyle(Press())
+        .buttonStyle(Press(card: true))
         .accessibilityRepresentation { Toggle(isOn: $isOn) { Text(title); Text(line) } }
     }
 }

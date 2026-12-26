@@ -21,7 +21,7 @@ struct DiscoverPage: View {
             if let analysis = store.analysis {
                 Shelf(title: "In your report", line: "\(ReportChapter.allCases.count) chapters. Start anywhere.") {
                     ForEach(ReportChapter.shelf) { one in
-                        Button { read(one) } label: { ChapterCard(chapter: one, analysis: analysis, now: store.now, award: awards.first { $0.id == "star" }) }.buttonStyle(Press())
+                        Button { read(one) } label: { ChapterCard(chapter: one, analysis: analysis, now: store.now, award: awards.first { $0.id == "star" }) }.buttonStyle(Press(card: true))
                     }
                 }
                 .settles(1)
@@ -29,18 +29,18 @@ struct DiscoverPage: View {
             VStack(alignment: .leading, spacing: 16) {
                 ShelfTitle(title: "What it can do", line: "Seven quick stops. You set the pace.")
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 3), spacing: 16) {
-                    ForEach(TourStop.allCases.dropFirst()) { stop in Door(room: .tour(stop)) { StopPane(stop: stop, store: store) }.buttonStyle(Press()) }
+                    ForEach(TourStop.allCases.dropFirst()) { stop in Door(room: .tour(stop)) { StopPane(stop: stop, store: store) }.buttonStyle(Press(card: true)) }
                 }
                 HStack(spacing: 16) {
-                    Door(room: .science) { SciencePane() }.buttonStyle(Press())
-                    Door(room: .stars) { AccuracyPane() }.buttonStyle(Press())
+                    Door(room: .science) { SciencePane() }.buttonStyle(Press(card: true))
+                    Door(room: .stars) { AccuracyPane() }.buttonStyle(Press(card: true))
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 if offers.isEmpty {
                     Text("All of this is free, and the code is open. New things show up here first.").type(.body).foregroundStyle(Ink.soft).frame(maxWidth: .infinity).padding(.top, 16)
                 } else {
                     ShelfTitle(title: "Go further", line: "Nothing above ever needs these.").padding(.top, 32)
-                    ForEach(offers) { offer in Door(room: .offer(offer.id)) { OfferPane(offer: offer) }.buttonStyle(Press()) }
+                    ForEach(offers) { offer in Door(room: .offer(offer.id)) { OfferPane(offer: offer) }.buttonStyle(Press(card: true)) }
                 }
             }
             .column().settles(2)
@@ -130,7 +130,7 @@ private struct Billboard: View {
             HStack(spacing: 8) {
                 ForEach(slides) { one in
                     Button { turn(one.id) } label: { Circle().fill(.white.opacity(one.id == here ? 1 : 0.36)).frame(width: 8, height: 8).padding(8).contentShape(Rectangle()) }
-                        .buttonStyle(.plain).accessibilityLabel(one.title).accessibilityAddTraits(one.id == here ? .isSelected : [])
+                        .buttonStyle(Press()).accessibilityLabel(one.title).accessibilityAddTraits(one.id == here ? .isSelected : [])
                 }
             }
             .padding(.bottom, 16)
@@ -143,8 +143,7 @@ private struct Billboard: View {
 
     @ViewBuilder private func arrow(_ icon: String, _ name: String, _ to: Int, _ count: Int) -> some View {
         if (0..<count).contains(to) {
-            Button(name, systemImage: icon) { turn(to) }.labelStyle(.iconOnly).type(.body, .semibold).frame(width: 40, height: 40).contentShape(Circle())
-                .buttonStyle(.plain).glass(Circle(), interactive: true).padding(.horizontal, 24)
+            Button(name, systemImage: icon) { turn(to) }.buttonStyle(RoundButton(size: 40)).padding(.horizontal, 24)
         }
     }
 

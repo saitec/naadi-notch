@@ -32,6 +32,8 @@ RULES = [
     (re.compile(r"(\.(?:smooth|snappy|bouncy|easeOut|easeIn|easeInOut|linear|spring|interpolatingSpring))\("), lambda s: False, "{}: motion comes from Glide"),
     (re.compile(r"white\.opacity\((0?\.\d+)\)"), lambda n: n in WHITES, "white at {}: use Ink, or a step of the whites"),
     (re.compile(r"(Color\(white: [\d.]+\))"), lambda s: False, "{}: use Ink"),
+    (re.compile(r"(buttonStyle\(\.(?:plain|borderless|bordered)\))"), lambda s: False, "{}: use Press, Quiet, BigButton or RoundButton, so it answers the pointer"),
+    (re.compile(r"(isPressed \?)"), lambda s: False, "{}: use .gives(…)"),
     (re.compile(r"(Color\.accentColor|SystemFill|AnyShapeStyle\(\.(?:quaternary|tertiary)\)|(?:ultraThin|thin|regular|thick)Material)\b"), lambda s: False, "{}: surfaces come from Ink and .glass(…)"),
 ]
 

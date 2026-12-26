@@ -236,7 +236,7 @@ struct Pick<Picture: View>: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(Press()).accessibilityAddTraits(picked ? .isSelected : [])
+        .buttonStyle(Press(card: true)).accessibilityAddTraits(picked ? .isSelected : [])
     }
 }
 
@@ -313,7 +313,7 @@ struct YouPage: View {
                     }
                     .pane(presses: true)
                 }
-                .buttonStyle(Press()).frame(width: 288)
+                .buttonStyle(Press(card: true)).frame(width: 288)
             }
             .fixedSize(horizontal: false, vertical: true).settles(3)
             HStack {
@@ -359,7 +359,7 @@ struct YouPage: View {
             }
             .pane(presses: true)
         }
-        .buttonStyle(Press()).accessibilityRepresentation { Toggle("A note at sunrise", isOn: isOn) }
+        .buttonStyle(Press(card: true)).accessibilityRepresentation { Toggle("A note at sunrise", isOn: isOn) }
     }
 
     /// Today's date, the way each calendar writes it.

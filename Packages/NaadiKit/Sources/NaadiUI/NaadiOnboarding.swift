@@ -114,7 +114,7 @@ public struct NaadiOnboarding: View {
                             Button { move(-1) } label: {
                                 Label("Back", systemImage: "chevron.left").type(.lead, .medium).padding(.vertical, 8).padding(.trailing, 16).contentShape(.rect)
                             }
-                            .buttonStyle(.plain).foregroundStyle(step == .place ? Ink.words : Ink.soft)
+                            .buttonStyle(Press()).foregroundStyle(step == .place ? Ink.words : Ink.soft)
                             Spacer()
                             forward
                         }
@@ -223,7 +223,7 @@ public struct NaadiOnboarding: View {
                         }
                         .contentShape(.rect)
                     }
-                    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+                    .menuStyle(.button).buttonStyle(Press()).menuIndicator(.hidden)
                     .accessibilityLabel("Month")
                 }
                 NumberTile(label: "Year", prompt: "1995", text: $year, range: 1801...Self.calendar.component(.year, from: Date())).frame(width: 112).focused($focus, equals: .year)
@@ -252,11 +252,13 @@ public struct NaadiOnboarding: View {
     }
 
     private func half(_ name: String, _ pm: Bool) -> some View {
-        Button(name) { isPM = pm }
-            .buttonStyle(.plain).type(.lead, .semibold).foregroundStyle(isPM == pm ? Ink.words : Ink.soft)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(isPM == pm ? Ink.raised : .clear, in: .rect(cornerRadius: 16, style: .continuous))
-            .contentShape(.rect).onTapGesture { isPM = pm }
+        Button { withAnimation(Glide.quick) { isPM = pm } } label: {
+            Text(name).type(.lead, .semibold).foregroundStyle(isPM == pm ? Ink.words : Ink.soft)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(isPM == pm ? Ink.raised : .clear, in: .rect(cornerRadius: 16, style: .continuous))
+                .contentShape(.rect)
+        }
+            .buttonStyle(Press())
             .accessibilityAddTraits(isPM == pm ? .isSelected : [])
     }
 

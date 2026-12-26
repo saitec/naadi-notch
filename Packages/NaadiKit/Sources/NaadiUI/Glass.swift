@@ -111,6 +111,7 @@ extension View {
 /// glass is asked for directly.
 public struct BigButton: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
+    @State private var over = false
 
     public init() {}
 
@@ -120,7 +121,7 @@ public struct BigButton: ButtonStyle {
             .foregroundStyle(isEnabled ? Color.white : .white.opacity(0.32))
             .glass(Capsule(style: .circular), tint: isEnabled ? Ink.accent : nil, interactive: isEnabled)
             .contentShape(Capsule(style: .circular))
-            .scaleEffect(configuration.isPressed ? 0.97 : 1).animation(Glide.quick, value: configuration.isPressed)
+            .gives(configuration.isPressed, over: over && isEnabled).onHover { over = $0 }
     }
 }
 
@@ -128,6 +129,8 @@ public struct BigButton: ButtonStyle {
 public struct RoundButton: ButtonStyle {
     let isOn: Bool
     let size: CGFloat
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var over = false
 
     public init(isOn: Bool = false, size: CGFloat = 24) { (self.isOn, self.size) = (isOn, size) }
 
@@ -135,7 +138,7 @@ public struct RoundButton: ButtonStyle {
         configuration.label
             .labelStyle(.iconOnly).type(size > 32 ? .body : .note, .medium).foregroundStyle(.white)
             .frame(width: size, height: size).glass(Circle(), tint: isOn ? Ink.accent : nil, interactive: true).contentShape(Circle())
-            .scaleEffect(configuration.isPressed ? 0.96 : 1).animation(Glide.quick, value: configuration.isPressed)
+            .gives(configuration.isPressed, over: over && isEnabled).onHover { over = $0 }
     }
 }
 
@@ -164,7 +167,7 @@ public struct GlassTabs<Value: Hashable, Item: View>: View {
                         .background { if on { Capsule(style: .circular).fill(.white.opacity(0.24)).matchedGeometryEffect(id: "lens", in: space) } }
                         .contentShape(Capsule(style: .circular))
                 }
-                .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+                .buttonStyle(Press()).accessibilityAddTraits(on ? .isSelected : [])
             }
         }
         .padding(2).glass(Capsule(style: .circular)).fixedSize()

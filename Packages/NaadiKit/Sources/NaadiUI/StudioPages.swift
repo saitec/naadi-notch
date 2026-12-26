@@ -52,14 +52,14 @@ struct HomePage: View {
                 if let analysis = store.analysis { LifePane(houses: analysis.houses) { read(.houses) }.settles(5) }
                 HStack(spacing: 16) {
                     if let period = reading.dashas.first { PeriodPane(period: period, now: store.now, open: { read(.life) }) }
-                    Door(room: .tour(.day)) { TourPane() }.buttonStyle(Press())
+                    Door(room: .tour(.day)) { TourPane() }.buttonStyle(Press(card: true))
                 }
                 .fixedSize(horizontal: false, vertical: true).settles(5)
             } else {
                 welcome.settles(0)
                 HStack(spacing: 16) {
-                    Door(room: .tour(.day)) { TourPane() }.buttonStyle(Press())
-                    Door(room: .science) { SciencePane() }.buttonStyle(Press())
+                    Door(room: .tour(.day)) { TourPane() }.buttonStyle(Press(card: true))
+                    Door(room: .science) { SciencePane() }.buttonStyle(Press(card: true))
                 }
                 .fixedSize(horizontal: false, vertical: true).settles(1)
             }
@@ -185,7 +185,7 @@ private struct WeekPane: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
         }
-        .buttonStyle(Press()).disabled(day == nil)
+        .buttonStyle(Press(card: true)).disabled(day == nil)
         .accessibilityLabel(day.map { "\(name($0, .wide)), \($0.score) out of 100, \($0.strength.label)" } ?? "").accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -218,7 +218,7 @@ private struct ReportPane: View {
             }
             .frame(minHeight: 232).pane(presses: true)
         }
-        .buttonStyle(Press()).onHover { over = $0 }.accessibilityLabel("Open your in-depth report")
+        .buttonStyle(Press(card: true)).onHover { over = $0 }.accessibilityLabel("Open your in-depth report")
     }
 }
 
@@ -242,7 +242,7 @@ private struct PeriodPane: View {
             }
             .foregroundStyle(Ink.words).pane(presses: true)
         }
-        .buttonStyle(Press()).accessibilityHint("Opens the report")
+        .buttonStyle(Press(card: true)).accessibilityHint("Opens the report")
     }
     private func year(_ date: Date) -> String { date.formatted(.dateTime.year()) }
 }

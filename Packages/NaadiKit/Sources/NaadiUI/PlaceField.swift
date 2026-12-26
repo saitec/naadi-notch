@@ -41,12 +41,12 @@ struct PlaceField: View {
                     guard query.count > 2, (try? await Task.sleep(for: .milliseconds(350))) != nil else { return }
                     if let found = try? await PlaceFinder.find(query), !Task.isCancelled { (matches, message) = (found, nil) }
                 }
-            if let message { Text(message).font(.caption).foregroundStyle(.orange) }
+            if let message { Text(message).type(.note).foregroundStyle(Ink.mild) }
             ForEach(matches, id: \.self) { match in
                 Button { place = match; reset() } label: {
                     PlaceRow(place: match)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(Press())
             }
         }
     }

@@ -50,7 +50,7 @@ struct AwardsPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 48) {
             if let first = awards.first {
-                Door(room: .award(first.id)) { lead(first) }.buttonStyle(Press()).settles(0)
+                Door(room: .award(first.id)) { lead(first) }.buttonStyle(Press(card: true)).settles(0)
                 ForEach(Array(Award.Family.allCases.enumerated()), id: \.element) { i, family in
                     let list = awards.filter { $0.family == family && $0.id != first.id }
                     if !list.isEmpty { section(family, list).settles(i + 1) }
@@ -92,7 +92,7 @@ struct AwardsPage: View {
                 Text(family.line).type(.body).foregroundStyle(Ink.soft)
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 168, maximum: 240), spacing: 16)], spacing: 16) {
-                ForEach(list) { one in Door(room: .award(one.id)) { MedalTile(award: one, now: store.now) }.buttonStyle(Press()) }
+                ForEach(list) { one in Door(room: .award(one.id)) { MedalTile(award: one, now: store.now) }.buttonStyle(Press(card: true)) }
             }
         }
     }

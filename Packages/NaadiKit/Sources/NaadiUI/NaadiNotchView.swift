@@ -177,7 +177,7 @@ public struct ChartPage: View {
                                 Label("Full report", systemImage: "book.pages").type(.note, .semibold).padding(.horizontal, 16).frame(height: 24)
                                     .glass(Capsule(), interactive: true).contentShape(Capsule())
                             }
-                            .buttonStyle(.plain).help("Opens in its own window")
+                            .buttonStyle(Press()).help("Opens in its own window")
                         }
                         Spacer(minLength: 0)
                         if mode == .birth { birth } else { today }

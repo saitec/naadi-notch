@@ -813,7 +813,7 @@ struct SourcesChapter: View {
                     }
                     .multilineTextAlignment(.leading).panel().contentShape(.rect(cornerRadius: 24))
                 }
-                .buttonStyle(Press())
+                .buttonStyle(Press(card: true))
             }
             Section2("How the words were made")
             points(["Each line is a short paraphrase of a verse, written for this app. Nothing is made up by an AI while you read.",

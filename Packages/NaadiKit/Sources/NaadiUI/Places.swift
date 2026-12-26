@@ -173,7 +173,7 @@ struct PlacePicker: View {
                 Image(systemName: "checkmark.circle.fill").type(.heading, .semibold).foregroundStyle(Ink.good)
             } else if !query.isEmpty {
                 Button { query = "" } label: { Image(systemName: "xmark.circle.fill").type(.lead).foregroundStyle(Ink.soft) }
-                    .buttonStyle(.plain).accessibilityLabel("Clear")
+                    .buttonStyle(Press()).accessibilityLabel("Clear")
             }
         }
         .padding(.horizontal, 16).frame(height: 56)
@@ -184,7 +184,7 @@ struct PlacePicker: View {
         if place == nil, !matches.isEmpty {
             VStack(spacing: 4) {
                 ForEach(matches.prefix(5), id: \.self) { match in
-                    Button { choose(match) } label: { PlaceRow(place: match) }.buttonStyle(.plain)
+                    Button { choose(match) } label: { PlaceRow(place: match) }.buttonStyle(Press())
                 }
             }
             .padding(8)
@@ -270,7 +270,7 @@ struct PlaceRow: View {
             Text(place.coordinates).type(.caption, .medium).monospacedDigit().foregroundStyle(.secondary)
         }
         .lineLimit(1).padding(.horizontal, 16).frame(height: 48)
-        .background(hovering ? Color.primary.opacity(0.10) : .clear, in: .rect(cornerRadius: 16, style: .continuous))
+        .background(hovering ? Ink.wash : .clear, in: .rect(cornerRadius: 16, style: .continuous))
         .contentShape(.rect).onHover { hovering = $0 }
     }
 }

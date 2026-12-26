@@ -38,6 +38,41 @@ extension View {
     func type(_ step: Step, _ weight: Font.Weight = .regular, _ design: Font.Design = .default) -> some View { font(.step(step, weight, design)).tracking(step.tracking) }
 }
 
+// MARK: - Touch
+
+extension View {
+    /// How everything that can be pressed answers: a little brighter under the pointer, a little smaller under the finger.
+    func gives(_ pressed: Bool, over: Bool, lit: Bool? = nil, card: Bool = false) -> some View {
+        background { Pressable(over: lit ?? over) }.brightness(over ? 0.08 : 0).scaleEffect(pressed ? (card ? 0.97 : 0.96) : 1)
+            .animation(Glide.touch, value: pressed).animation(Glide.touch, value: over)
+    }
+}
+
+/// Tells `naadi-snapshots feel` where the buttons are, so it can try each one. Does nothing in the app.
+public struct Pressable: View {
+    @MainActor public static var found: [CGRect] = []
+    @MainActor public static var lit = 0
+    let over: Bool
+    @Environment(\.naadiStill) private var still
+
+    public var body: some View {
+        if still { GeometryReader { geo in Color.clear.onAppear { Self.found.append(geo.frame(in: .global)) }.onChange(of: over) { _, now in Self.lit += now ? 1 : -1 } } }
+    }
+}
+
+/// For a control that brings its own look, or a card with `card: true`.
+public struct Press: ButtonStyle {
+    var card = false
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var over = false
+
+    public init(card: Bool = false) { self.card = card }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label.gives(configuration.isPressed, over: over && isEnabled, card: card).onHover { over = $0 }
+    }
+}
+
 // MARK: - Corners
 
 /// A corner inside another is the outer one less the gap between them.

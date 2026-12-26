@@ -90,12 +90,12 @@ struct GuidedTour: View {
 
     /// Where you are, and a way to jump.
     private var steps: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 0) {
             ForEach(TourStop.allCases) { one in
                 Button { jump(one) } label: {
-                    Capsule().fill(.white.opacity(one == stop ? 1 : 0.24)).frame(width: one == stop ? 24 : 8, height: 8).padding(.vertical, 16).contentShape(Rectangle())
+                    Capsule().fill(.white.opacity(one == stop ? 1 : 0.24)).frame(width: one == stop ? 24 : 8, height: 8).padding(.vertical, 16).padding(.horizontal, 4).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).help(one.title).accessibilityLabel(one.title).accessibilityAddTraits(one == stop ? .isSelected : [])
+                .buttonStyle(Press()).help(one.title).accessibilityLabel(one.title).accessibilityAddTraits(one == stop ? .isSelected : [])
             }
         }
     }
