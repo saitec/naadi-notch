@@ -26,7 +26,7 @@ struct TabSelectionView: View {
     /// Naadi's three pages, then whatever has been turned on.
     private var tabs: [TabModel] {
         var tabs = [TabModel(label: "Today", icon: "moon.stars.fill", view: .naadi),
-                    TabModel(label: "Birth chart", icon: "square.split.diagonal.2x2.fill", view: .chart),
+                    TabModel(label: "Chart", icon: "square.split.diagonal.2x2.fill", view: .chart),
                     TabModel(label: "Timings", icon: "clock.fill", view: .tactical)]
         if music { tabs.append(TabModel(label: "Music", icon: "music.note", view: .home)) }
         else if calendar { tabs.append(TabModel(label: "Calendar", icon: "calendar", view: .home)) }
@@ -36,9 +36,7 @@ struct TabSelectionView: View {
     }
 
     var body: some View {
-        GlassTabs(tabs.map(\.view), picked: Binding(get: { coordinator.currentView }, set: { coordinator.currentView = $0 })) { view in
-            if let tab = tabs.first(where: { $0.view == view }) { Image(systemName: tab.icon).help(tab.label).accessibilityLabel(tab.label) }
-        }
+        GlowTabs(tabs.map { ($0.view, $0.icon, $0.label) }, picked: Binding(get: { coordinator.currentView }, set: { coordinator.currentView = $0 }))
         .alwaysActive()
     }
 }

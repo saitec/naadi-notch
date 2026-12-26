@@ -143,19 +143,6 @@ public struct RoundButton: ButtonStyle {
     }
 }
 
-/// A small glass button with a word or two, as tall as the tabs beside it.
-struct Pill: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-    @State private var over = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        let shape = Capsule(style: .circular)
-        configuration.label
-            .padding(.horizontal, 16).frame(height: 24).lights(over && isEnabled, in: shape).glass(shape, interactive: true).contentShape(shape)
-            .gives(configuration.isPressed, over: false, lit: over && isEnabled).onHover { over = $0 }
-    }
-}
-
 /// A row of choices in one piece of glass, with a lit lens that slides to the
 /// chosen one. The system's segmented control falls back to its old look in a
 /// panel that is never the front window, which is where the notch lives.

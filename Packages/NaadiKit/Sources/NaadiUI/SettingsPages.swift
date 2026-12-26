@@ -2,8 +2,8 @@
 //  SettingsPages.swift
 //  NaadiUI
 //
-//  Settings, as part of the app rather than a list beside it: what each preference
-//  changes is on show, and pressing the picture changes it. The app around it hands
+//  The window everything opens into, and the pieces its pictures are made of. What
+//  each preference changes is on show. The app around it hands
 //  in the parts this package can't know: which screens are plugged in, and which
 //  extras it has.
 //
@@ -71,34 +71,29 @@ public struct Extra: Identifiable {
 // MARK: - The window
 
 extension NSWindow {
-    /// The desktop shows through, softly, and the system's toolbar and sidebar float on it as glass.
+    /// Filled edge to edge by its own wall of light. Nothing shows through, so nothing behind has to be blurred.
     @MainActor public func dressForSettings(_ root: some View) {
-        let pane = NSVisualEffectView(frame: NSRect(origin: .zero, size: contentLayoutRect.size))
-        (pane.material, pane.blendingMode, pane.state) = (.underWindowBackground, .behindWindow, .followsWindowActiveState)
         let host = NSHostingView(rootView: root)
         host.sceneBridgingOptions = [.title, .toolbars]
         host.sizingOptions = []
-        host.frame = pane.bounds
-        host.autoresizingMask = [.width, .height]
-        pane.addSubview(host)
-        contentView = pane
+        contentView = host
         titleVisibility = .hidden
         titlebarAppearsTransparent = true
         toolbarStyle = .unified
         isMovableByWindowBackground = false
-        backgroundColor = .clear
-        isOpaque = false
+        backgroundColor = NSColor(Ink.page)
+        isOpaque = true
     }
 }
 
 public enum SettingsPage: Int, CaseIterable, Identifiable, Sendable {
-    case home, discover, awards, notch, extras, you
+    case home, planets, report, awards, discover, notch, extras, you
     public var id: Int { rawValue }
-    var title: String { ["Home", "Explore", "Awards", "The notch", "Extras", "You"][rawValue] }
-    var icon: String { ["house.fill", "sparkle.magnifyingglass", "medal.fill", "macbook", "square.grid.2x2.fill", "person.crop.circle.fill"][rawValue] }
+    var title: String { ["Today", "Your chart", "Report", "Awards", "Explore", "The notch", "Extras", "You"][rawValue] }
+    var icon: String { ["moon.stars.fill", "circle.hexagongrid.fill", "book.pages.fill", "medal.fill", "safari.fill", "macbook", "square.grid.2x2.fill", "person.crop.circle.fill"][rawValue] }
 }
 
-/// Six places in one room, and a bar of glass at the foot to move between them.
+/// Eight places in one menu.
 public struct SettingsPages: View {
     @ObservedObject var store: NaadiStore
     let notch: NotchOptions
@@ -109,9 +104,10 @@ public struct SettingsPages: View {
     let quit: () -> Void
     private let shown: Room?
     @State private var page: SettingsPage
-    @State private var awards: [Award] = []
-    /// The page has left its top, so something may be passing under the window's buttons.
-    @State private var isUnder = false
+    @State var awards: [Award] = []
+    /// The chart read in depth, for what each planet is said to mean.
+    @State var depth: Depth?
+    @State var noteRefused = false
 
     public init(store: NaadiStore = .shared, page: SettingsPage = .home, notch: NotchOptions, extras: [Extra], offers: [Offer] = [], version: String, openReport: @escaping () -> Void, quit: @escaping () -> Void) {
         self.init(store: store, page: page, notch: notch, extras: extras, offers: offers, version: version, shown: nil, openReport: openReport, quit: quit)
@@ -132,50 +128,27 @@ public struct SettingsPages: View {
 
     public var body: some View {
         Studio(shown: shown) {
-            ZStack {
-                StudioSky(page: page, elongation: store.reading?.panchang.elongation(at: store.now) ?? MoonPhase.angle(at: store.now),
-                          light: store.reading?.colours.first.map { Color($0) } ?? Ink.accent)
-                ScrollView {
-                    Together {
-                        if page == .discover { content.padding(.bottom, 112) } else { content.padding(.top, 16).padding(.bottom, 112).column() }
-                    }
-                    .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < -16 } action: { isUnder = $0 }
-                }
-                .scrollIndicators(.automatic)
-                .ignoresSafeArea(edges: page == .discover ? .top : [])
-                .id(page).transition(.opacity)
-            }
-            .overlay(alignment: .top) { EdgeShade(edge: .top).opacity(isUnder ? 1 : 0).animation(Glide.touch, value: isUnder) }
-            .overlay(alignment: .bottom) { EdgeShade(edge: .bottom) }
-            .overlay(alignment: .bottom) { TabBar(page: $page).padding(.bottom, 16) }
+            Gallery(page: $page, light: store.reading?.panchang.lord ?? .moon, items: items).ignoresSafeArea()
         } sheet: { room, done in
             sheet(room, done)
         }
         .task(id: "\(store.birth.hashValue)\(store.ayanamsa.rawValue)\(store.place.hashValue)\(store.reading?.panchang.window.start.timeIntervalSince1970 ?? 0)") {
-            guard let analysis = store.analysis, store.birth != nil, let place = store.todayPlace else { awards = []; return }
+            guard let analysis = store.analysis, store.birth != nil, let place = store.todayPlace else { (awards, depth) = ([], nil); return }
             let now = store.now, ayanamsa = store.ayanamsa
-            let found = await Task.detached(priority: .userInitiated) { try? Award.found(analysis, Depth(analysis, now: now, ayanamsa: ayanamsa), today: place, now: now, ayanamsa: ayanamsa) }.value
-            if !Task.isCancelled { awards = found ?? [] }
+            let found = await Task.detached(priority: .userInitiated) { () -> (Depth, [Award])? in
+                guard let depth = try? Depth(analysis, now: now, ayanamsa: ayanamsa) else { return nil }
+                return (depth, (try? Award.found(analysis, depth, today: place, now: now, ayanamsa: ayanamsa)) ?? [])
+            }.value
+            if !Task.isCancelled { (depth, awards) = (found?.0, found?.1 ?? []) }
         }
         .foregroundStyle(Ink.words)
         .naadi(store)
         .preferredColorScheme(.dark)
     }
 
-    private func read(_ chapter: ReportChapter) {
+    func read(_ chapter: ReportChapter) {
         store.chapter = chapter
         openReport()
-    }
-
-    @ViewBuilder private var content: some View {
-        switch page {
-        case .home: HomePage(store: store, awards: awards, see: { withAnimation(Glide.quick) { page = .awards } }, read: read)
-        case .discover: DiscoverPage(store: store, offers: offers, awards: awards, read: read)
-        case .awards: AwardsPage(store: store, awards: awards)
-        case .notch: NotchPage(store: store, options: notch)
-        case .extras: ExtrasPage(extras: extras)
-        case .you: YouPage(store: store, version: version, quit: quit)
-        }
     }
 
     @ViewBuilder private func sheet(_ room: Room, _ done: @escaping () -> Void) -> some View {
@@ -188,12 +161,6 @@ public struct SettingsPages: View {
         case .offer(let id): if let offer = offers.first(where: { $0.id == id }) { OfferRoom(offer: offer, done: done) }
         }
     }
-}
-
-/// Panes on one page share a single pass of glass. The gap between them is wider than this, so they never melt together.
-private struct Together<Content: View>: View {
-    @ViewBuilder let content: Content
-    var body: some View { GlassGroup(spacing: 0) { content } }
 }
 
 /// A form on a sheet, under a large title.
@@ -230,7 +197,7 @@ struct Pick<Picture: View>: View {
                     .clipShape(.rect(cornerRadius: 16, style: .continuous))
                     .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).inset(by: -4).strokeBorder(.white.opacity(picked ? 1 : 0), lineWidth: 2.5) }
                 VStack(spacing: 4) {
-                    Text(title).type(.body, .semibold).foregroundStyle(picked ? Ink.words : Ink.soft)
+                    Text(title).type(.body, .semibold).foregroundStyle(.white.opacity(picked ? 1 : 0.8))
                     if let line { Text(line).type(.note).foregroundStyle(Ink.soft).lineLimit(1).minimumScaleFactor(0.7) }
                 }
             }
@@ -261,135 +228,7 @@ struct Row2: View {
     }
 }
 
-// MARK: - You
-
-struct YouPage: View {
-    @ObservedObject var store: NaadiStore
-    let version: String
-    let quit: () -> Void
-    @State private var noteRefused = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            header.settles(0)
-            if let error = store.errorText { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Ink.mild).pane(16) }
-            HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 16) {
-                    PaneTitle(title: "Where you are now", line: whereLine)
-                    VStack(alignment: .leading, spacing: 8) { PlaceField(label: "City", place: $store.place, fallback: store.birth?.place) }.controlSize(.large)
-                }
-                .pane()
-                note
-            }
-            .fixedSize(horizontal: false, vertical: true).settles(1)
-            VStack(alignment: .leading, spacing: 16) {
-                PaneTitle(title: "Names and dates", line: "Which calendar the notch speaks.")
-                HStack(spacing: 24) {
-                    ForEach([(Tradition.english, "English"), (.tamil, "Tamil panchangam"), (.hindi, "Hindi panchang")], id: \.1) { one in
-                        Pick(title: one.1, picked: store.tradition == one.0) { store.use(one.0) } picture: { today(in: one.0) }
-                    }
-                }
-            }
-            .pane().settles(2)
-            HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 16) {
-                    PaneTitle(title: "How your chart is drawn")
-                    HStack(spacing: 24) {
-                        ForEach([ChartStyle.south, .north], id: \.self) { style in
-                            Pick(title: style == .south ? "South Indian" : "North Indian", picked: store.chartStyle == style) { store.chartStyle = style } picture: {
-                                KundliChart(style: style, first: store.reading?.chart.lagnaSign ?? 0, hasLagna: store.reading?.chart.lagnaSign != nil, places: places)
-                                    .frame(width: 128, height: 128).padding(16).frame(maxWidth: .infinity).background(Ink.wash).allowsHitTesting(false)
-                            }
-                        }
-                    }
-                }
-                .pane()
-                Door(room: .stars) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Lamp(icon: "scope", colour: Ink.accent, isOn: true)
-                        Spacer(minLength: 24)
-                        PaneTitle(title: "The sky, measured", line: store.ayanamsa.label)
-                        Text("Change it if your family's almanac disagrees by a day.").type(.note).foregroundStyle(Ink.soft).multilineTextAlignment(.leading).padding(.top, 8)
-                    }
-                    .pane(presses: true)
-                }
-                .buttonStyle(Press(card: true)).frame(width: 288)
-            }
-            .fixedSize(horizontal: false, vertical: true).settles(3)
-            HStack {
-                Text("Naadi Notch \(version)").type(.note).foregroundStyle(Ink.soft)
-                Spacer()
-                Button("Quit Naadi Notch", action: quit).buttonStyle(Quiet())
-            }
-            .padding(.top, 16)
-        }
-    }
-
-    @ViewBuilder private var header: some View {
-        if let reading = store.reading {
-            let chart = reading.chart, words = store.tradition
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Your birth star").type(.lead, .medium).foregroundStyle(Ink.soft)
-                Word(words.star(chart.nakshatra), 80).padding(.top, 4)
-                Text("Moon in \(words.signLatin(chart.moonSign))\(chart.lagnaSign.map { ", \(words.signLatin($0)) rising" } ?? "")").type(.heading, .semibold).padding(.top, 8)
-                Text(birthLine(chart.details)).type(.body).foregroundStyle(Ink.soft).lineLimit(2).padding(.top, 4)
-                Door(room: .birth) { Text("Change birth details") }.buttonStyle(Quiet()).padding(.top, 24)
-            }
-            .frame(maxWidth: 560, alignment: .leading).padding(.top, 24).padding(.bottom, 32)
-        } else {
-            VStack(alignment: .leading, spacing: 24) {
-                PageTitle(title: "You", line: "Add your birthday and this fills with your sky.")
-                Door(room: .birth) { Text("Add your birthday") }.buttonStyle(BigButton())
-            }
-            .padding(.bottom, 24)
-        }
-    }
-
-    /// The switch and what it sends, in one.
-    private var note: some View {
-        let isOn = Binding(get: { store.morningNote }, set: { on in Task { noteRefused = await !store.setMorningNote(on) } })
-        return Button { isOn.wrappedValue.toggle() } label: {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .top) {
-                    PaneTitle(title: "A note at sunrise", line: noteRefused ? "macOS is blocking notifications. Allow them in System Settings." : "One line, as your day begins.")
-                    Spacer(minLength: 16)
-                    Toggle("A note at sunrise", isOn: isOn).labelsHidden().toggleStyle(.switch).allowsHitTesting(false)
-                }
-                SunriseNote(reading: store.reading ?? NotchTour.example).opacity(store.morningNote ? 1 : 0.5).frame(maxWidth: .infinity)
-            }
-            .pane(presses: true)
-        }
-        .buttonStyle(Press(card: true)).accessibilityRepresentation { Toggle("A note at sunrise", isOn: isOn) }
-    }
-
-    /// Today's date, the way each calendar writes it.
-    private func today(in words: Tradition) -> some View {
-        VStack(spacing: 8) {
-            if let p = (store.reading ?? NotchTour.example)?.panchang {
-                let star = Panchang.current(p.nakshatras, at: max(store.now, p.sunrise)).index
-                Word(words.star(star), 34)
-                Text(words.dateLine(p, at: max(store.now, p.sunrise))).type(.note).foregroundStyle(Ink.soft).lineLimit(1).minimumScaleFactor(0.6)
-            }
-        }
-        .environment(\.tradition, words).padding(.horizontal, 16).frame(maxWidth: .infinity).frame(height: 104).background(Ink.wash)
-    }
-
-    private var whereLine: String {
-        if let place = store.todayPlace, place.timeZone.secondsFromGMT() != TimeZone.current.secondsFromGMT() { return "Your Mac's clock is in another time zone. Times here follow \(place.name)." }
-        return "Your day starts at sunrise here. Update it when you travel."
-    }
-
-    private var places: [(Graha, Int)] {
-        guard let chart = store.reading?.chart else { return [] }
-        return Graha.allCases.map { ($0, Int(chart.longitudes[$0]! / 30)) }
-    }
-
-    private func birthLine(_ birth: BirthDetails) -> String {
-        let calendar = Calendar(identifier: .gregorian)
-        let day = calendar.date(from: DateComponents(year: birth.year, month: birth.month, day: birth.day, hour: birth.hour, minute: birth.minute)) ?? Date()
-        return day.formatted(date: .long, time: birth.timeKnown ? .shortened : .omitted) + ", " + birth.place.name
-    }
-}
+// MARK: - Birth details
 
 /// Date, time and place as rows of the form.
 struct BirthForm: View {
@@ -441,70 +280,8 @@ struct BirthForm: View {
 
 // MARK: - The notch
 
-struct NotchPage: View {
-    @ObservedObject var store: NaadiStore
-    let options: NotchOptions
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            PageTitle(title: "The notch", line: "Try it here. What you change below shows up straight away.").settles(0)
-            NotchStage(store: store, options: options).settles(1)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 3), spacing: 16) {
-                SwitchTile(icon: "moon.fill", title: "Moon and today's number", line: "Beside the notch while it's closed.", isOn: $store.showWhenClosed)
-                SwitchTile(icon: "cursorarrow.rays", title: "Open when I point at it", line: "Or click it, or swipe down with two fingers.", isOn: options.opensOnHover)
-                speed
-                SwitchTile(icon: "power", title: "Start at login", line: "There when your Mac is.", isOn: options.atLogin)
-                SwitchTile(icon: "menubar.rectangle", title: "Moon in the menu bar", line: "A second way in.", isOn: options.inMenuBar)
-                SwitchTile(icon: "rectangle.inset.filled", title: "Stay in full screen", line: "Otherwise it steps aside for films and games.", isOn: options.inFullScreen)
-            }
-            .settles(2)
-            HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack(alignment: .top) {
-                        PaneTitle(title: "Which screen", line: options.screens.count == 1 ? "Plug in another and it shows up here." : "Press the one it should live on.")
-                        Spacer(minLength: 0)
-                        if options.screens.count > 1 { Toggle("Every screen", isOn: options.everywhere).toggleStyle(.switch).type(.body) }
-                    }
-                    ScreenMap(options: options).frame(maxHeight: .infinity)
-                }
-                .pane()
-                VStack(alignment: .leading, spacing: 16) {
-                    PaneTitle(title: "On a screen without a notch", line: options.look.wrappedValue.line + ".")
-                    HStack(spacing: 16) {
-                        ForEach(NoNotchLook.allCases) { look in
-                            Pick(title: look.title, picked: options.look.wrappedValue == look) { options.look.wrappedValue = look } picture: { LookPicture(look: look) }
-                        }
-                    }
-                }
-                .pane()
-            }
-            .fixedSize(horizontal: false, vertical: true).settles(3)
-            if !options.more.isEmpty {
-                HStack(spacing: 8) {
-                    Text("Finer controls").type(.body).foregroundStyle(Ink.soft)
-                    Spacer(minLength: 0)
-                    ForEach(options.more, id: \.0) { one in Button(one.0, systemImage: one.1, action: one.2).buttonStyle(Quiet()) }
-                }
-                .padding(.top, 8).settles(4)
-            }
-        }
-    }
-
-    private var speed: some View {
-        let on = options.opensOnHover.wrappedValue
-        return VStack(alignment: .leading, spacing: 0) {
-            Lamp(icon: "timer", colour: Ink.accent, isOn: on)
-            Spacer(minLength: 16)
-            Text("How soon").type(.lead, .semibold)
-            Picker("How soon", selection: options.delay) { Text("Now").tag(0.05); Text("Quick").tag(0.12); Text("Pause").tag(0.4) }
-                .pickerStyle(.segmented).labelsHidden().frame(height: 32).padding(.top, 4).disabled(!on)
-        }
-        .pane(16).opacity(on ? 1 : 0.6)
-    }
-}
-
 /// The top of a Mac with the real notch in it, obeying every setting on the page. Point at it and it opens.
-private struct NotchStage: View {
+struct NotchStage: View {
     @ObservedObject var store: NaadiStore
     let options: NotchOptions
     @State private var open = false
@@ -541,7 +318,7 @@ private struct NotchStage: View {
             .offset(y: isPill && !open ? 4 : isHidden ? -bar : 0)
             .onTapGesture { move(!open) }.background { Touchable(name: "preview") }
             Text(open ? "Move away and it closes." : options.opensOnHover.wrappedValue ? "Point at the notch." : "Click the notch.")
-                .type(.body, .medium).foregroundStyle(.white.opacity(0.64)).contentTransition(.opacity).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading).padding(24)
+                .type(.heading, .semibold).foregroundStyle(.white.opacity(0.8)).contentTransition(.opacity).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading).padding(24)
         }
         .foregroundStyle(Ink.words).frame(height: 248)
         .clipShape(.rect(cornerRadius: 24, style: .continuous))
@@ -612,7 +389,7 @@ struct ScreenMap: View {
 
 private let desktop = Color(red: 0.20, green: 0.27, blue: 0.42)
 
-private struct LookPicture: View {
+struct LookPicture: View {
     let look: NoNotchLook
 
     var body: some View {
@@ -630,32 +407,6 @@ private struct LookPicture: View {
 }
 
 // MARK: - Extras
-
-struct ExtrasPage: View {
-    let extras: [Extra]
-    private static let colours: [String: NSColor] = ["music": .systemPink, "speakers": .systemBlue, "levels": .systemOrange, "battery": .systemGreen, "calendar": .systemRed, "shelf": .systemTeal, "mirror": .systemIndigo, "awake": .systemBrown]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            PageTitle(title: "Extras", line: "Press one to add it to the notch. An extra that is off does no work.").settles(0)
-            NotchPreview(icons: extras.filter { $0.isOn.wrappedValue }.map(\.icon), scale: 1.25).settles(1)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 3), spacing: 16) {
-                ForEach(extras) { extra in
-                    let on = extra.isOn.wrappedValue
-                    SwitchTile(icon: extra.icon, title: extra.title, line: !on && extra.asks != nil ? extra.line + " \(extra.asks!)." : extra.line,
-                               colour: Color(nsColor: Self.colours[extra.id] ?? .systemGray), isOn: extra.isOn)
-                        .overlay(alignment: .topTrailing) {
-                            if on, let adjust = extra.adjust {
-                                Button("Adjust \(extra.title)", systemImage: "slider.horizontal.3", action: adjust).labelStyle(.iconOnly).buttonStyle(Quiet(round: true)).help("Adjust")
-                                    .padding(.top, 8).padding(.trailing, 48).transition(.opacity)
-                            }
-                        }
-                }
-            }
-            .settles(2)
-        }
-    }
-}
 
 /// The open notch, small, with a mark for everything that is in it.
 struct NotchPreview: View {

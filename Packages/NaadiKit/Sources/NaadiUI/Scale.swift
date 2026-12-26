@@ -154,3 +154,15 @@ enum Glide {
     /// Large, slow things nothing waits for: the Moon crossing the room, a ring filling.
     static let drift = Animation.spring(response: 0.9, dampingFraction: 1)
 }
+
+extension Glide {
+    /// The menu's own timing. A press lands before the next one can be made, so nothing here waits.
+    /// Rows moving under the place that stays still.
+    static let step = Animation.timingCurve(0.5, 1, 0.89, 1, duration: 0.167)
+    /// The chosen one growing.
+    static let grow = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.167)
+    /// One picture giving way to another.
+    static let fade = Animation.timingCurve(0, 0.55, 0.45, 1, duration: 0.18)
+    /// The light on the wall changing from one planet's to another's.
+    static let wash = Animation.easeOut(duration: 0.45)
+}

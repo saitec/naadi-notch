@@ -1,9 +1,8 @@
 //
-//  AwardsPage.swift
+//  AwardRoom.swift
 //  NaadiUI
 //
-//  The medal cabinet: the newest one large, the rest by where they came from,
-//  and a room for each where it can be picked up and turned over.
+//  The words round a medal, and a room where it can be picked up and turned over.
 //
 
 import NaadiKit
@@ -39,87 +38,6 @@ extension Graha {
     /// Its colour as light on black: bright enough to read as words.
     var glow: Color {
         [.orange, .cyan, .red, .green, .yellow, .pink, .blue, .purple, .mint][rawValue]
-    }
-}
-
-struct AwardsPage: View {
-    @ObservedObject var store: NaadiStore
-    let awards: [Award]
-    @Environment(\.openRoom) private var open
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 48) {
-            if let first = awards.first {
-                Door(room: .award(first.id)) { lead(first) }.buttonStyle(Press(card: true)).settles(0)
-                ForEach(Array(Award.Family.allCases.enumerated()), id: \.element) { i, family in
-                    let list = awards.filter { $0.family == family && $0.id != first.id }
-                    if !list.isEmpty { section(family, list).settles(i + 1) }
-                }
-            } else {
-                PageTitle(title: "Awards", line: store.birth == nil ? "Medals for the life you're living. Add your birthday and they're struck from your own chart." : "Striking your medals.")
-                if store.birth == nil {
-                    Door(room: .birth) { Text("Add your birthday") }.buttonStyle(BigButton())
-                    HStack(spacing: 0) {
-                        ForEach([MedalDesign(.rings, .silver, .saturn, .graha(.saturn)), MedalDesign(.petals(6), .gold, .jupiter, .graha(.jupiter)), MedalDesign(.dial(8), .copper, .moon, .number(100)), MedalDesign(.star(5), .silver, .mars, .graha(.mars)), MedalDesign(.petals(8), .gold, .mercury, .graha(.mercury))], id: \.self) { SmallMedal(design: $0, size: 168).frame(maxWidth: .infinity) }
-                    }
-                    .padding(.top, 24).settles(1)
-                } else { ProgressView().controlSize(.large).frame(maxWidth: .infinity, minHeight: 304) }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func lead(_ award: Award) -> some View {
-        HStack(spacing: 32) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Awards").type(.hero, .bold).padding(.top, 24).accessibilityAddTraits(.isHeader)
-                Text("\(awards.filter(\.isEarned).count) are yours. \(awards.filter { !$0.isEarned }.count) are on their way.").type(.lead).foregroundStyle(Ink.soft).padding(.top, 8)
-                Spacer(minLength: 40)
-                Text(award.standing(store.now)).type(.body, .semibold).foregroundStyle(award.graha.glow)
-                Text(award.title).type(.large, .bold).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
-                Text(award.line).type(.body).lineSpacing(4).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
-            }
-            .multilineTextAlignment(.leading).foregroundStyle(Ink.words).frame(maxWidth: 424, alignment: .leading)
-            SmallMedal(award: award, size: 328).floats().frame(maxWidth: .infinity)
-        }
-        .frame(minHeight: 328).contentShape(Rectangle())
-    }
-
-    private func section(_ family: Award.Family, _ list: [Award]) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(family.title).type(.title, .bold).accessibilityAddTraits(.isHeader)
-                Text(family.line).type(.body).foregroundStyle(Ink.soft)
-            }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 168, maximum: 240), spacing: 16)], spacing: 16) {
-                ForEach(list) { one in Door(room: .award(one.id)) { MedalTile(award: one, now: store.now) }.buttonStyle(Press(card: true)) }
-            }
-        }
-    }
-}
-
-struct MedalTile: View {
-    let award: Award
-    let now: Date
-    @State private var over = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        VStack(spacing: 0) {
-            SmallMedal(award: award, size: 136)
-                .rotation3DEffect(.degrees(over && !reduceMotion ? -14 : 0), axis: (x: 0.2, y: 1, z: 0), perspective: 0.5)
-                .animation(Glide.quick, value: over)
-            Text(award.title).type(.body, .semibold).foregroundStyle(award.isEarned ? Ink.words : Ink.soft).lineLimit(1).minimumScaleFactor(0.75).padding(.top, 8)
-            Text(award.stamp(now)).type(.note).monospacedDigit().foregroundStyle(Ink.soft).lineLimit(1).padding(.top, 4)
-            GeometryReader { geo in
-                if let part = award.progress(at: now) {
-                    Capsule().fill(award.graha.glow.opacity(0.24)).overlay(alignment: .leading) { Capsule().fill(award.graha.glow).frame(width: max(4, geo.size.width * part)) }
-                }
-            }
-            .frame(width: 88, height: award.family == .now ? 4 : 0).padding(.top, award.family == .now ? 8 : 0)
-        }
-        .frame(maxWidth: .infinity).pane(16, presses: true).onHover { over = $0 }
-        .accessibilityElement(children: .combine)
     }
 }
 

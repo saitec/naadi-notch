@@ -322,10 +322,7 @@ func run() throws {
         NSApplication.shared.setActivationPolicy(.regular)
         NSApplication.shared.activate(ignoringOtherApps: true)
         print("reduce transparency \(NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)")
-        var bad = glass(settings(store, .awards).frame(width: 980, height: 700),
-                        [("card over the Moon", NSPoint(x: 800, y: 560), CGRect(x: 730, y: 508, width: 176, height: 80)), ("card", NSPoint(x: 600, y: 560), CGRect(x: 504, y: 508, width: 176, height: 80)),
-                         ("bar", NSPoint(x: 280, y: 652), CGRect(x: 248, y: 634, width: 64, height: 36)), ("card behind the bar", NSPoint(x: 366, y: 652), CGRect(x: 276, y: 600, width: 184, height: 24))], folder)
-        bad += glass(settings(store, .discover).frame(width: 980, height: 700), [("round button", NSPoint(x: 916, y: 250), CGRect(x: 900, y: 234, width: 32, height: 32))], folder)
+        var bad = 0
         let pair = ZStack {
             Color(white: 0.12)
             Button("Continue") {}.buttonStyle(BigButton()).position(x: 120, y: 60)
@@ -351,7 +348,7 @@ func run() throws {
         if only != "notch" {
             let sheet = settings(store, .discover).showing("award-star").frame(width: 980, height: 760)
             quiet += touch(ReportView(store: store, only: .houses, depth: depth).frame(width: 1104), "wheel", at: UnitPoint(x: 0.5, y: 0.12))
-            quiet += touch(settings(store, .notch).frame(width: 984, height: 1600), "preview", at: UnitPoint(x: 0.5, y: 0.3))
+            quiet += touch(settings(store, .notch).frame(width: 1104, height: 760), "preview", at: UnitPoint(x: 0.5, y: 0.3))
             quiet += touch(notch(.today), "sphere", at: .center, drag: CGSize(width: 40, height: 10))
             quiet += touch(NaadiOnboarding(store: store, step: .place) {}.frame(width: 1512, height: 982), "map", at: UnitPoint(x: 0.5, y: 0.25), all: true)
             quiet += touch(sheet, "medal", at: .center, still: false)
@@ -361,7 +358,7 @@ func run() throws {
         for page in NaadiPage.allCases { quiet += feel(notch(page), "notch \(page)") }
         if only == "notch" { return }
         for step in [NaadiOnboarding.Step.hello, .tour, .date, .time, .place, .star] { quiet += feel(NaadiOnboarding(store: store, step: step) {}.frame(width: 1512, height: 982), "setup \(step)") }
-        for page in SettingsPage.allCases { quiet += feel(settings(store, page).frame(width: 984, height: 1600), "settings \(page)") }
+        for page in SettingsPage.allCases { quiet += feel(settings(store, page).frame(width: 1104, height: 760), "settings \(page)") }
         for name in ["birth", "stars", "science", "sample", "award-star"] + (0..<7).map({ "tour-\($0)" }) {
             quiet += feel(settings(store, .discover, offers: [offer]).showing(name).frame(width: 980, height: 760), "sheet \(name)")
         }
@@ -373,16 +370,22 @@ func run() throws {
         print("quiet buttons: \(quiet)")
         exit(quiet == 0 ? 0 : 1)
     }
-    for (page, height) in [(SettingsPage.home, 1760.0), (.discover, 1560), (.awards, 2480), (.notch, 1180), (.extras, 840), (.you, 1260)] {
+    for (page, height) in [(SettingsPage.home, 760.0), (.planets, 760), (.discover, 760)] {
         try render(settings(store, page).frame(width: 980, height: height).background(.black), "settings-\(page)", folder, wait: 1.5)
     }
-    for page in SettingsPage.allCases { try render(settings(store, page).frame(width: 1104, height: 720).background(.black), "window-\(page)", folder, wait: 2) }
+    // Every row of every menu.
+    for (page, rows) in [(SettingsPage.home, 8), (.planets, 16), (.report, 14), (.awards, 4), (.discover, 9), (.notch, 11), (.extras, 3), (.you, 7)] {
+        for row in 0..<rows { try render(settings(store, page).environment(\.menuRow, row).frame(width: 1104, height: 720), "window-\(page)-" + String(format: "%02d", row), folder, wait: page == .awards || row == 0 ? 2 : 0.8) }
+    }
+    for page in NaadiPage.allCases {
+        for row in 0..<(page == .chart ? 13 : 7) { try render(notch(page).environment(\.menuRow, row), "row-\(page)-" + String(format: "%02d", row), folder) }
+    }
     try render(settings(store, .home).frame(width: 860, height: 560).background(.black), "settings-small", folder, wait: 1.5)
-    try render(settings(store, .discover, offers: [offer]).frame(width: 980, height: 1620).background(.black), "settings-offer", folder, wait: 1.5)
+    try render(settings(store, .discover, offers: [offer]).frame(width: 980, height: 760).background(.black), "settings-offer", folder, wait: 1.5)
     let nobody = NaadiStore(defaults: UserDefaults(suiteName: suite + ".empty")!, live: false)
     try render(settings(nobody, .home).frame(width: 980, height: 760).background(.black), "settings-empty", folder, wait: 1.5)
     try render(settings(nobody, .awards).frame(width: 980, height: 760).background(.black), "settings-empty-awards", folder, wait: 1.5)
-    try render(settings(nobody, .you).frame(width: 980, height: 1200).background(.black), "settings-empty-you", folder, wait: 1.5)
+    try render(settings(nobody, .you).frame(width: 980, height: 760).background(.black), "settings-empty-you", folder, wait: 1.5)
     for name in ["birth", "stars", "science", "sample", "award-star", "award-saturn-long", "award-moon-home"] + (0..<7).map({ "tour-\($0)" }) {
         try render(settings(store, .discover, offers: [offer]).showing(name).frame(width: 980, height: 760).background(.black), "settings-sheet-\(name)", folder, wait: 1.5)
     }

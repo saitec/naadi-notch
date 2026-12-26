@@ -368,11 +368,11 @@ struct ContentView: View {
                 VStack {
                     switch coordinator.currentView {
                     case .naadi:
-                        NaadiNotchView(page: .today, openSettings: openNaadi, openReport: openReport)
+                        NaadiNotchView(page: .today, openSettings: openNaadi, openReport: openReport, holds: { vm.isHoveringCalendar = $0 })
                     case .chart:
-                        NaadiNotchView(page: .chart, openSettings: openNaadi, openReport: openReport)
+                        NaadiNotchView(page: .chart, openSettings: openNaadi, openReport: openReport, holds: { vm.isHoveringCalendar = $0 })
                     case .tactical:
-                        NaadiNotchView(page: .tactical, openSettings: openNaadi, openReport: openReport)
+                        NaadiNotchView(page: .tactical, openSettings: openNaadi, openReport: openReport, holds: { vm.isHoveringCalendar = $0 })
                     case .home:
                         NotchHomeView(albumArtNamespace: albumArtNamespace)
                     case .shelf:

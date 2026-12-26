@@ -119,7 +119,7 @@ private struct Reveal: DisclosureGroupStyle {
 
 // MARK: - A drawing for each piece
 
-private struct AnatomyFigure: View {
+struct AnatomyFigure: View {
     let kind: Anatomy.Piece.Kind
     let analysis: ChartAnalysis
     let anatomy: Anatomy

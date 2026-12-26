@@ -61,7 +61,7 @@ final class SettingsWindowController: NaadiWindowController {
     static let shared = SettingsWindowController()
 
     private init() {
-        super.init(title: "Naadi Notch Settings", size: NSSize(width: 984, height: 760), smallest: NSSize(width: 864, height: 560)) {
+        super.init(title: "Naadi Notch Settings", size: NSSize(width: 1104, height: 760), smallest: NSSize(width: 904, height: 600)) {
             NSView()
         }
         window?.dressForSettings(SettingsRoot())

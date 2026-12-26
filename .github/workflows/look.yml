@@ -8,13 +8,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: look
+  group: look-new
   cancel-in-progress: true
 
 jobs:
   look:
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4

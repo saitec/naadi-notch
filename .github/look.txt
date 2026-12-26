@@ -1,1 +1,1 @@
-1- 2- 3- 4- 5- 6- 7- window-home window-discover window-awards window-notch window-extras window-you
+1- 2- 3- 4- 5- 6- 7- window- row-
