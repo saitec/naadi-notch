@@ -375,7 +375,7 @@ func run() throws {
     }
     // Every row of every menu.
     for (page, rows) in [(SettingsPage.home, 8), (.planets, 16), (.report, 14), (.awards, 4), (.discover, 9), (.notch, 11), (.extras, 3), (.you, 7)] {
-        for row in 0..<rows { try render(settings(store, page).environment(\.menuRow, row).frame(width: 1104, height: 720), "window-\(page)-" + String(format: "%02d", row), folder, wait: page == .planets ? 2.5 : page == .awards || row == 0 ? 2 : 0.8) }
+        for row in 0..<rows { try render(settings(store, page).alwaysActive().environment(\.menuRow, row).frame(width: 1104, height: 720), "window-\(page)-" + String(format: "%02d", row), folder, wait: page == .planets ? 2.5 : page == .awards || row == 0 ? 2 : 0.8) }
     }
     for page in NaadiPage.allCases {
         for row in 0..<(page == .chart ? 13 : page == .today ? 8 : 7) { try render(notch(page).environment(\.menuRow, row), "row-\(page)-" + String(format: "%02d", row), folder) }

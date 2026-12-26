@@ -83,13 +83,15 @@ The first launch is a full-screen hello. It shows what you get, then asks for yo
 
 ![Settings](docs/settings.jpg)
 
-Settings is part of the app, not a list beside it. Six places share one sky, and the Moon in it is today's real Moon. A bar of glass at the foot moves you between them.
+Settings is part of the app, not a list beside it. The picture is on the left, in the light of its planet, and that light is liquid: it flows, leans away from your pointer and changes colour as you move. Everything to read is on the right, on plain dark. Eight places run across the top. Arrow keys, two fingers or a click move you, and Return opens what you're on. The notch works the same way.
 
-- **Home:** your day in a sentence and as three rings: its strength, the clear daylight left, and how full the Moon is. Then your medals, the week ahead and the twelve parts of your life.
-- **Explore:** one large picture at a time, a shelf of report chapters to start from, and a guided tour with seven stops.
+- **Today:** the Moon as it is right now inside your day's score, what to do this minute, what to wear and skip, the week ahead and the twelve parts of your life.
+- **Your chart:** the chart, then each of the nine planets with what it means for you, then who is strongest, your rising sign and your life's clock.
+- **Report:** every chapter with its own picture. Press one to open the report there.
 - **Awards:** about 30 medals in metal and enamel. Pick one up and turn it over.
+- **Explore:** a guided tour, and why this exists.
 - **The notch:** a Mac you can try. Point at its notch and it opens the way yours will. Several screens? Choose one or all. No notch? A floating pill, a drawn notch, or hidden until you point at the top edge.
-- **Extras:** music, speakers and AirPlay, volume and brightness, battery, calendar, shelf and AirDrop, mirror, stay awake. All off until you press one.
+- **Extras:** music, speakers and AirPlay, volume and brightness, battery, calendar, shelf and AirDrop, mirror, stay awake. All off until you switch one on.
 - **You:** birth details, your city, the calendar the notch speaks, how your chart is drawn, a note at sunrise.
 
 ![Awards](docs/awards.jpg)
@@ -100,7 +102,7 @@ The medals are worked out from your chart and your dates, never from how much yo
 
 Under Explore, "Why this exists" has the astronomy that holds up, the tests astrology failed, and why a daily pause may still help.
 
-The controls are native SwiftUI with Liquid Glass on macOS 26, and frosted material before that. The Moon is a small Metal shader that stops drawing when it stops moving.
+The controls are native SwiftUI with Liquid Glass on macOS 26, and frosted material before that. The planets and the light behind them are small Metal shaders. They rest when nothing moves, or when the window is covered.
 
 ## How accurate is it
 

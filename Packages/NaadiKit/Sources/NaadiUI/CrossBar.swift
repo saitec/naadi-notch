@@ -3,8 +3,8 @@
 //  NaadiUI
 //
 //  The one menu, in the notch and in the window: places across, things down.
-//  The place you look at never moves. One piece of glass stays put and the
-//  rows slide beneath it, so only positions, sizes and opacities ever change.
+//  One piece of glass marks the chosen row. Only positions, sizes and opacities
+//  ever change, so it stays fast.
 //
 
 import AppKit
@@ -52,8 +52,17 @@ struct BarSize {
     /// How large a row's words are while it is not the chosen one.
     let rest: CGFloat
 
-    static let window = BarSize(row: 48, above: 72, below: 80, top: 120, pill: CGSize(width: 72, height: 48), face: 32, title: .title, line: .body, lines: 2, rest: 0.64)
+    static let window = BarSize(row: 48, above: 72, below: 72, top: 120, pill: CGSize(width: 72, height: 48), face: 32, title: .title, line: .body, lines: 2, rest: 0.64)
     static let notch = BarSize(row: 40, above: 44, below: 44, top: 24, pill: CGSize(width: 56, height: 40), face: 28, title: .lead, line: .note, lines: 1, rest: 0.88)
+}
+
+extension BarSize {
+    /// Where the chosen row stands in a tall list. The list only slides when it is longer than the room it has, so there is never a gap under it.
+    func slot(_ at: Int, of count: Int, from start: CGFloat, to end: CGFloat) -> CGFloat {
+        let over = max(CGFloat(count - 1) * row + above + below - row - (end - start), 0), mine = CGFloat(at) * row + above - row / 2
+        let slid = min(max(mine - (end - start) / 2, 0), over)
+        return start + mine - (slid / row).rounded(.up) * row
+    }
 }
 
 // MARK: - The glass

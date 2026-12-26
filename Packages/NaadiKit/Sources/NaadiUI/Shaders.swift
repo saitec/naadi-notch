@@ -383,8 +383,8 @@ fragment float4 liquid(Out in [[stage_in]], constant Clouds &u [[buffer(0)]]) {
     if (u.frame.w > 0.5) {
         // Beside the menu: light falls in from above, and the foot is dark, where the words are.
         float fall = 1.0 - uv.y + wave;
-        c = mix(c, u.bright.rgb, pow(smoothstep(0.78, 1.14, fall), 1.25) * 0.80);
-        c = mix(c, u.cloud.rgb, smoothstep(0.98, 1.22, fall) * 0.60);
+        c = mix(c, u.bright.rgb, pow(smoothstep(0.78, 1.14, fall), 1.25) * 0.55);
+        c = mix(c, u.cloud.rgb, smoothstep(0.98, 1.22, fall) * 0.20);
         c = mix(c, float3(0.035, 0.035, 0.045), smoothstep(0.52, 1.0, uv.y + wave * 0.5) * 0.88);
     } else {
         // In the notch: behind the picture only, gone by the camera above and by the words beside it.

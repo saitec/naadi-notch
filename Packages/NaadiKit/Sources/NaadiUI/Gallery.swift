@@ -32,7 +32,7 @@ struct Gallery: View {
             // Colour on the left, words on the right. Nothing to read ever lies on the bright part.
             let split = (geo.size.width * 0.46).rounded(), size = BarSize.window, tall = geo.size.height
             let card = CGRect(x: 16, y: 16, width: split - 16, height: tall - 32), stage = CGRect(x: 40, y: 64, width: split - 64, height: tall - 104)
-            let left = split + 24, wide = geo.size.width - split - 48, slot: CGFloat = 200
+            let left = split + 24, wide = geo.size.width - split - 48, slot = size.slot(at, of: items.count, from: 104, to: tall - 72)
             ZStack(alignment: .topLeading) {
                 Ink.slab
                 Backdrop(graha: seen.tint ?? light, place: CGPoint(x: page.rawValue, y: at))
@@ -46,10 +46,8 @@ struct Gallery: View {
                 }
                 .frame(width: stage.width, height: stage.height).offset(x: stage.minX, y: stage.minY)
                 BarRow(page: Binding(get: { page }, set: { turn(to: $0) }), width: wide).offset(x: left, y: 24)
-                Text(page.title).type(.lead, .semibold).foregroundStyle(.white.opacity(0.64)).frame(height: 24).offset(x: left + 16, y: 116).opacity(at == 0 ? 1 : 0)
-                    .animation(reduceMotion ? nil : Glide.fade, value: at).accessibilityHidden(true)
-                RoundedRectangle.corner(Corner.large).fill(Ink.wash).frame(width: wide, height: 96).offset(x: left, y: slot - 48).allowsHitTesting(false)
-                FocusPill().frame(width: size.pill.width, height: size.pill.height).offset(x: left + 16, y: slot - size.pill.height / 2)
+                RoundedRectangle.corner(Corner.large).fill(Ink.wash).frame(width: wide, height: 96).offset(x: left, y: slot - 48).allowsHitTesting(false).animation(reduceMotion ? nil : Glide.step, value: at)
+                FocusPill().frame(width: size.pill.width, height: size.pill.height).offset(x: left + 16, y: slot - size.pill.height / 2).animation(reduceMotion ? nil : Glide.step, value: at)
                 BarColumn(items: items, at: at, size: size, slot: slot, height: tall - 72) { i in i == at ? act(item, stage) : go(to: i) }
                     .frame(width: wide - 16)
                     .modifier(Arrival(from: way)).id(page)

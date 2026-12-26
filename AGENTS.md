@@ -29,7 +29,7 @@ swift run --package-path Packages/NaadiKit naadi-snapshots places pune   # try t
 - Never change a calculation without running `naadi-check`. If a test fails, the code is wrong, not the test.
 - Never let AI, or anything random, write a reading. Every line comes from a fixed rule, and its hover text names the rule.
 - Never send birth details anywhere. Only the place someone looks up goes to Apple Maps.
-- Never add paragraphs to the notch. A row, its picture and one line, with the detail on hover. The only colour behind it is a planet's light (`Backdrop`).
+- Never add paragraphs to the notch. A row, its picture and one line, with the detail on hover. The words are on black. The only colour is a planet's light (`Backdrop`) behind the picture.
 - Never add a line to the report without its source. Update `docs/sources.md` too.
 - Never turn an extra on by default, or let one do work while it is off.
 - Never write the name Naadi in any script but Tamil: நாடி.
@@ -44,12 +44,12 @@ swift run --package-path Packages/NaadiKit naadi-snapshots places pune   # try t
 - Everything that can be pressed uses `Press`, `Quiet`, `BigButton` or `RoundButton`: brighter under the pointer, smaller under the finger. `naadi-snapshots <folder> feel` tries every button and names any that doesn't answer. It also clicks or drags the house wheel, the map, the notch preview, a sphere and a medal; give anything new that isn't a button a `Touchable` and a line in `touch`. The Mac must be unlocked, or the pointer half fails.
 - Panels side by side go in a `Level`, so they end on the same line.
 - Plain English by default. Only the name நாடி stays in Tamil. Other scripts appear only when chosen in Settings.
-- Apple's system colours, from `Ink.swift`. The walls are the one exception: one light for each planet, in `Light.swift`, deep enough for white words. The wall is a live liquid (`liquid` in `Shaders.swift`): half resolution, 30 frames a second, still when covered, behind a sheet or under Reduce Motion. Keep it one pass. Words on a wall are white, or white at 0.8, never `Ink.soft`.
+- Apple's system colours, from `Ink.swift`. The one exception is each planet's light, in `Light.swift`. It is a live liquid (`liquid` in `Shaders.swift`): half resolution, 30 frames a second, still when covered, behind a sheet or under Reduce Motion. Keep it one pass. **Colour goes behind the picture, on the left. Everything to read goes on plain dark, on the right**, in the window and in the notch. The few words under a picture are white, on its dark foot.
 - System controls first (`Form`, `Toggle`, `Picker`), and glass from `Glass.swift` for what floats. Never glass on glass.
-- **One menu**, in the window and in the notch (`CrossBar.swift`): places across, things down. The glass at the chosen place never moves; the rows slide beneath it. Moving changes only positions, sizes and opacities, so it stays fast: no blur, glass or drawing on anything that moves, and one live `Sphere` at a time.
+- **One menu**, in the window and in the notch (`CrossBar.swift`): places across, things down. Every place always shows its name. Glass marks the chosen row. In the notch it stays still and the rows slide beneath it; in the window it moves, and a list slides only when it is too long. No row fades. Moving changes only positions, sizes and opacities, so it stays fast: no blur, glass or drawing on anything that moves, and one live `Sphere` at a time.
 - A thing in the menu is a `BarItem`: a face, a title, a line, the planet whose light it takes, what pressing it does and its picture. The window's are in `Gallery.swift`, the notch's in `NaadiNotchView.swift`, and pictures in `Stages.swift`. Give rows that share a picture the same `group`.
 - Arrow keys, Return, two fingers and clicks all move it. Anything larger opens as the one sheet in `Studio.swift` (`Room`). On a sheet, buttons are solid (`Quiet`).
-- Show what a preference changes instead of describing it. A switch is a `BarItem` that flips; a choice is a `Pick` in its picture.
+- Show what a preference changes instead of describing it. A switch is a `BarItem` that flips, with a real `Toggle` on its row; a choice is a `Pick` in its picture.
 - Motion comes from `Glide`. Switches and pages are near instant; only sheets, the tour and the Moon take their time. Everything has a Reduce Motion version.
 - An `Offer` appears in Explore only, with its price in full. The app has none today. Never add a made-up one.
 - A medal is an `Award` (`NaadiKit/Awards.swift`) with a rule and a source, drawn by `MedalDesign` in `Medal.swift`. A new look is an outline and wires; every gap becomes enamel. Never award using the app, and never show what a chart lacks.
