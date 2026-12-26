@@ -135,7 +135,7 @@ public struct DayReading: Sendable {
         self.score = main.isChandrashtama ? min(dial, 30) : dial
 
         var reasons = ["\(Names.taras[main.tara]) tara: \(Names.nakshatras[main.nakshatra]) counted from your \(Names.nakshatras[natal])",
-                       "Moon in house \(main.house) from your \(Names.signs[natalSign]) Moon"]
+                       "Moon in house \(main.house) from your birth Moon in \(Names.signsEnglish[natalSign])"]
         if isRikta { reasons.append("\(Names.tithi(tithi)) is a rikta, or empty, tithi") }
         if isAmavasya { reasons.append("Amavasya, the dark Moon") }
         if isHarsh { reasons.append("\(Names.yogas[yoga]) yoga is one of the nine harsh ones") }

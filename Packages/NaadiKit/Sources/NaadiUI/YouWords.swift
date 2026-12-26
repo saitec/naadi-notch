@@ -170,7 +170,7 @@ struct BirthdayWords: View {
             let known = chart.details.timeKnown, at = known ? chart.details.instant() : day.sunrise, clock = Clock(day)
             Top(title: "It was a \(Tradition.english.weekday(day.weekday)).", line: "Hindu days begin at sunrise. This is how the almanac described yours.")
             Arrive { DayArc(day: day, at: known ? at : nil, progress: $0) }.frame(height: 176).padding(.bottom, 24)
-            Facts([("Sunrise", clock.time(day.sunrise)), ("Sunset", clock.time(day.sunset)), known ? ("You", clock.time(at)) : nil, ("Season", day.lunar.ritu)])
+            Facts([("Sunrise", clock.time(day.sunrise)), ("Sunset", clock.time(day.sunset)), known ? ("You", clock.time(at)) : nil, ("Season", ["Vasanta": "Spring", "Grishma": "Summer", "Varsha": "The rains", "Sharad": "Autumn", "Hemanta": "Early winter", "Shishira": "Deep winter"][day.lunar.ritu] ?? day.lunar.ritu)])
             Block("The almanac that minute", known ? "How far through each one you were born." : "Your birth time is unknown, so this is at sunrise.") {
                 limb("Moon day", day.tithis, at) { "\(words.pakshaLatin($0)), \(words.isPlain ? words.tithiLatin($0).lowercased() : words.tithiLatin($0))" }
                 limb("Star", day.nakshatras, at, words.starLatin)

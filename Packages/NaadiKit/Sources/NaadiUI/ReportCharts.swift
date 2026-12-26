@@ -12,6 +12,13 @@ import SwiftUI
 
 extension Graha { var tint: Color { Color(colour) } }
 
+/// The length of a year, for spans of time on a chart.
+private let yearSeconds = 365.25 * 86400
+
+extension House {
+    var name: HouseName { HouseName.all[number - 1] }
+}
+
 // MARK: - Arriving
 
 /// Draws itself in once it has been scrolled into view: 0, then 1.
@@ -430,7 +437,7 @@ struct SaturnLife: View {
             RuleMark(x: .value("Now", now)).foregroundStyle(.white).lineStyle(StrokeStyle(lineWidth: 2))
                 .annotation(position: .top) { Text("Now").type(.note, .semibold) }
         }
-        .chartXScale(domain: birth...(birth + 100 * BirthChartYear.seconds))
+        .chartXScale(domain: birth...(birth + 100 * yearSeconds))
         .chartYAxis { AxisMarks(position: .leading) { AxisValueLabel().font(.step(.note)).foregroundStyle(Ink.soft) } }
         .chartXAxis { AxisMarks(values: .stride(by: .year, count: 20)) { AxisGridLine().foregroundStyle(Ink.line.opacity(0.4)); AxisValueLabel(format: .dateTime.year()).font(.step(.note)).foregroundStyle(Ink.soft) } }
     }
@@ -514,7 +521,7 @@ struct Ahead: View {
             }
             HStack(spacing: 0) {
                 Color.clear.frame(width: 120, height: 1)
-                ForEach(0..<6, id: \.self) { year in Text((now + Double(year) * BirthChartYear.seconds).formatted(.dateTime.year())).type(.note).foregroundStyle(Ink.soft).frame(maxWidth: .infinity, alignment: .leading) }
+                ForEach(0..<6, id: \.self) { year in Text((now + Double(year) * yearSeconds).formatted(.dateTime.year())).type(.note).foregroundStyle(Ink.soft).frame(maxWidth: .infinity, alignment: .leading) }
             }
         }
     }

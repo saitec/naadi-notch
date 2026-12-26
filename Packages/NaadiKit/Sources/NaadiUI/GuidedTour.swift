@@ -42,6 +42,7 @@ struct GuidedTour: View {
     @State private var icons: Set<String> = ["music.note"]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.naadiStill) private var still
+    @Environment(\.chartStyle) private var style
 
     init(stop: TourStop, reading: DayReading?, analysis: ChartAnalysis?, now: Date, done: @escaping () -> Void) {
         (self.reading, self.analysis, self.now, self.done) = (reading, analysis, now, done)
@@ -111,12 +112,21 @@ struct GuidedTour: View {
             Group {
                 switch stop {
                 case .planets: planets
-                case .report: PageFan(analysis: analysis ?? Self.example, now: now, side: 248, spread: true)
+                case .report: life
                 case .extras: extras
                 default: sunrise
                 }
             }
             .padding(.top, stop == .sunrise ? 0 : 48).frame(maxWidth: .infinity, maxHeight: .infinity).transition(slide(80))
+        }
+    }
+
+    /// The window itself, as it looks: the board, with one part of life standing up.
+    @ViewBuilder private var life: some View {
+        if let analysis = analysis ?? Self.example {
+            Board(BoardChart(analysis), style: style, picked: analysis.houses.max { $0.fill < $1.fill }.map { $0.number - 1 })
+                .frame(width: 560, height: 352).background(.black).clipShape(.corner(Corner.large))
+                .allowsHitTesting(false).accessibilityHidden(true)
         }
     }
 
@@ -173,42 +183,6 @@ struct GuidedTour: View {
 }
 
 // MARK: - Pictures the tour and the pages share
-
-/// Three pages of a life, held like a hand of cards. They spread when you point at them.
-struct PageFan: View {
-    let analysis: ChartAnalysis?
-    let now: Date
-    let side: CGFloat
-    var spread = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.chartStyle) private var style
-
-    var body: some View {
-        if let analysis {
-            let lean = spread ? 9.0 : 5.0, far = side * (spread ? 0.78 : 0.42)
-            ZStack {
-                leaf("A whole life") { LifeRing(periods: analysis.periods, now: now) }.rotationEffect(.degrees(-lean), anchor: .bottom).offset(x: -far, y: side * 0.05)
-                leaf("Parts of life") { PetalWheel(houses: analysis.houses, picked: .constant(nil)) }.rotationEffect(.degrees(lean), anchor: .bottom).offset(x: far, y: side * 0.05)
-                leaf("Your chart") {
-                    KundliChart(style: style, first: analysis.first, hasLagna: !analysis.countsFromMoon, places: analysis.placements.map { ($0.graha, $0.sign) })
-                }
-            }
-            .animation(reduceMotion ? nil : Glide.quick, value: spread)
-            .allowsHitTesting(false).accessibilityHidden(true).environment(\.isBehind, true)
-        }
-    }
-
-    private func leaf(_ title: String, @ViewBuilder picture: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: side * 0.05) {
-            Text(title).font(.system(size: max(11, side * 0.062), weight: .bold)).foregroundStyle(Ink.words)
-            picture().frame(width: side * 0.84, height: side * 0.84)
-        }
-        .padding(side * 0.08).frame(width: side, height: side * 1.14, alignment: .top)
-        .background(Ink.card, in: .rect(cornerRadius: side * 0.09, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: side * 0.09, style: .continuous).strokeBorder(Ink.raised, lineWidth: 1) }
-        .lifts()
-    }
-}
 
 /// The note that comes at sunrise, as macOS shows it.
 struct SunriseNote: View {

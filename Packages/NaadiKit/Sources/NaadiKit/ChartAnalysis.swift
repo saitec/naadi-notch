@@ -182,7 +182,7 @@ public struct ChartAnalysis: Sendable {
         }
 
         /// The two that can be either say why they count as hard.
-        func hard(_ graha: Graha) -> String { graha == .moon ? "The waning Moon" : graha == .mercury ? "Mercury, in hard company," : graha.english }
+        func hard(_ graha: Graha) -> String { graha == .moon ? "The thin Moon" : graha == .mercury ? "Mercury, in hard company," : graha.english }
 
         houses = (1...12).map { number in
             let sign = (first + number - 1) % 12, lord = Names.signLords[sign], at = placements[lord.rawValue]

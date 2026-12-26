@@ -685,7 +685,9 @@ private struct CutWords: View {
 
 private extension Varga {
     /// What it is read for, in a word or two.
-    var subject: String { parts == 1 ? "Birth chart" : parts == 60 ? "Everything" : about.components(separatedBy: ", ")[0] }
+    var subject: String {
+        [1: "Birth chart", 3: "Siblings", 4: "Home", 10: "Work", 16: "Comforts", 27: "Strengths", 40: "Fortunes", 60: "Everything"][parts] ?? about.components(separatedBy: ", ")[0]
+    }
 }
 
 /// Twelve squares and nine dots, enough to tell one chart from another.

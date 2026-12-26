@@ -452,11 +452,11 @@ static float3 boardAt(float2 pixel, constant float4 *u, texture2d<float> ink) {
     float grain = (noise(float3(q.xz * 620.0, 0)) - 0.5) * 0.35, mottle = noise(float3(q.xz * 3.0, 5)) - 0.5;
     float box = smoothstep(0.62, 1.0, dot(normalize(bounce + float3(0, 0, grain * 0.10)), normalize(float3(-0.62, 0.62, 0.52))));
     float graze = pow(1.0 - max(dot(n, -ray), 0.0), 4.0);
-    float3 base = frame ? float3(0.030, 0.031, 0.036) : mix(float3(0.034, 0.036, 0.044), float3(0.074, 0.072, 0.072), chosen);
+    float3 base = frame ? float3(0.030, 0.031, 0.036) : mix(float3(0.034, 0.036, 0.044), float3(0.050, 0.050, 0.053), chosen);
     float facing = max(dot(n, L), 0.0);
     float3 lamp = float3(1.0, 0.95, 0.88) * (0.35 + 0.9 * pool);
     float3 c = base * (facing * 1.9 * shade * cast + 0.10) * lamp;
-    c += float3(0.95, 0.93, 0.92) * box * (0.085 + 0.03 * chosen) * (1.0 + grain * 0.8 + mottle * 0.25) * shade * mix(0.35, 1.0, cast) * pool;
+    c += float3(0.95, 0.93, 0.92) * box * 0.085 * (1.0 + grain * 0.8 + mottle * 0.25) * shade * mix(0.35, 1.0, cast) * pool;
     c += float3(0.16, 0.19, 0.26) * graze * 0.35;
     const float3 metal = float3(0.95, 0.62, 0.27);
     c = mix(c, metal * ((facing * 0.42 * shade + 0.05) * lamp + box * 0.75 * shade + 0.10), brass);
