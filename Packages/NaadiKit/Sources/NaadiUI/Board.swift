@@ -81,7 +81,7 @@ enum BoardPlan {
             return middle + inward * spots[n % 8].x + Point(-inward.y, inward.x) * spots[n % 8].y
         }
         let turn = (0.25 + Float(n) * 0.5 + (n > 3 ? 0.25 : 0)) * Float.pi
-        return middle + Point(cos(turn), sin(turn)) * (n > 3 ? 0.18 : 0.235)
+        return middle + Point(cos(turn), sin(turn)) * (n > 3 ? 0.18 : 0.205)
     }
 
     /// Where the nth of `count` planets stands on its tile, and how large it is there.

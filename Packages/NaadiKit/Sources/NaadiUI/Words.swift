@@ -293,7 +293,7 @@ private struct TogetherWords: View {
         let depth = read.depth
         Top(title: "Your planets, together", line: "No planet works alone. These five show how yours pull.")
         Text("Who is strongest").type(.heading, .bold).padding(.bottom, 16)
-        PieceView(kind: .strength, analysis: analysis, read: read, now: now)
+        PieceView(kind: .strength, analysis: analysis, read: read, now: now, isBrief: true)
         VStack(alignment: .leading, spacing: 0) {
             Fold("Who looks at whom") {
                 VStack(alignment: .leading, spacing: 24) {
@@ -343,7 +343,7 @@ private struct PatternWords: View {
 
     static func title(_ analysis: ChartAnalysis) -> String {
         let all = analysis.combinations, good = all.filter(\.isHelpful).count
-        return all.isEmpty ? "None of the named patterns" : "\(all.count) named pattern\(all.count == 1 ? "" : "s"), \(good) of them kind"
+        return all.isEmpty ? "None of the named patterns" : "\(all.count) pattern\(all.count == 1 ? "" : "s"), \(good) kind"
     }
 
     var body: some View {
