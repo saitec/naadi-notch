@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["1- 2- 3- 4- 5- 6- 7- row- window-home window-planets settings-small", "window-report window-awards window-you window-notch window-discover window-extras", "feel"]
+        part: ["board- 1- 2- 3- 4- 5- 6- 7- row- window-home window-planets settings-small", "window-report window-awards window-you window-notch window-discover window-extras", "feel"]
     runs-on: macos-26
     timeout-minutes: 45
     steps:

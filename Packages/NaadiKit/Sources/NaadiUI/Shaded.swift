@@ -116,10 +116,11 @@ final class Renderer {
     static let format = MTLPixelFormat.bgra8Unorm
 
     let device: MTLDevice
-    private let queue: MTLCommandQueue
+    let queue: MTLCommandQueue
     private var pipelines: [Shader: MTLRenderPipelineState] = [:]
     private let finish: MTLRenderPipelineState
     private let liquid: MTLRenderPipelineState
+    let board: MTLRenderPipelineState, ball: MTLRenderPipelineState
 
     private init?() {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { return nil }
@@ -139,6 +140,15 @@ final class Renderer {
             finish = try device.makeRenderPipelineState(descriptor: descriptor)
             descriptor.fragmentFunction = library.makeFunction(name: "liquid")
             liquid = try device.makeRenderPipelineState(descriptor: descriptor)
+            descriptor.fragmentFunction = library.makeFunction(name: "board")
+            board = try device.makeRenderPipelineState(descriptor: descriptor)
+            descriptor.vertexFunction = library.makeFunction(name: "stand")
+            descriptor.fragmentFunction = library.makeFunction(name: "ball")
+            let paint = descriptor.colorAttachments[0]!
+            paint.isBlendingEnabled = true
+            (paint.sourceRGBBlendFactor, paint.sourceAlphaBlendFactor) = (.one, .one)
+            (paint.destinationRGBBlendFactor, paint.destinationAlphaBlendFactor) = (.oneMinusSourceAlpha, .oneMinusSourceAlpha)
+            ball = try device.makeRenderPipelineState(descriptor: descriptor)
         } catch {
             NSLog("Naadi: shaders failed, using flat shapes. \(error)")
             return nil
@@ -236,7 +246,7 @@ final class Renderer {
         return kept[key]
     }
 
-    private func picture(_ w: Int, _ h: Int, draw: (MTLRenderPassDescriptor, (MTLCommandBuffer) -> Void) -> Void) -> CGImage? {
+    func picture(_ w: Int, _ h: Int, draw: (MTLRenderPassDescriptor, (MTLCommandBuffer) -> Void) -> Void) -> CGImage? {
         guard w > 0, h > 0 else { return nil }
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: Self.format, width: w, height: h, mipmapped: false)
         descriptor.usage = [.renderTarget, .shaderRead]

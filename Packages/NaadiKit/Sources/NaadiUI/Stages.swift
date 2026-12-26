@@ -315,10 +315,13 @@ struct ChapterPicture: View {
             case .checks: SmallSphere(graha: .mars, size: 208)
             case .birthday: if let award { SmallMedal(award: award, size: 176) } else { SmallSphere(graha: .moon, size: 160) }
             case .relations: HStack(spacing: -8) { SmallSphere(graha: .sun, size: 112); SmallSphere(graha: .saturn, size: 104) }
-            case .lalKitab: chart(.north, 146)
+            case .lalKitab: chart(.north, 176)
             default: Text("\(analysis.chart.details.birthNumber)").type(.poster, .bold, .rounded).foregroundStyle(.white).scaleEffect(1.8)
             }
         }
+        .frame(width: 216, height: 216)
+        // A chart brings its own colours, so it stands on dark, like everything else that is read.
+        .background { if [.life, .houses, .strength, .lalKitab].contains(chapter) { RoundedRectangle.corner(Corner.large).fill(.black.opacity(0.64)) } }
         .allowsHitTesting(false)
     }
 }

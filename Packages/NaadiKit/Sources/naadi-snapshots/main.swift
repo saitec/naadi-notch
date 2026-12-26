@@ -302,6 +302,12 @@ func run() throws {
     for (i, angle) in [25.0, 90, 140, 180, 250, 320].enumerated() {
         try render(Sphere(elongation: angle).frame(width: 240, height: 240).background(.black), "moon-\(i)", folder)
     }
+    // The board: both ways of drawing it, a house up, a planet close, and in the notch.
+    let table = BoardChart(store.analysis!)
+    for (name, style, picked, near, small) in [("north", ChartStyle.north, nil, nil, false), ("north-house", .north, 1, nil, false), ("north-jupiter", .north, nil, Graha.jupiter, false), ("north-mercury", .north, nil, .mercury, false),
+                                               ("south", .south, nil, nil, false), ("south-house", .south, 5, nil, false), ("notch-north", .north, 1, nil, true), ("notch-south", .south, 2, nil, true)] as [(String, ChartStyle, Int?, Graha?, Bool)] {
+        try render(Board(table, style: style, picked: picked, near: near, small: small).environment(\.chartStyle, style).frame(width: small ? 288 : 640, height: small ? 176 : 720).background(.black), "board-" + name, folder, wait: 0.6)
+    }
     let medals = try Award.found(store.analysis!, depth, today: delhi, now: store.now)
     try render(MedalWall(awards: medals).frame(width: 1240, height: 1120).background(.black), "medals", folder, wait: 6)
     try render(MedalWall(awards: Array(medals.prefix(14)), backs: true).frame(width: 1240, height: 420).background(.black), "medals-back", folder, wait: 2)

@@ -12,7 +12,7 @@ import sys
 UI = pathlib.Path(__file__).resolve().parent.parent / "Packages/NaadiKit/Sources/NaadiUI"
 HOST = [UI.parents[3] / "boringNotch/components" / p for p in ("Settings/NaadiWindows.swift", "Onboarding/MusicControllerSelectionView.swift", "Notch/BoringHeader.swift", "Tabs/TabSelectionView.swift")]
 TOKENS = {"Scale.swift", "Ink.swift", "Glass.swift"}
-DRAWN = {"Cosmos.swift", "Shaders.swift", "Shaded.swift", "Sphere.swift", "Medal.swift", "Instrument.swift", "ChartDrawing.swift", "PetalWheel.swift"}
+DRAWN = {"Cosmos.swift", "Shaders.swift", "Shaded.swift", "Sphere.swift", "Medal.swift", "Instrument.swift", "ChartDrawing.swift", "PetalWheel.swift", "Board.swift"}
 WHITES = {0.08, 0.16, 0.24, 0.32, 0.48, 0.64, 0.8, 0.96, 0, 1}
 N = r"(-?\d+(?:\.\d+)?)"
 
