@@ -166,9 +166,18 @@ func run() throws {
             camera.waitUntilExit()
             print(name, camera.terminationStatus)
         }
-        func press(_ window: NSWindow, _ x: CGFloat, _ y: CGFloat) {
-            let at = NSPoint(x: x, y: window.frame.height - y)
-            for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+        /// This program is rarely the active one, and a gesture in an inactive window ignores the first press.
+        func welcome(_ view: NSView?) {
+            guard let view else { return }
+            let yes: @convention(block) (AnyObject, NSEvent?) -> Bool = { _, _ in true }
+            class_replaceMethod(object_getClass(view), #selector(NSView.acceptsFirstMouse(for:)), imp_implementationWithBlock(yes), "c@:@")
+            view.subviews.forEach(welcome)
+        }
+        func press(_ window: NSWindow, _ x: CGFloat, _ y: CGFloat, dragging: CGFloat = 0) {
+            welcome(window.contentView)
+            let steps: [(NSEvent.EventType, CGFloat)] = [(.leftMouseDown, 0)] + (dragging == 0 ? [] : (1...6).map { (.leftMouseDragged, CGFloat($0) / 6) }) + [(.leftMouseUp, 1)]
+            for (kind, along) in steps {
+                let at = NSPoint(x: x + dragging * along, y: window.frame.height - y)
                 window.sendEvent(NSEvent.mouseEvent(with: kind, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.03))
             }
@@ -211,7 +220,7 @@ func run() throws {
             }
             if page == .discover {
                 for slide in 1...3 {
-                    press(window, 940, 250)
+                    press(window, 922, 250)
                     RunLoop.main.run(until: Date(timeIntervalSinceNow: 1.5))
                     shoot(window, "live-slide-\(slide)")
                 }
@@ -226,9 +235,12 @@ func run() throws {
                 shoot(window, "live-medal-turning")
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 1.5))
                 shoot(window, "live-medal-back")
+                press(window, 200, 350, dragging: 150)
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+                shoot(window, "live-medal-spun")
             }
             if page == .notch {
-                press(window, 490, 210)
+                press(window, 490, 171)
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 1))
                 shoot(window, "live-notch-open")
             }

@@ -376,11 +376,14 @@ struct LargeMedal: View {
         GeometryReader { geo in
             Group {
                 if still { SmallMedal(award: award, size: min(geo.size.width, geo.size.height)).frame(maxWidth: .infinity, maxHeight: .infinity) }
-                else { Turn(angle: angle, tilt: tilt, design: MedalDesign(award), live: live) }
+                // Square, because the camera fits its height: in a tall space the sides would be cut off.
+                else { Turn(angle: angle, tilt: tilt, design: MedalDesign(award), live: live).aspectRatio(1, contentMode: .fit).frame(maxWidth: .infinity, maxHeight: .infinity) }
             }
-            .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 1)
+            .allowsHitTesting(false)
+            // One gesture on a clear sheet above the scene does both: a press that goes nowhere turns it over.
+            .overlay { Color.clear.contentShape(Rectangle()).gesture(DragGesture(minimumDistance: 0)
                 .onChanged { drag in
+                    guard held != nil || hypot(drag.translation.width, drag.translation.height) > 2 else { return }
                     if held == nil { held = (angle: live.angle, x: Double(drag.location.x)) }
                     var quick = Transaction(animation: nil)
                     quick.disablesAnimations = true
@@ -390,12 +393,12 @@ struct LargeMedal: View {
                     }
                 }
                 .onEnded { drag in
+                    guard held != nil else { over(); return }
                     held = nil
                     // How far a hand's flick would carry it, then the nearest face to that.
                     let speed = drag.velocity.width / 110, rest = angle + speed * 0.32, face = (rest / .pi).rounded() * .pi
                     withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .interpolatingSpring(mass: 1, stiffness: 42, damping: 10, initialVelocity: abs(face - angle) > 0.01 ? speed / (face - angle) : 0)) { (angle, tilt) = (face, 0) }
-                })
-            .onTapGesture { over() }
+                }) }
             .onHover { ($0 ? NSCursor.openHand : .arrow).set() }
         }
         .onAppear {
