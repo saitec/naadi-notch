@@ -1,0 +1,36 @@
+name: Look
+
+on:
+  push:
+    branches: [claude/xmb]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: look
+  cancel-in-progress: true
+
+jobs:
+  look:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Packages/NaadiKit/.build
+          key: look-${{ github.sha }}
+          restore-keys: look-
+      - name: Draw
+        run: |
+          cd Packages/NaadiKit
+          swift build --product naadi-snapshots 2>&1 | grep -E "error|warning: unused|Compiling|Build" | tail -60
+          test ${PIPESTATUS[0]} -eq 0
+          .build/debug/naadi-snapshots /tmp/look $(cat ../../.github/look.txt)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look
+          path: /tmp/look
+          retention-days: 2

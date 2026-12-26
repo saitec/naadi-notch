@@ -376,6 +376,7 @@ func run() throws {
     for (page, height) in [(SettingsPage.home, 1760.0), (.discover, 1560), (.awards, 2480), (.notch, 1180), (.extras, 840), (.you, 1260)] {
         try render(settings(store, page).frame(width: 980, height: height).background(.black), "settings-\(page)", folder, wait: 1.5)
     }
+    for page in SettingsPage.allCases { try render(settings(store, page).frame(width: 1104, height: 720).background(.black), "window-\(page)", folder, wait: 2) }
     try render(settings(store, .home).frame(width: 860, height: 560).background(.black), "settings-small", folder, wait: 1.5)
     try render(settings(store, .discover, offers: [offer]).frame(width: 980, height: 1620).background(.black), "settings-offer", folder, wait: 1.5)
     let nobody = NaadiStore(defaults: UserDefaults(suiteName: suite + ".empty")!, live: false)
