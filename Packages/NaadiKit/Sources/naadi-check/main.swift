@@ -297,7 +297,7 @@ for offset in 0..<366 {
     check(p.tamil != nil, "Tamil date \(clock(day, chennai))")
 }
 
-// MARK: 8. The deep half of the report
+// MARK: 8. The deep half of Life
 
 if CommandLine.arguments.contains("divisions") {
     // One line per division, for comparing with other software.

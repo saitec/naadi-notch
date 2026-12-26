@@ -199,7 +199,7 @@ struct TodayPage: View {
             })
         }
         out.append(BarItem("life", .symbol("circle.grid.3x3.fill"), "Your life", "Press to open it", act: .run("Open", openLife)) {
-            PageFan(analysis: ChartAnalysis(reading.chart), now: now, side: 96)
+            LifePicture(chart: BoardChart(ChartAnalysis(reading.chart)))
         })
         return out
     }
@@ -312,7 +312,7 @@ public struct ChartPage: View {
                 Beside(word: "\(Int(part * 100))%", line: "gone") { RingGauge(value: part, colour: .white, size: 136) { SmallSphere(graha: period.lord, size: 88) } }
             })
         }
-        out.append(BarItem("life", .symbol("circle.grid.3x3.fill"), "Your life", "Press to open it", act: .run("Open", openLife)) { PageFan(analysis: ChartAnalysis(chart), now: now, side: 96) })
+        out.append(BarItem("life", .symbol("circle.grid.3x3.fill"), "Your life", "Press to open it", act: .run("Open", openLife)) { LifePicture(chart: BoardChart(ChartAnalysis(chart))) })
         return out
     }
 
@@ -324,6 +324,13 @@ public struct ChartPage: View {
         })
         .help(reading.chart.lagnaSign == nil ? "Counted from your Moon, because the birth time is unknown" : "Press a house")
     }
+}
+
+/// The board at rest, where a row leads to Life.
+private struct LifePicture: View {
+    let chart: BoardChart
+    @Environment(\.chartStyle) private var style
+    var body: some View { Board(chart, style: style, small: true).allowsHitTesting(false).accessibilityHidden(true) }
 }
 
 // MARK: - Tactical

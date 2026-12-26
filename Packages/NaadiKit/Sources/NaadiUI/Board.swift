@@ -229,7 +229,7 @@ final class BoardScene {
         let t = lean.at, y = yaw.at, far: Float = 4.6, size = SIMD2(Float(frame.width), Float(frame.height)), unit = min(size.y, size.x / (small ? 1 : 0.86))
         let eye = far * SIMD3<Float>(sin(y) * cos(t), sin(t), -cos(y) * cos(t))
         let ahead = -simd_normalize(eye), right = simd_normalize(simd_cross([0, 1, 0], ahead)), up = simd_cross(ahead, right)
-        var zoom: Float = small ? 1.82 : 1.60, middle: SIMD2<Float> = small ? [0.52, 0.54] : [0.503, 0.5]
+        var zoom: Float = small ? 1.68 : 1.54, middle: SIMD2<Float> = small ? [0.52, 0.5] : [0.503, 0.5]
         if near.at > 0 {
             // Down to one planet: it slides to a fixed place while the lens closes in.
             let ball = balls[last], d = ball.middle - eye, z = simd_dot(d, ahead)
@@ -275,7 +275,7 @@ final class BoardScene {
             [lens.size.x * scale, lens.size.y * scale, lens.unit * scale, Float(samples)],
             [lens.lean, lens.far, lens.zoom, lens.yaw],
             [lens.middle.x, lens.middle.y, drawn == .south ? 1 : 0, max(rise.at, 0)],
-            [lift[two[0]].at, lift[two[1]].at, 0, 0],
+            [lift[two[0]].at, lift[two[1]].at, small ? 1 : 0, 0],
         ]
         for house in two {
             var tile = BoardPlan.tile(house, drawn, first: chart.first)

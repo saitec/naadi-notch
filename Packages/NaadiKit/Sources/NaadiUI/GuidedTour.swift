@@ -174,7 +174,7 @@ struct GuidedTour: View {
 
 // MARK: - Pictures the tour and the pages share
 
-/// Three pages of the report, held like a hand of cards. They spread when you point at them.
+/// Three pages of a life, held like a hand of cards. They spread when you point at them.
 struct PageFan: View {
     let analysis: ChartAnalysis?
     let now: Date
@@ -188,7 +188,7 @@ struct PageFan: View {
             let lean = spread ? 9.0 : 5.0, far = side * (spread ? 0.78 : 0.42)
             ZStack {
                 leaf("A whole life") { LifeRing(periods: analysis.periods, now: now) }.rotationEffect(.degrees(-lean), anchor: .bottom).offset(x: -far, y: side * 0.05)
-                leaf("Twelve houses") { PetalWheel(houses: analysis.houses, picked: .constant(nil)) }.rotationEffect(.degrees(lean), anchor: .bottom).offset(x: far, y: side * 0.05)
+                leaf("Parts of life") { PetalWheel(houses: analysis.houses, picked: .constant(nil)) }.rotationEffect(.degrees(lean), anchor: .bottom).offset(x: far, y: side * 0.05)
                 leaf("Your chart") {
                     KundliChart(style: style, first: analysis.first, hasLagna: !analysis.countsFromMoon, places: analysis.placements.map { ($0.graha, $0.sign) })
                 }

@@ -473,7 +473,10 @@ fragment float4 board(Out in [[stage_in]], constant float4 *u [[buffer(0)]], tex
     for (int i = 0; i < count; i++) sum += min(boardAt(in.position.xy + spread(i, count), u, ink), 2.0);
     float3 c = sum / float(count);
     c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14);
-    return float4(pow(max(c, 0.0), float3(1.0 / 1.6)) + dither(in.position.xy), 1.0);
+    // In the notch the light dies away before the edge of the picture.
+    float2 edge = min(in.position.xy, u[0].xy - in.position.xy) / u[0].z;
+    c *= mix(1.0, smoothstep(0.0, 0.2, edge.x) * smoothstep(0.0, 0.03, edge.y), u[3].z);
+    return float4(pow(max(c, 0.0), float3(1.0 / 1.6)) + dither(in.position.xy) * (1.0 - u[3].z), 1.0);
 }
 
 // A planet's picture, stood on the board.

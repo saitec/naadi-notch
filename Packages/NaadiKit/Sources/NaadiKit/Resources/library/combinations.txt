@@ -32,4 +32,4 @@ khala_parivartana|Khala Parivartana|P|6.32-33||Changeable fortune: sometimes gen
 dainya_parivartana|Dainya Parivartana|P|6.32-33|o|Work keeps getting interrupted, rivals trouble the person, and the mind is unsteady and the speech sharp.
 budha_aditya|Budha-Aditya|J|14.1||Clever, skilled in work, intelligent, famous and happy.
 chandra_mangala|Chandra-Mangala|P|18.2|o|Earns through trade in tools, pots and similar goods, and has some friction with the mother.
-kala_sarpa|Kala Sarpa|||u|A modern yoga. The old books read for this report do not describe it, so no classical result is given.
+kala_sarpa|Kala Sarpa|||u|A modern yoga. The old books read for this app do not describe it, so no classical result is given.

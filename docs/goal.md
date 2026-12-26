@@ -39,7 +39,7 @@ Explore goes too: the tour stays in the hello, and each feature shows itself whe
 
 ## It is done when
 
-1. Every line in today's report can be reached in two presses from Life, and none is lost.
+1. Every line in the old report can be reached in two presses from Life, and none is lost.
 2. Every claim opens to its book and verse, or to the rule that counted it.
 3. The names of the places and the words below them share one left edge.
 4. Nothing to read lies on colour. White on black, 14 points or larger in the window.

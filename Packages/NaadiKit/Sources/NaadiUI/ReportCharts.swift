@@ -257,7 +257,7 @@ struct TotalBars: View {
             RuleMark(y: .value("Average", 28)).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 4])).foregroundStyle(Ink.soft)
         }
         .chartYScale(domain: 0...46).chartYAxis(.hidden)
-        .chartXAxis { AxisMarks { value in AxisValueLabel { if let n = value.as(String.self), let i = Int(n) { VStack(spacing: 4) { Image(systemName: HouseName.all[i - 1].icon).type(.note); Text(HouseName.all[i - 1].short).type(.caption) }.foregroundStyle(Ink.soft) } } } }
+        .chartXAxis { AxisMarks { value in AxisValueLabel { if let n = value.as(String.self), let i = Int(n) { Image(systemName: HouseName.all[i - 1].icon).type(.note).foregroundStyle(Ink.soft).help(HouseName.all[i - 1].title).accessibilityLabel(HouseName.all[i - 1].title) } } } }
     }
 }
 

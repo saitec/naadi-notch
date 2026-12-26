@@ -20,15 +20,14 @@ struct WeekStage: View {
 
     var body: some View {
         let all = all, one = all[min(picked, all.count - 1)]
-        VStack(spacing: 32) {
+        VStack(alignment: .leading, spacing: 24) {
             HStack(alignment: .bottom, spacing: 8) { ForEach(0..<7, id: \.self) { i in bar(i, all) } }.frame(height: 280)
-            VStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(picked == 0 ? "Today" : name(one, .wide)).type(.lead, .semibold).foregroundStyle(.white.opacity(0.96)).reads()
-                Text(one.headline).type(.title, .bold).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+                Text(one.headline).type(.title, .bold).lineLimit(2).minimumScaleFactor(0.8)
             }
             .id(picked).transition(.opacity)
         }
-        .frame(maxHeight: .infinity)
         .task(id: "\(today.panchang.window.start)\(today.score)\(store.ayanamsa.rawValue)\(store.birth.hashValue)") {
             picked = 0
             guard let birth = store.birth, let place = store.todayPlace else { return }

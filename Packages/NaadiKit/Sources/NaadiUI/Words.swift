@@ -3,7 +3,7 @@
 //  NaadiUI
 //
 //  The right side of the window. Which page it is depends on the spot; every
-//  line of what used to be the report lives on one of them.
+//  line the books have to say lives on one of them.
 //
 
 import NaadiKit
@@ -110,7 +110,7 @@ private struct TodayWords: View {
                 }
             }
         }
-        Block("Your next seven days", "Out of a hundred, from the sky ahead.") { WeekStage(store: store, today: reading).frame(height: 400) }
+        Block("Your next seven days", "Out of a hundred, from the sky ahead.") { WeekStage(store: store, today: reading) }
         Block("The almanac now", "How far through each one we are.") { Limbs(reading: reading, now: now, size: 72) }
     }
 }
@@ -234,8 +234,8 @@ private struct LifeWords: View {
         Button { go(.part(house.number - 1)) } label: {
             HStack(spacing: 16) {
                 Text(house.name.short).type(.lead, .semibold).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                Meter(value: house.fill, colour: house.level.tint).frame(width: 128)
-                Text(house.level.label).type(.body).foregroundStyle(Ink.soft).lineLimit(1).frame(width: 96, alignment: .leading)
+                Meter(value: house.fill, colour: house.level.tint).frame(width: 112)
+                Text(house.level.label).type(.body).foregroundStyle(Ink.soft).lineLimit(1).frame(width: 112, alignment: .leading)
                 Image(systemName: "chevron.right").type(.note, .bold).foregroundStyle(Ink.soft)
             }
             .frame(height: 40).contentShape(Rectangle())
@@ -470,7 +470,7 @@ private struct SadeBlock: View {
         Block("Sade Sati", visit != nil ? "You are in it." : "Not now.") {
             Say(visit.map { "Saturn stays beside your birth Moon until \($0.window.end.monthYear). It comes to everyone, about every 30 years." }
                 ?? next.map { "Saturn next comes beside your birth Moon in \($0.window.start.monthYear). It comes to everyone, about every 30 years, for seven or eight at a time." } ?? "Saturn beside the birth Moon, seven or eight years at a time.")
-            Arrive { SaturnLife(visits: depth.saturn, birth: analysis.chart.details.instant(), now: now, progress: $0) }.frame(height: 208)
+            Arrive { SaturnLife(visits: depth.saturn, birth: analysis.chart.details.instant(), now: now, progress: $0) }.frame(height: 208).padding(.top, 8)
             if let visit {
                 ForEach(visit.parts) { part in
                     HStack { Text(part.house == 12 ? "Sign before" : part.house == 1 ? "On your Moon" : "Sign after").type(.body, .semibold); Spacer(); Text("\(Names.signsEnglish[part.sign]), until \(part.window.end.monthYear)").type(.body).foregroundStyle(Ink.soft) }
@@ -531,14 +531,14 @@ private struct PlanetWords: View {
 
     private func friends(_ graha: Graha, _ depth: Depth) -> some View {
         VStack(spacing: 0) {
+            HStack(spacing: 0) { Spacer(); Text("From \(graha.english)").frame(width: 112, alignment: .leading); Text("In return").frame(width: 112, alignment: .leading) }.type(.body).foregroundStyle(Ink.soft)
             ForEach(Graha.allCases.prefix(7).filter { $0 != graha }, id: \.self) { other in
                 let mine = depth.regard(graha, other), theirs = depth.regard(other, graha)
                 HStack(spacing: 16) {
                     SmallSphere(graha: other, size: 24).frame(width: 32)
                     Text(other.english).type(.lead, .medium)
-                    Spacer(minLength: 8)
-                    Text(mine.label).type(.body, .semibold).foregroundStyle(mine.tint)
-                    if theirs != mine { Text("not returned").type(.body).foregroundStyle(Ink.soft).help("\(other.english) thinks of it as: \(theirs.label.lowercased())") }
+                    Spacer(minLength: 0)
+                    HStack(spacing: 0) { ForEach([mine, theirs].indices, id: \.self) { i in let one = [mine, theirs][i]; Text(one.label).type(.body, .semibold).foregroundStyle(one.tint).frame(width: 112, alignment: .leading) } }
                 }
                 .frame(height: 40).accessibilityElement(children: .combine)
             }
