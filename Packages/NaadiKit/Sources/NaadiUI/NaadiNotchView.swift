@@ -62,7 +62,7 @@ public struct NaadiNotchView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { Backdrop(graha: .moon).mask { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom) }.padding(.horizontal, -40).padding(.top, -16).padding(.bottom, -24) }
+        .background { Backdrop(graha: .moon, rises: true).padding(.horizontal, -40).padding(.top, -16).padding(.bottom, -24) }
     }
 }
 
@@ -133,8 +133,7 @@ struct NotchBar: View {
         .foregroundStyle(.white)
         // The light rises from below and is gone by the top, where the notch meets the camera.
         .background {
-            Backdrop(graha: item.tint ?? light)
-                .mask { LinearGradient(stops: [.init(color: .clear, location: 0.05), .init(color: .black.opacity(0.48), location: 0.5), .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom) }
+            Backdrop(graha: item.tint ?? light, place: CGPoint(x: 0, y: here), rises: true)
                 .padding(.horizontal, -40).padding(.top, -16).padding(.bottom, -24)
         }
         .onAppear { if row > 0 { at = row } }

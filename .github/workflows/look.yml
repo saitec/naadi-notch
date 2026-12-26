@@ -13,24 +13,32 @@ concurrency:
 
 jobs:
   look:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+        ref: ["${{ github.sha }}", 669e2d8]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
       - uses: actions/cache@v4
         with:
           path: Packages/NaadiKit/.build
-          key: look-${{ github.sha }}
-          restore-keys: look-
+          key: look-${{ matrix.os }}-${{ matrix.ref }}
+          restore-keys: look-${{ matrix.os }}-
       - name: Draw
         run: |
           cd Packages/NaadiKit
-          swift build --product naadi-snapshots 2>&1 | grep -E "error|warning: unused|Compiling|Build" | tail -60
+          swift build --product naadi-snapshots 2>&1 | grep -E "error|Build" | sort -u | tail -80
           test ${PIPESTATUS[0]} -eq 0
           .build/debug/naadi-snapshots /tmp/look $(cat ../../.github/look.txt)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: look
+          name: look-${{ matrix.os }}-${{ matrix.ref }}
           path: /tmp/look
           retention-days: 2

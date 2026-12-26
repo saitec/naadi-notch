@@ -119,6 +119,7 @@ final class Renderer {
     private let queue: MTLCommandQueue
     private var pipelines: [Shader: MTLRenderPipelineState] = [:]
     private let finish: MTLRenderPipelineState
+    private let liquid: MTLRenderPipelineState
 
     private init?() {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { return nil }
@@ -136,6 +137,8 @@ final class Renderer {
             descriptor.fragmentFunction = library.makeFunction(name: "finish")
             descriptor.colorAttachments[0].pixelFormat = Self.format
             finish = try device.makeRenderPipelineState(descriptor: descriptor)
+            descriptor.fragmentFunction = library.makeFunction(name: "liquid")
+            liquid = try device.makeRenderPipelineState(descriptor: descriptor)
         } catch {
             NSLog("Naadi: shaders failed, using flat shapes. \(error)")
             return nil
@@ -205,12 +208,35 @@ final class Renderer {
         buffer.commit()
     }
 
+    /// The wall. One small pass, with none of the light and bloom the planets need.
+    func flow(_ inputs: Inputs, _ pass: MTLRenderPassDescriptor, size: CGSize, time: Double, finish done: (MTLCommandBuffer) -> Void) {
+        guard let buffer = queue.makeCommandBuffer(), let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
+        var uniforms = Uniforms(frame: SIMD4(Float(size.width), Float(size.height), Float(time), 1), inputs: inputs)
+        encoder.setRenderPipelineState(liquid)
+        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 0)
+        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        encoder.endEncoding()
+        done(buffer)
+        buffer.commit()
+    }
+
+    /// One frame of the wall, for pictures.
+    func wall(_ inputs: Inputs, size: CGSize, time: Double) -> CGImage? {
+        picture(Int(size.width), Int(size.height)) { pass, done in flow(inputs, pass, size: size, time: time, finish: done) }
+    }
+
     func image(_ shader: Shader, _ inputs: Inputs, size: CGSize, scale: CGFloat) -> CGImage? {
         let w = Int(size.width * scale), h = Int(size.height * scale)
         guard w > 0, h > 0 else { return nil }
         let key = Key(shader: shader, inputs: inputs, w: w, h: h)
         if let image = kept[key] { return image }
         if kept.count > 140 { kept.removeAll() }
+        kept[key] = picture(w, h) { pass, done in draw(shader, inputs, pass, size: CGSize(width: w, height: h), time: 10, samples: 12, finish: done) }
+        return kept[key]
+    }
+
+    private func picture(_ w: Int, _ h: Int, draw: (MTLRenderPassDescriptor, (MTLCommandBuffer) -> Void) -> Void) -> CGImage? {
+        guard w > 0, h > 0 else { return nil }
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: Self.format, width: w, height: h, mipmapped: false)
         descriptor.usage = [.renderTarget, .shaderRead]
         descriptor.storageMode = .shared
@@ -220,16 +246,15 @@ final class Renderer {
         pass.colorAttachments[0].loadAction = .clear
         pass.colorAttachments[0].storeAction = .store
         var done: MTLCommandBuffer?
-        draw(shader, inputs, pass, size: CGSize(width: w, height: h), time: 10, samples: 12) { done = $0 }
+        draw(pass) { done = $0 }
         done?.waitUntilCompleted()
         var bytes = [UInt8](repeating: 0, count: w * h * 4)
         texture.getBytes(&bytes, bytesPerRow: w * 4, from: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0)
         let info = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
-        kept[key] = CGDataProvider(data: Data(bytes) as CFData).flatMap {
+        return CGDataProvider(data: Data(bytes) as CFData).flatMap {
             CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                     bitmapInfo: CGBitmapInfo(rawValue: info), provider: $0, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
         }
-        return kept[key]
     }
 }
 

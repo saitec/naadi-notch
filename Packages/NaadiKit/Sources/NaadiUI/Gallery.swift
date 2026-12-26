@@ -32,7 +32,7 @@ struct Gallery: View {
             let anchor = (geo.size.width * 0.52).rounded(), bar: CGFloat = 112, slot = bar + 100, size = BarSize.window
             let stage = CGRect(x: 48, y: bar + 48, width: anchor - 48 - size.pill.width / 2 - 32, height: geo.size.height - bar - 48 - 40)
             ZStack(alignment: .topLeading) {
-                Backdrop(graha: seen.tint ?? light)
+                Backdrop(graha: seen.tint ?? light, place: CGPoint(x: page.rawValue, y: at))
                 VStack(spacing: 16) {
                     Fit(ideal: Stage.size) {
                         ZStack { seen.stage().frame(width: Stage.size.width, height: Stage.size.height).id(seen.group ?? seen.id).transition(.opacity) }
