@@ -174,10 +174,9 @@ public struct ChartPage: View {
                             GlassTabs(Mode.allCases, picked: $mode, height: 24) { Text($0.rawValue) }
                             Spacer()
                             Button(action: openReport) {
-                                Label("Full report", systemImage: "book.pages").type(.note, .semibold).padding(.horizontal, 16).frame(height: 24)
-                                    .glass(Capsule(), interactive: true).contentShape(Capsule())
+                                Label("Full report", systemImage: "book.pages").type(.note, .semibold)
                             }
-                            .buttonStyle(Press()).help("Opens in its own window")
+                            .buttonStyle(Pill()).help("Opens in its own window")
                         }
                         Spacer(minLength: 0)
                         if mode == .birth { birth } else { today }

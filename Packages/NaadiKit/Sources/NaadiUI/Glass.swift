@@ -119,9 +119,10 @@ public struct BigButton: ButtonStyle {
         configuration.label
             .type(.body, .semibold).lineLimit(1).padding(.horizontal, 24).frame(minHeight: 40)
             .foregroundStyle(isEnabled ? Color.white : .white.opacity(0.32))
+            .lights(over && isEnabled, in: Capsule(style: .circular))
             .glass(Capsule(style: .circular), tint: isEnabled ? Ink.accent : nil, interactive: isEnabled)
             .contentShape(Capsule(style: .circular))
-            .gives(configuration.isPressed, over: over && isEnabled).onHover { over = $0 }
+            .gives(configuration.isPressed, over: false, lit: over && isEnabled).onHover { over = $0 }
     }
 }
 
@@ -137,8 +138,21 @@ public struct RoundButton: ButtonStyle {
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .labelStyle(.iconOnly).type(size > 32 ? .body : .note, .medium).foregroundStyle(.white)
-            .frame(width: size, height: size).glass(Circle(), tint: isOn ? Ink.accent : nil, interactive: true).contentShape(Circle())
-            .gives(configuration.isPressed, over: over && isEnabled).onHover { over = $0 }
+            .frame(width: size, height: size).lights(over && isEnabled, in: Circle()).glass(Circle(), tint: isOn ? Ink.accent : nil, interactive: true).contentShape(Circle())
+            .gives(configuration.isPressed, over: false, lit: over && isEnabled).onHover { over = $0 }
+    }
+}
+
+/// A small glass button with a word or two, as tall as the tabs beside it.
+struct Pill: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var over = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = Capsule(style: .circular)
+        configuration.label
+            .padding(.horizontal, 16).frame(height: 24).lights(over && isEnabled, in: shape).glass(shape, interactive: true).contentShape(shape)
+            .gives(configuration.isPressed, over: false, lit: over && isEnabled).onHover { over = $0 }
     }
 }
 
@@ -167,7 +181,7 @@ public struct GlassTabs<Value: Hashable, Item: View>: View {
                         .background { if on { Capsule(style: .circular).fill(.white.opacity(0.24)).matchedGeometryEffect(id: "lens", in: space) } }
                         .contentShape(Capsule(style: .circular))
                 }
-                .buttonStyle(Press()).accessibilityAddTraits(on ? .isSelected : [])
+                .buttonStyle(Press(onGlass: true)).accessibilityAddTraits(on ? .isSelected : [])
             }
         }
         .padding(2).glass(Capsule(style: .circular)).fixedSize()

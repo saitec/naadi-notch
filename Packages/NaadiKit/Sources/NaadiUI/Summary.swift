@@ -189,7 +189,7 @@ struct TabBar: View {
                     .background { if page == one { Capsule().fill(Ink.raised).matchedGeometryEffect(id: "here", in: space) } }
                     .contentShape(.capsule)
                 }
-                .buttonStyle(Press()).keyboardShortcut(KeyEquivalent(Character("\(one.rawValue + 1)")), modifiers: .command)
+                .buttonStyle(Press(onGlass: true)).keyboardShortcut(KeyEquivalent(Character("\(one.rawValue + 1)")), modifiers: .command)
                 .accessibilityAddTraits(page == one ? .isSelected : [])
             }
         }

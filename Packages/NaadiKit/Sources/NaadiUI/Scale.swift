@@ -42,9 +42,17 @@ extension View {
 
 extension View {
     /// How everything that can be pressed answers: a little brighter under the pointer, a little smaller under the finger.
+    /// The brightness is for things that are not glass. Glass in a group ignores it, so glass is lit from inside with `lights`.
     func gives(_ pressed: Bool, over: Bool, lit: Bool? = nil, card: Bool = false) -> some View {
         background { Pressable(over: lit ?? over) }.brightness(over ? 0.08 : 0).scaleEffect(pressed ? (card ? 0.97 : 0.96) : 1)
             .animation(Glide.touch, value: pressed).animation(Glide.touch, value: over)
+    }
+}
+
+extension View {
+    /// Light laid on glass, under what is written on it. Goes before `glass`.
+    func lights(_ over: Bool, in shape: some Shape, _ light: Color = Ink.raised) -> some View {
+        background { shape.fill(light).opacity(over ? 1 : 0).animation(Glide.touch, value: over) }
     }
 }
 
@@ -92,16 +100,18 @@ public struct Touchable: View {
     }
 }
 
-/// For a control that brings its own look, or a card with `card: true`.
+/// For a control that brings its own look, or a card with `card: true`. One that sits on glass, like a tab, has `onGlass: true`.
 public struct Press: ButtonStyle {
     var card = false
+    var onGlass = false
     @Environment(\.isEnabled) private var isEnabled
     @State private var over = false
 
-    public init(card: Bool = false) { self.card = card }
+    public init(card: Bool = false, onGlass: Bool = false) { (self.card, self.onGlass) = (card, onGlass) }
 
     public func makeBody(configuration: Configuration) -> some View {
-        configuration.label.gives(configuration.isPressed, over: over && isEnabled, card: card).onHover { over = $0 }
+        configuration.label.lights(onGlass && over && isEnabled, in: Capsule(style: .circular), Ink.wash)
+            .gives(configuration.isPressed, over: over && isEnabled, card: card).onHover { over = $0 }
     }
 }
 

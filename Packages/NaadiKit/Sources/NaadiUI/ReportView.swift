@@ -153,7 +153,7 @@ private struct Guide: View {
                 }
                 .type(.body, .semibold).frame(width: 192, height: 40).contentShape(Rectangle())
             }
-            .menuStyle(.button).buttonStyle(Press()).menuIndicator(.hidden).accessibilityLabel("Chapters, now at \(here.title)")
+            .menuStyle(.button).buttonStyle(Press(onGlass: true)).menuIndicator(.hidden).accessibilityLabel("Chapters, now at \(here.title)")
             step("chevron.down", 1)
         }
         .padding(4).glass(Capsule(), interactive: true)
@@ -166,7 +166,7 @@ private struct Guide: View {
     private func step(_ icon: String, _ by: Int) -> some View {
         let next = ReportChapter(rawValue: here.rawValue + by)
         return Button { if let next { go(next) } } label: { Image(systemName: icon).type(.note, .bold).frame(width: 40, height: 40).contentShape(Circle()) }
-            .buttonStyle(Press()).disabled(next == nil).opacity(next == nil ? 0.3 : 1).keyboardShortcut(by > 0 ? .rightArrow : .leftArrow, modifiers: [])
+            .buttonStyle(Press(onGlass: true)).disabled(next == nil).opacity(next == nil ? 0.3 : 1).keyboardShortcut(by > 0 ? .rightArrow : .leftArrow, modifiers: [])
             .accessibilityLabel(by > 0 ? "Next chapter" : "Chapter before")
     }
 }
