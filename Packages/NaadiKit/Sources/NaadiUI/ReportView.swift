@@ -11,15 +11,15 @@ import NaadiKit
 import SwiftUI
 
 public enum ReportChapter: Int, CaseIterable, Identifiable, Sendable {
-    case opening, you, chart, birthday, planets, strength, relations, houses, combinations, checks, life, year, now, lalKitab, numbers, sources
+    case opening, anatomy, you, chart, birthday, planets, strength, relations, houses, combinations, checks, life, year, now, lalKitab, numbers, sources
     public var id: Int { rawValue }
 
     var title: String {
-        ["The opening", "You in three", "Your chart", "The day you were born", "Nine planets", "Strength", "Who likes whom", "Twelve houses", "Combinations", "Three famous checks", "A whole life",
+        ["The opening", "Your chart, taken apart", "You in three", "Your chart", "The day you were born", "Nine planets", "Strength", "Who likes whom", "Twelve houses", "Combinations", "Three famous checks", "A whole life",
          "This birthday year", "The sky now", "Lal Kitab", "Numbers and stones", "Sources"][rawValue]
     }
     var icon: String {
-        ["moon.fill", "person.fill", "square.grid.3x3.square", "calendar", "circle.hexagongrid.fill", "chart.bar.fill", "point.3.connected.trianglepath.dotted", "chart.pie.fill", "link", "checklist", "timeline.selection",
+        ["moon.fill", "square.3.layers.3d.down.right", "person.fill", "square.grid.3x3.square", "calendar", "circle.hexagongrid.fill", "chart.bar.fill", "point.3.connected.trianglepath.dotted", "chart.pie.fill", "link", "checklist", "timeline.selection",
          "birthday.cake.fill", "moon.stars.fill", "book.closed.fill", "number", "books.vertical.fill"][rawValue]
     }
 }
@@ -43,7 +43,7 @@ public struct ReportView: View {
             Ink.page.ignoresSafeArea()
             if let reading = store.reading {
                 let analysis = store.analysis ?? ChartAnalysis(reading.chart)
-                if let only { chapter(only, reading, analysis, 920).fixedSize(horizontal: false, vertical: only != .opening) } else { scroll(reading, analysis) }
+                if let only { chapter(only, reading, analysis, 920).fixedSize(horizontal: false, vertical: only != .opening && only != .anatomy) } else { scroll(reading, analysis) }
             } else {
                 VStack(spacing: 20) {
                     Sphere(elongation: 70).frame(width: 240, height: 240)
@@ -92,10 +92,13 @@ public struct ReportView: View {
     }
 
     @ViewBuilder private func chapter(_ one: ReportChapter, _ reading: DayReading, _ analysis: ChartAnalysis, _ height: CGFloat) -> some View {
-        if one == .opening { Opening(analysis: analysis, height: height, fixed: stage) } else {
+        if one == .opening { Opening(analysis: analysis, height: height, fixed: stage) }
+        else if one == .anatomy {
+            if let depth { AnatomyChapter(analysis: analysis, depth: depth, now: store.now, height: height, fixed: stage) } else { ProgressView().frame(maxWidth: .infinity, minHeight: height) }
+        } else {
             Group {
                 switch one {
-                case .opening: EmptyView()
+                case .opening, .anatomy: EmptyView()
                 case .you: YouChapter(analysis: analysis)
                 case .chart: ChartChapter(analysis: analysis)
                 case .birthday: BirthdayChapter(chart: reading.chart, ayanamsa: store.ayanamsa)

@@ -76,13 +76,28 @@ func run() throws {
         let chart = store.reading!.chart, places = Graha.allCases.map { ($0, Int(chart.longitudes[$0]! / 30)) }
         try render(KundliChart(style: tradition.chart, first: chart.lagnaSign!, places: places, middle: tradition == .tamil ? "ராசி" : nil).naadi(store).frame(width: 420, height: 420).padding(40).background(.black), "chart-\(tradition.rawValue)", folder)
     }
+    // The chart taken apart for a northern chart, and for someone who doesn't know the time.
+    let sample = store.birth
+    for (name, birth, step) in [("north", sample, 1.0), ("north-stars", sample, 13), ("untimed", BirthDetails(year: 1990, month: 1, day: 15, timeKnown: false, place: delhi), 12), ("untimed-looks", BirthDetails(year: 1990, month: 1, day: 15, timeKnown: false, place: delhi), 11)] {
+        store.use(name.hasPrefix("north") ? .hindi : .tamil)
+        store.birth = birth
+        store.refresh(force: true, at: at(25, 9, 30))
+        try render(ReportView(store: store, only: .anatomy, stage: step, depth: try Depth(store.analysis!, now: store.now)).frame(width: 900, height: 700), "report-01-anatomy-\(name)", folder, wait: 0.6)
+    }
+    store.birth = sample
     store.use(.english)
+    store.refresh(force: true, at: at(25, 9, 30))
     // The report, a chapter at a time.
     let depth = try Depth(store.analysis!, now: store.now)
     for (i, stage) in [0.0, 0.45, 1].enumerated() {
         try render(ReportView(store: store, only: .opening, stage: stage, depth: depth).frame(width: 1100, height: 920), "report-00-opening-\(i)", folder, wait: 1)
     }
-    for one in ReportChapter.allCases.dropFirst() {
+    // The chart taken apart, a step at a time. A half step shows the reasons open.
+    for step in 0..<18 {
+        try render(ReportView(store: store, only: .anatomy, stage: Double(step), depth: depth).frame(width: 1100, height: 920), String(format: "report-01-anatomy-%02d", step), folder, wait: 0.6)
+    }
+    try render(ReportView(store: store, only: .anatomy, stage: 0.45, depth: depth).frame(width: 1100, height: 920), "report-01-anatomy-tilt", folder, wait: 0.6)
+    for one in ReportChapter.allCases.dropFirst(2) {
         try render(ReportView(store: store, only: one, depth: depth).frame(width: 1100), String(format: "report-%02d-", one.rawValue) + "\(one)", folder, wait: 1)
     }
     try render(NaadiClosedView(store: store, notchWidth: 185, height: 32).padding(.horizontal, 14).background(.black), "5-closed", folder)

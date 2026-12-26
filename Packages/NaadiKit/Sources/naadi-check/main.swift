@@ -305,6 +305,7 @@ if CommandLine.arguments.contains("divisions") {
     exit(0)
 }
 let deepNow = at(delhi, 2026, 6, 1)
+var wordCounts: [Int] = []
 for chart in births {
     let a = ChartAnalysis(chart), d = try Depth(a, now: deepNow)
     if chart.lagnaSign != nil {
@@ -319,6 +320,16 @@ for chart in births {
     check(abs(d.year.parts.last!.window.end.timeIntervalSince(d.year.window.end)) < 1, "year parts")
     for v in d.saturn { check(v.window.end.timeIntervalSince(v.window.start) / 86400 / 365.25 < (v.kind == .sadeSati ? 8.9 : 4), "Saturn visit \(v.kind) \(v.window)") }
     for (x, y) in zip(d.next, d.next.dropFirst()) where x.graha == y.graha { check(abs(x.window.end.timeIntervalSince(y.window.start)) < 1 && x.sign != y.sign, "stays of \(x.graha)") }
+    // The chart taken apart: long enough to explain, short enough to read, and nothing without a source.
+    let anatomy = Anatomy(a, d, now: deepNow), count = anatomy.pieces.map(\.words).reduce(0, +)
+    wordCounts.append(count)
+    check((1000...2000).contains(count), "anatomy is \(count) words for \(chart.details.year)")
+    check(anatomy.pieces.count == 18 && Set(anatomy.pieces.map(\.id)).count == 18, "anatomy pieces")
+    for piece in anatomy.pieces {
+        check(!piece.reasons.isEmpty && piece.reasons.allSatisfy { !$0.source.isEmpty && !$0.text.isEmpty }, "no source for \(piece.title)")
+        check((piece.text + [piece.title, piece.life]).allSatisfy { $0.unicodeScalars.allSatisfy { $0.value < 0x250 || $0.value == 0x202F } && !$0.contains("  ") && !$0.contains("..") }, "words of \(piece.title)")
+    }
+    for look in anatomy.looks { check((a[look.to].sign - a[look.from].sign + 12) % 12 + 1 == look.across, "look \(look)") }
     check(d.roles.count == 7 && d.elements.map(\.count).reduce(0, +) == 9, "roles")
 }
 for t in Tradition.allCases {
@@ -334,5 +345,6 @@ print("Largest difference from JPL DE421:")
 for (name, seconds) in worst.sorted(by: { $0.key < $1.key }) { print("  \(name): \(String(format: "%.1f", seconds)) s") }
 print("Strength spread over \(readings) readings:", DayStrength.allCases.map { "\($0.label) \(100 * (strengths[$0] ?? 0) / readings)%" }.joined(separator: ", "))
 print("Sweep took \(String(format: "%.1f", Date().timeIntervalSince(clockStart))) s")
+print("The chart taken apart is \(wordCounts.min()!) to \(wordCounts.max()!) words")
 print(failures == 0 ? "PASS  \(checks) checks" : "\(failures) of \(checks) checks failed")
 exit(failures == 0 ? 0 : 1)
