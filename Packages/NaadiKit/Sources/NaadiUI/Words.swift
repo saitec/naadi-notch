@@ -35,7 +35,7 @@ struct Words: View {
 
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Top(title: "Your sky starts with a birthday.", line: store.errorText ?? "Add yours, and a new reading waits in the notch every morning. It stays on this Mac.")
+            Top(title: "Your sky starts with a birthday", line: store.errorText ?? "Add yours, and a new reading waits in the notch every morning. It stays on this Mac.")
             RoomWay("birthday.cake.fill", "Add your birthday", "Date, time and place", .birth)
             RoomWay("play.fill", "Show me round", "What the app can do", .tour(.day))
             RoomWay("book.fill", "Why this exists", "Old sky, new astronomy", .science)
@@ -53,6 +53,8 @@ struct Words: View {
                 case .planet(let graha): PlanetWords(analysis: analysis, read: read, at: analysis[graha], now: store.now, go: go)
                 case .time: TimeWords(reading: reading, analysis: analysis, read: read, now: store.now, go: go)
                 case .cuts: CutWords(analysis: analysis, read: read, now: store.now, cut: $cut, go: go)
+                case .together: TogetherWords(analysis: analysis, read: read, now: store.now)
+                case .patterns: PatternWords(analysis: analysis)
                 case .numbers: NumberWords(analysis: analysis, depth: read.depth, go: go)
                 default: LifeWords(analysis: analysis, read: read, now: store.now, point: point, go: go)
                 }
@@ -72,7 +74,9 @@ private struct TodayWords: View {
 
     var body: some View {
         let p = reading.panchang, now = store.now, clock = Clock(p), moment = Moment(reading, at: now), skips = reading.skips(at: now)
-        Top(title: reading.headline, line: words.dateLine(p, at: now))
+        // While a bad hour runs, that is the news. The day's own line waits under it.
+        let waits = moment.running?.kind.isGood == false
+        Top(title: waits ? "Wait until \(clock.time(moment.until))" : reading.headline, line: waits ? "\(reading.headline). \(words.dateLine(p, at: now))" : words.dateLine(p, at: now))
         HStack(spacing: 24) {
             DayDial(reading: reading, now: now, size: 168, line: 8) {
                 VStack(spacing: 0) {
@@ -82,8 +86,8 @@ private struct TodayWords: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 // Red only while a bad hour is running.
-                Text("\(moment.word) until \(clock.time(moment.until))").type(.heading, .bold).foregroundStyle(moment.running?.kind.isGood == false ? Ink.bad : Ink.words)
-                Say(moment.said)
+                Text(waits ? moment.running!.kind.name : "\(moment.word) until \(clock.time(moment.until))").type(.heading, .bold).foregroundStyle(waits ? Ink.bad : Ink.words)
+                Say(waits ? moment.advice : moment.said)
             }
         }
         .padding(.bottom, 16)
@@ -129,7 +133,7 @@ private struct NumberWords: View {
 
     var body: some View {
         let birth = analysis.chart.details, opened = birth.place.calendar.component(.year, from: depth.year.window.start), lord = Names.signLords[analysis.first]
-        Top(title: "Your numbers are \(birth.birthNumber), \(birth.destinyNumber) and \(birth.yearNumber(opened)).", line: "Add up the digits of a date until one is left. Each number belongs to a planet.")
+        Top(title: "Your numbers: \(birth.birthNumber), \(birth.destinyNumber), \(birth.yearNumber(opened))", line: "Add up the digits of a date until one is left. Each number belongs to a planet.")
         number("Birth number", birth.birthNumber, "From the day")
         number("Destiny number", birth.destinyNumber, "From the whole date")
         number("This year", birth.yearNumber(opened), "Since your last birthday")
@@ -178,19 +182,19 @@ private struct LifeWords: View {
     var body: some View {
         let here = analysis.periods.first { $0.window.contains(now) } ?? analysis.periods[0]
         let best = analysis.houses.max { $0.fill < $1.fill }!
-        Top(title: "Your life", line: "Your best supported part is \(HouseName.all[best.number - 1].short.lowercased()), and \(here.lord.the) leads until \(here.window.end.justYear).")
+        Top(title: "Your life", line: "Your best supported part is \(HouseName.all[best.number - 1].title.lowercased()), and \(here.lord.the) leads until \(here.window.end.justYear).")
         Way(title: "Your \(here.lord.english) years", line: "\(here.window.start.justYear) to \(here.window.end.justYear)", act: { go(.time) }) { SmallSphere(graha: here.lord, size: 32) }
         Meter(value: now.timeIntervalSince(here.window.start) / here.window.end.timeIntervalSince(here.window.start), colour: .white).padding(.top, 8)
-        Block("You, in three") { three }
+        Block("Who you are") { three }
         Block("Twelve parts of life") {
             VStack(spacing: 0) { ForEach(analysis.houses, id: \.number) { part($0) } }
         }
         Block("Nine planets") { planets }
-        together
-        patterns
         if !read.awards.isEmpty { medals }
-        Block("Behind it all") {
+        Block("Look closer") {
             VStack(alignment: .leading, spacing: 0) {
+                Way("circle.hexagongrid.fill", "How your planets work together", "Who is strong, who helps whom") { go(.together) }
+                Way("seal.fill", PatternWords.title(analysis), "Shapes the old books gave a name") { go(.patterns) }
                 Way("square.grid.3x3", "Sixteen charts from one sky", "Each cut reads one part of life") { go(.cuts) }
                 Way("books.vertical.fill", "Where all this comes from", "Every book, and what was left out") { go(.sources) }
             }
@@ -267,25 +271,41 @@ private struct LifeWords: View {
         }
     }
 
-    // MARK: The nine together
+    // MARK: Medals
 
-    private var together: some View {
-        let depth = read.depth
-        return Block("How they work together") {
-            VStack(alignment: .leading, spacing: 0) {
-                Fold("Who is strongest") { PieceView(kind: .strength, analysis: analysis, read: read, now: now) }
-                Fold("Who looks at whom") {
-                    VStack(alignment: .leading, spacing: 24) {
-                        PieceView(kind: .glances, analysis: analysis, read: read, now: now)
-                        Arrive { GlanceWeb(analysis: analysis, depth: depth, progress: $0) }.frame(height: 376)
-                        Say("A line is a look across the chart, a dotted one a shared sign. The colour is what the first thinks of the second.")
-                    }
-                }
-                Fold("Who likes whom") { VStack(alignment: .leading, spacing: 16) { RegardGrid(depth: depth); regards; Say("Each row is one planet's opinion of the others. It isn't always returned. Friendship is from the Brihat Jataka, chapter 2.") } }
-                Fold("Where help falls") { support(depth) }
-                Fold("Fire, earth, air and water") { elements(depth) }
+    private var medals: some View {
+        Block("Your medals", "Given by dates and by your chart, never for using the app.") {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 4), spacing: 24) {
+                ForEach(allMedals ? read.awards : Array(read.awards.prefix(4))) { MedalButton(award: $0, now: now) }
             }
+            if read.awards.count > 4 { Button(allMedals ? "Show fewer" : "Show all \(read.awards.count)") { allMedals.toggle() }.buttonStyle(Quiet()) }
         }
+    }
+}
+
+/// Strength, looks, likes and help: the nine as one group.
+private struct TogetherWords: View {
+    let analysis: ChartAnalysis
+    let read: LifeRead
+    let now: Date
+
+    var body: some View {
+        let depth = read.depth
+        Top(title: "Your planets, together", line: "No planet works alone. These five show how yours pull.")
+        Text("Who is strongest").type(.heading, .bold).padding(.bottom, 16)
+        PieceView(kind: .strength, analysis: analysis, read: read, now: now)
+        VStack(alignment: .leading, spacing: 0) {
+            Fold("Who looks at whom") {
+                VStack(alignment: .leading, spacing: 24) {
+                    PieceView(kind: .glances, analysis: analysis, read: read, now: now)
+                    Say("A line is a look across the chart, a dotted one a shared sign. The colour is what the first thinks of the second.")
+                }
+            }
+            Fold("Who likes whom") { VStack(alignment: .leading, spacing: 16) { RegardGrid(depth: depth); regards; Say("Each row is one planet's opinion of the others. It isn't always returned. Friendship is from the Brihat Jataka, chapter 2.") } }
+            Fold("Where help falls") { support(depth) }
+            Fold("Fire, earth, air and water") { elements(depth) }
+        }
+        .padding(.top, 24)
     }
 
     private var regards: some View {
@@ -315,24 +335,21 @@ private struct LifeWords: View {
             }
         }
     }
+}
 
-    // MARK: Patterns and medals
+/// The shapes in this chart that the old books gave a name.
+private struct PatternWords: View {
+    let analysis: ChartAnalysis
 
-    private var patterns: some View {
+    static func title(_ analysis: ChartAnalysis) -> String {
         let all = analysis.combinations, good = all.filter(\.isHelpful).count
-        return Block(all.isEmpty ? "None of the named patterns" : "\(all.count) named pattern\(all.count == 1 ? "" : "s"), \(good) of them kind", "When planets stand in certain ways the old books give the shape a name. This app checks 34.") {
-            VStack(alignment: .leading, spacing: 0) { ForEach(all) { PatternFold(one: $0) } }
-            Say("The old texts speak of kings and ministers. Read them as praise in the style of their time.\(analysis.countsFromMoon ? " Patterns that need a rising sign can't be checked without a birth time." : "")")
-        }
+        return all.isEmpty ? "None of the named patterns" : "\(all.count) named pattern\(all.count == 1 ? "" : "s"), \(good) of them kind"
     }
 
-    private var medals: some View {
-        Block("Your medals", "Given by dates and by your chart, never for using the app.") {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 4), spacing: 24) {
-                ForEach(allMedals ? read.awards : Array(read.awards.prefix(8))) { MedalButton(award: $0, now: now) }
-            }
-            if read.awards.count > 8 { Button(allMedals ? "Show fewer" : "Show all \(read.awards.count)") { allMedals.toggle() }.buttonStyle(Quiet()) }
-        }
+    var body: some View {
+        Top(title: Self.title(analysis), line: "When planets stand in certain ways the old books give the shape a name. This app checks 34.")
+        VStack(alignment: .leading, spacing: 0) { ForEach(analysis.combinations) { PatternFold(one: $0) } }
+        Say("The old texts speak of kings and ministers. Read them as praise in the style of their time.\(analysis.countsFromMoon ? " Patterns that need a rising sign can't be checked without a birth time." : "")").padding(.top, 16)
     }
 }
 
@@ -388,8 +405,7 @@ private struct PartWords: View {
             Text(house.level.label).type(.heading, .bold)
         }
         .padding(.bottom, 24)
-        Facts([("Sign", words.signLatin(house.sign)), ("Living there", house.occupants.isEmpty ? "Nobody" : house.occupants.map(\.english).joined(separator: ", ")),
-               read.flatMap { $0.depth.points.isEmpty ? nil : ("Points", "\($0.depth.total[house.sign]), average 28") }])
+        Facts([("Sign", words.signLatin(house.sign)), ("Living there", house.occupants.isEmpty ? "Nobody" : house.occupants.map(\.english).joined(separator: ", "))])
         Block("Why") {
             if house.reasons.isEmpty { Say("Nothing here helps or hinders much.", .lead) }
             ForEach(house.reasons, id: \.self) { reason in
@@ -503,9 +519,8 @@ private struct PlanetWords: View {
     var body: some View {
         let graha = at.graha, depth = read.depth, patterns = analysis.combinations.filter { $0.grahas.contains(graha) }, runs = analysis.houses.filter { $0.lord == graha }
         Top(title: words.graha(graha), line: "In \(words.signLatin(at.sign))\(at.house > 0 ? ", house \(at.house)" : "")")
-        Text("\(at.dignity.label)\(at.isRetrograde && graha.rawValue < 7 ? ", moving backward" : "")\(at.isCombust ? ", lost in the Sun's light" : "")").type(.heading, .bold).foregroundStyle(at.dignity.tint).fixedSize(horizontal: false, vertical: true)
-        Say(Library.stands(for: graha)).padding(.top, 8).padding(.bottom, 24)
-        PieceView(kind: .planet(graha), analysis: analysis, read: read, now: now, said: at.house > 0 ? [Library.shared.planet(graha, in: at.house)] : [])
+        Text("\(at.dignity.label)\(at.isRetrograde && graha.rawValue < 7 ? ", moving backward" : "")\(at.isCombust ? ", lost in the Sun's light" : "")").type(.heading, .bold).foregroundStyle(at.dignity.tint).fixedSize(horizontal: false, vertical: true).padding(.bottom, 16)
+        PieceView(kind: .planet(graha), analysis: analysis, read: read, now: now, said: at.house > 0 ? [Library.shared.planet(graha, in: at.house)] : [], isBrief: true)
         if at.house > 0 {
             Block("What the books say") {
                 PassageView(label: "In your \(at.house.ordinal) house", passage: Library.shared.planet(graha, in: at.house))
@@ -580,11 +595,14 @@ private struct TimeWords: View {
         if let texts = Library.shared.period(here.lord) {
             let strong = [.exalted, .own, .moolatrikona].contains(at.dignity) || at.house == 1, weak = !strong && ([6, 8, 12].contains(at.house) || [.debilitated, .enemy].contains(at.dignity))
             VStack(alignment: .leading, spacing: 24) {
-                Say(strong ? "\(name) stands strong in your chart, so expect a generous turn." : weak ? "\(name) has a hard seat in your chart, so gains here take work." : "\(name) stands in between in your chart, so expect some of both.", .lead)
-                if !weak { PassageView(label: strong ? "" : "Well placed", passage: texts.strong) }
-                if !strong { PassageView(label: weak ? "" : "Not so well", passage: texts.weak) }
-                if strong { Fold("If \(name) were badly placed") { PassageView(passage: texts.weak) } }
-                if weak { Fold("If \(name) were well placed") { PassageView(passage: texts.strong) } }
+                Text(strong ? "\(name) stands strong in your chart, so expect a generous turn." : weak ? "\(name) has a hard seat in your chart, so gains here take work." : "\(name) stands in between in your chart, so expect some of both.").type(.lead, .semibold).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
+                Fold("What the old book says") {
+                    VStack(alignment: .leading, spacing: 24) {
+                        PassageView(label: "When \(here.lord.the) is well placed\(strong ? ", as yours is" : "")", passage: texts.strong)
+                        PassageView(label: "When it is not\(weak ? ", as in yours" : "")", passage: texts.weak)
+                        Say("Old books speak in extremes. This is tradition, not a forecast.")
+                    }
+                }
             }
         }
     }
@@ -623,7 +641,7 @@ private struct TimeWords: View {
                 ForEach(reading.transits, id: \.graha) { one in
                     let well = Library.passesWell(one.graha, one.house)
                     HStack(spacing: 16) {
-                        SmallSphere(graha: one.graha, size: 24).frame(width: 32)
+                        SmallSphere(graha: one.graha, elongation: reading.panchang.elongation(at: now), size: 24).frame(width: 32)
                         Text("\(one.graha.english) in \(Names.signsEnglish[one.sign])").type(.lead, .medium)
                         Spacer(minLength: 8)
                         Text("\(one.house.ordinal), \(HouseName.all[one.house - 1].short.lowercased())").type(.body).foregroundStyle(Ink.soft)
@@ -701,7 +719,7 @@ private struct MiniChart: View {
                 let (c, r) = KundliChart.cells[sign], box = CGRect(x: CGFloat(c) * cell, y: CGFloat(r) * cell, width: cell, height: cell).insetBy(dx: 1, dy: 1)
                 context.fill(Path(roundedRect: box, cornerRadius: 4), with: .color(.white.opacity(sign == first ? 0.32 : 0.08)))
                 for (i, one) in places.filter({ $0.1 == sign }).enumerated() {
-                    let d = cell * 0.27
+                    let d = cell * 0.20
                     context.fill(Path(ellipseIn: CGRect(x: box.minX + 1.5 + CGFloat(i % 3) * (d + 0.6), y: box.minY + 1.5 + CGFloat(i / 3) * (d + 0.6), width: d, height: d)), with: .color(.white.opacity(0.96)))
                 }
             }

@@ -403,7 +403,7 @@ struct TacticalPage: View {
         var out = [BarItem("now", .symbol(moment.symbol), "\(moment.word) until \(clock.time(moment.until))", moment.said, group: "dial") {
             dial(nil, moment.word, Self.span(moment.until.timeIntervalSince(now)))
         }]
-        for one in p.muhurtas.filter({ $0.kind.isOnDial && $0.window.end > now }).sorted(by: { $0.window.start < $1.window.start }) {
+        for one in p.muhurtas.filter({ $0.kind.isOnDial && $0.window.end > now && $0.id != moment.running?.id }).sorted(by: { $0.window.start < $1.window.start }) {
             let live = one.window.contains(now)
             out.append(BarItem(one.id, .symbol(one.kind.isGood ? "checkmark.circle.fill" : "hand.raised.fill"), one.kind.name, clock.range(one.window), group: "dial") {
                 dial(one.id, live ? "Now" : "Starts in", Self.span((live ? one.window.end : one.window.start).timeIntervalSince(now)))

@@ -137,7 +137,7 @@ struct SkyRing: View {
                     let far = Self.steps(outer, 11)
                     ring(centre, r + size * 3.4)
                     ForEach(Graha.allCases, id: \.self) { graha in
-                        SmallSphere(graha: graha, size: size).position(at(graha, outer[graha]!, r + size * (2.4 - CGFloat(far[graha]!) * 0.9))).help("\(graha.english) now")
+                        SmallSphere(graha: graha, elongation: (outer[.moon]! - outer[.sun]! + 360).truncatingRemainder(dividingBy: 360), size: size).position(at(graha, outer[graha]!, r + size * (2.4 - CGFloat(far[graha]!) * 0.9))).help("\(graha.english) now")
                     }
                 }
             }
@@ -476,6 +476,18 @@ struct LifeMap: View {
                         .frame(maxHeight: .infinity)
                     }
                     .frame(height: live ? 34 : 24)
+                    .overlay(alignment: .bottomLeading) {
+                        // The turn you are in names its pieces, so colour isn't the only sign.
+                        if live { GeometryReader { geo in
+                            let whole = period.window.end.timeIntervalSince(period.window.start)
+                            ForEach(parts, id: \.window.start) { part in
+                                let from = max(part.window.start, period.window.start).timeIntervalSince(period.window.start) / whole, to = part.window.end.timeIntervalSince(period.window.start) / whole
+                                Text(part.lord.english.prefix(2)).type(.caption, .semibold).foregroundStyle(part.window.contains(now) ? Ink.words : Ink.soft).fixedSize()
+                                    .position(x: geo.size.width * (from + to) / 2, y: geo.size.height + 10)
+                            }
+                        } }
+                    }
+                    .padding(.bottom, live ? 16 : 0)
                 }
                 .opacity(period.window.end < now ? 0.6 : 1)
             }

@@ -19,7 +19,7 @@ public struct HouseName: Sendable {
     public func native(_ tradition: Tradition) -> String { tradition.isPlain ? short : tradition == .tamil ? tamil : hindi }
 
     public static let all: [HouseName] = [
-        .init(title: "You", short: "You", icon: "person.fill", covers: "Your body, your nature and how you come across.", tamil: "லக்னம்", hindi: "तनु"),
+        .init(title: "Body and nature", short: "Self", icon: "person.fill", covers: "Your body, your nature and how you come across.", tamil: "லக்னம்", hindi: "तनु"),
         .init(title: "Money and speech", short: "Money", icon: "banknote.fill", covers: "What you keep, what you eat, family and the way you speak.", tamil: "தனம்", hindi: "धन"),
         .init(title: "Courage and siblings", short: "Courage", icon: "flame.fill", covers: "Nerve, effort, short trips, and brothers and sisters.", tamil: "சகோதரம்", hindi: "सहज"),
         .init(title: "Home and comfort", short: "Home", icon: "house.fill", covers: "Your mother, your house, vehicles and peace of mind.", tamil: "சுகம்", hindi: "सुख"),

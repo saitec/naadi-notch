@@ -55,8 +55,8 @@ enum Room: Equatable {
 
     var size: CGSize {
         switch self {
-        case .birth: return CGSize(width: 600, height: 416)
-        case .stars: return CGSize(width: 640, height: 640)
+        case .birth: return CGSize(width: 632, height: 464)
+        case .stars: return CGSize(width: 688, height: 680)
         case .science: return CGSize(width: 824, height: 896)
         case .tour: return CGSize(width: 896, height: 640)
         case .award: return CGSize(width: 864, height: 600)

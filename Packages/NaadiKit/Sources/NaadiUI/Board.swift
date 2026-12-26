@@ -71,6 +71,19 @@ enum BoardPlan {
         }
     }
 
+    /// Where the nth neighbour waits while another planet has the tile's middle.
+    static func aside(_ n: Int, _ tile: [Point]) -> Point {
+        let middle = Self.middle(tile)
+        if tile.count == 3 {
+            let point = tile.first { abs($0.x) == 0.5 && abs($0.y) == 0.5 } ?? middle, toward = point - middle
+            let inward: Point = abs(middle.x) > abs(middle.y) ? [toward.x > 0 ? 1 : -1, 0] : [0, toward.y > 0 ? 1 : -1]
+            let spots: [Point] = [[-0.10, 0.22], [-0.10, -0.22], [0.20, 0], [-0.10, 0.31], [-0.10, -0.31], [0.05, 0.19], [0.05, -0.19], [0.26, 0]]
+            return middle + inward * spots[n % 8].x + Point(-inward.y, inward.x) * spots[n % 8].y
+        }
+        let turn = (0.25 + Float(n) * 0.5 + (n > 3 ? 0.25 : 0)) * Float.pi
+        return middle + Point(cos(turn), sin(turn)) * (n > 3 ? 0.18 : 0.235)
+    }
+
     /// Where the nth of `count` planets stands on its tile, and how large it is there.
     static func seat(_ n: Int, of count: Int, _ tile: [Point]) -> (Point, Float) {
         let middle = Self.middle(tile), size: Float = [1.28, 1.28, 1.1, 0.98, 0.84, tile.count == 3 ? 0.76 : 0.80][min(count, 5)] * (count > 5 ? 0.66 : 1)
@@ -143,19 +156,26 @@ final class BoardScene {
         spots = Self.seats(chart, style).map { [Spring($0.0.x, 0.62), Spring($0.0.y, 0.62), Spring($0.1, 0.62)] }
     }
 
-    private static func seats(_ chart: BoardChart, _ style: ChartStyle) -> [(SIMD2<Float>, Float)] {
+    /// With one planet up close, it steps to the middle of its tile and the others draw back small, so nothing outshines it.
+    private static func seats(_ chart: BoardChart, _ style: ChartStyle, close: Int? = nil) -> [(SIMD2<Float>, Float)] {
         chart.signs.indices.map { k in
+            if let close, chart.signs[k] == chart.signs[close] {
+                let tile = BoardPlan.tile(chart.house(k), style, first: chart.first)
+                if k == close { return (BoardPlan.middle(tile), 1.15) }
+                let others = chart.signs.indices.filter { $0 != close && chart.signs[$0] == chart.signs[close] }
+                return (BoardPlan.aside(others.firstIndex(of: k)!, tile), 0.46)
+            }
             let together = chart.signs.indices.filter { chart.signs[$0] == chart.signs[k] }
             return BoardPlan.seat(together.firstIndex(of: k)!, of: together.count, BoardPlan.tile(chart.house(k), style, first: chart.first))
         }
     }
 
     func set(_ chart: BoardChart, _ style: ChartStyle, small: Bool, picked: Int?, close: Int?, proud: Int? = nil) {
-        if chart != self.chart || style != self.style {
+        if chart != self.chart || style != self.style || close != self.close {
             // The tiles sink, the planets hop across, and the new ones come up under them.
             if style != self.style || chart.first != self.chart.first { rise.goal = 0 }
             (self.chart, self.style) = (chart, style)
-            for (k, seat) in Self.seats(chart, style).enumerated() { (spots[k][0].goal, spots[k][1].goal, spots[k][2].goal) = (seat.0.x, seat.0.y, seat.1) }
+            for (k, seat) in Self.seats(chart, style, close: close).enumerated() { (spots[k][0].goal, spots[k][1].goal, spots[k][2].goal) = (seat.0.x, seat.0.y, seat.1) }
         }
         (self.small, self.picked, self.close, self.proud) = (small, picked, close, proud)
         if let close { last = close }

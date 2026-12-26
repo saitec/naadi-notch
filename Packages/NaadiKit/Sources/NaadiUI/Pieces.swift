@@ -217,13 +217,15 @@ struct PieceView: View {
     let now: Date
     /// What the page has already quoted, so no line is printed twice.
     var said: [Passage?] = []
+    /// True where the page itself has said the rest, so it waits in the fold.
+    var isBrief = false
     var body: some View {
         if let piece = read.anatomy.pieces.first(where: { $0.kind == kind }) {
             VStack(alignment: .leading, spacing: 16) {
                 Text(piece.life).type(.lead, .semibold).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
                 Arrive { AnatomyFigure(kind: kind, analysis: analysis, anatomy: read.anatomy, depth: read.depth, now: now, progress: $0) }.padding(.vertical, 8)
-                ForEach(piece.text, id: \.self) { Say($0) }
-                Fold("Why we say this") { VStack(alignment: .leading, spacing: 24) { ForEach(piece.reasons.filter { one in !said.contains { $0?.text == one.text } }) { PassageView(passage: $0) } } }
+                if !isBrief { ForEach(piece.text, id: \.self) { Say($0) } }
+                Fold("Why we say this") { VStack(alignment: .leading, spacing: 24) { if isBrief { ForEach(piece.text, id: \.self) { Say($0) } }; ForEach(piece.reasons.filter { one in !said.contains { $0?.text == one.text } }) { PassageView(passage: $0) } } }
             }
         }
     }

@@ -30,7 +30,7 @@ struct AnatomyFigure: View {
         case .planet(.saturn): SaturnLaps(age: now.timeIntervalSince(chart.details.instant()) / 86400 / 365.25, progress: progress)
         case .planet(.rahu): Crossing(progress: progress)
         case .planet(.ketu): Seesaw(rahu: analysis[.rahu].house, ketu: analysis[.ketu].house, progress: progress)
-        case .glances: LookTally(looks: anatomy.looks, progress: progress)
+        case .glances: GlanceWeb(analysis: analysis, depth: depth, progress: progress).frame(height: 376)
         case .strength: Lollipops(strength: anatomy.strength, progress: progress)
         case .signs: SlideRule(sign: chart.lagnaSign ?? chart.moonSign, degrees: (chart.ascendant ?? chart.longitudes[.moon]!).truncatingRemainder(dividingBy: 30), progress: progress)
         case .stars: StarStrip(star: chart.nakshatra, pada: chart.pada)
@@ -173,15 +173,15 @@ private struct GiftFan: View {
                     context.stroke(Path { p in p.move(to: a); p.addLine(to: end) }, with: .color(Graha.jupiter.tint.opacity(0.75)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
                 }
                 for n in 1...12 {
-                    let on = seen.contains(n) || n == house, s = on ? 11.0 : 7, p = spot(n)
+                    let on = seen.contains(n) || n == house, s = on ? 11.0 : 4, p = spot(n)
                     context.fill(Path(ellipseIn: CGRect(x: p.x - s, y: p.y - s, width: 2 * s, height: 2 * s)), with: .color(on ? Graha.jupiter.tint : Ink.raised))
-                    context.draw(Text("\(n)").font(.system(size: on ? 11 : 9, weight: .bold)).foregroundStyle(on ? .black : .white.opacity(0.64)), at: p)
+                    if on { context.draw(Text("\(n)").font(.step(.caption, .bold)).foregroundStyle(.black), at: p) }
                 }
             }
             .frame(width: 152, height: 152)
             VStack(alignment: .leading, spacing: 8) {
                 Text("From \(HouseName.all[house - 1].short.lowercased()), it helps").type(.note).foregroundStyle(Ink.soft)
-                ForEach(seen, id: \.self) { n in Label(HouseName.all[n - 1].title, systemImage: HouseName.all[n - 1].icon).type(.body, .semibold) }
+                ForEach(seen, id: \.self) { n in HStack(spacing: 8) { Text("\(n)").monospacedDigit().foregroundStyle(Ink.soft).frame(width: 24, alignment: .leading); Text(HouseName.all[n - 1].title) }.type(.body, .semibold) }
             }
         }
     }
@@ -277,27 +277,6 @@ private struct Seesaw: View {
             SmallSphere(graha: graha, size: 32)
         }
         .frame(width: 104)
-    }
-}
-
-/// Looks given to the left, looks received to the right.
-private struct LookTally: View {
-    let looks: [Anatomy.Look]
-    let progress: Double
-    var body: some View {
-        VStack(spacing: 4) {
-            HStack { Text("Looks at others").frame(maxWidth: .infinity, alignment: .trailing); Color.clear.frame(width: 32, height: 1); Text("Is looked at").frame(maxWidth: .infinity, alignment: .leading) }.type(.note).foregroundStyle(Ink.soft)
-            ForEach(Graha.allCases, id: \.self) { g in
-                HStack(spacing: 8) {
-                    dots(looks.filter { $0.from == g }.map(\.to), .trailing)
-                    SmallSphere(graha: g, size: 20)
-                    dots(looks.filter { $0.to == g }.map(\.from), .leading)
-                }
-            }
-        }
-    }
-    private func dots(_ others: [Graha], _ side: Alignment) -> some View {
-        HStack(spacing: 4) { ForEach(others, id: \.self) { Capsule().fill($0.tint).frame(width: 16 * progress, height: 8).help($0.english) } }.frame(maxWidth: .infinity, minHeight: 8, alignment: side)
     }
 }
 

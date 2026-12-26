@@ -160,6 +160,6 @@ extension EnvironmentValues {
 extension View {
     /// Words, script and chart as the person picked them.
     public func naadi(_ store: NaadiStore) -> some View {
-        environment(\.tradition, store.tradition).environment(\.chartStyle, store.chartStyle)
+        environment(\.tradition, store.tradition).environment(\.chartStyle, store.chartStyle).environment(\.birthMoon, store.birth == nil ? 110 : store.reading?.chart.moonAngle ?? 110)
     }
 }

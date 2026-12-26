@@ -13,7 +13,7 @@ import SwiftUI
 /// Everywhere the window can stand.
 public enum Spot: Hashable, Sendable {
     case today, life, you
-    case part(Int), planet(Graha), time, cuts
+    case part(Int), planet(Graha), time, cuts, together, patterns
     case birthday, numbers, notch, extras, sources
 
     /// The three that are always on show.
@@ -23,7 +23,7 @@ public enum Spot: Hashable, Sendable {
     var home: Spot {
         switch self {
         case .today, .numbers: return .today
-        case .life, .part, .planet, .time, .cuts: return .life
+        case .life, .part, .planet, .time, .cuts, .together, .patterns: return .life
         case .you, .birthday, .notch, .extras, .sources: return .you
         }
     }
@@ -40,6 +40,8 @@ public enum Spot: Hashable, Sendable {
         case .planet(let graha): return graha.english
         case .time: return "Your years"
         case .cuts: return "Sixteen charts"
+        case .together: return "Your planets"
+        case .patterns: return "Patterns"
         case .birthday: return "The day you were born"
         case .numbers: return "Your numbers"
         case .notch: return "The notch"
@@ -192,7 +194,7 @@ public struct HomeWindow: View {
                 .environment(\.wayBack, at > 0 ? WayBack(name: trail[at - 1].name, act: back) : nil)
                 .padding(.top, 24).padding(.bottom, 56).frame(width: wide, alignment: .leading)
                 // Room for an outline to stand a little outside its picture.
-                .padding(.leading, 16).padding(.trailing, 40)
+                .padding(.leading, 16).padding(.trailing, 24).frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(width: wide + 56, height: height)
         // Words go out as they reach the tabs, not cut off under them.

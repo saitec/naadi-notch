@@ -303,7 +303,7 @@ func run() throws {
         HomeWindow(store: store, spot: spot, app: .init(notch: options, extras: extras, offers: offers, version: "1.0", quit: {}))
     }
     // One of each kind of page, and every page by name.
-    let kinds: [(String, Spot)] = [("today", .today), ("life", .life), ("part", .part(9)), ("planet", .planet(.jupiter)), ("time", .time), ("cuts", .cuts), ("you", .you), ("birthday", .birthday), ("numbers", .numbers), ("notch", .notch), ("extras", .extras), ("sources", .sources)]
+    let kinds: [(String, Spot)] = [("today", .today), ("life", .life), ("part", .part(9)), ("planet", .planet(.jupiter)), ("time", .time), ("cuts", .cuts), ("together", .together), ("patterns", .patterns), ("you", .you), ("birthday", .birthday), ("numbers", .numbers), ("notch", .notch), ("extras", .extras), ("sources", .sources)]
     let pages = kinds + [("part-07", .part(6)), ("part-02", .part(1))] + [Graha.moon, .mars, .saturn, .rahu].map { ("planet-\($0)", .planet($0)) }
     if CommandLine.arguments.last == "glass" {
         setvbuf(stdout, nil, _IOLBF, 0)

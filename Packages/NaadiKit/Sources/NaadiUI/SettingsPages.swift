@@ -99,7 +99,7 @@ struct SheetForm<Content: View>: View {
                 Text(line).type(.lead).foregroundStyle(Ink.soft)
             }
             .padding(.horizontal, 32).padding(.top, 32).padding(.bottom, 8)
-            Form { content }.formStyle(.grouped).toggleStyle(.switch).scrollContentBackground(.hidden).padding(.horizontal, 8)
+            Form { content }.formStyle(.grouped).type(.body).toggleStyle(.switch).scrollContentBackground(.hidden).padding(.horizontal, 8)
         }
     }
 }
@@ -131,23 +131,13 @@ struct Pick<Picture: View>: View {
     }
 }
 
-/// A symbol on its own colour, as beside every row of System Settings.
-struct Badge: View {
-    let icon: String
-    let colour: Color
-    var body: some View {
-        Image(systemName: icon).type(.body, .medium).foregroundStyle(.white)
-            .frame(width: 32, height: 32).background(colour, in: .rect(cornerRadius: 8, style: .continuous))
-    }
-}
-
 struct Row2: View {
     let title: String
     let line: String
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-            Text(line).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(line).type(.note).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -187,7 +177,6 @@ struct BirthForm: View {
             HStack(spacing: 8) {
                 Label("Stays on this Mac", systemImage: "lock.fill")
                 Spacer()
-                if store.birth != nil { Button("Cancel", action: done).buttonStyle(Quiet()) }
                 Button(store.birth == nil ? "Cast my chart" : "Save") { store.birth = draft; done() }.buttonStyle(Quiet(main: true)).keyboardShortcut(.defaultAction).disabled(draft == nil)
             }
             .controlSize(.large).padding(.top, 8)
@@ -380,8 +369,8 @@ struct SkyPage: View {
             Text("Stars and seasons drift apart by a degree every 72 years, and schools measure the gap a little differently. If your family's almanac disagrees by a day, try its school.")
         }
         Section("Two kinds of almanac") {
-            HStack(spacing: 16) { Badge(icon: "scope", colour: .blue); Row2(title: "Drik, the measured sky", line: "What this app uses. Positions as astronomers measure them now.") }
-            HStack(spacing: 16) { Badge(icon: "text.book.closed.fill", colour: .brown); Row2(title: "Vakya, the memorised tables", line: "Many temples and printed sheets. Times can differ by hours.") }
+            HStack(spacing: 16) { Image(systemName: "scope").type(.lead, .semibold).frame(width: 32); Row2(title: "Drik, the measured sky", line: "What this app uses. Positions as astronomers measure them now.") }
+            HStack(spacing: 16) { Image(systemName: "text.book.closed.fill").type(.lead, .semibold).frame(width: 32); Row2(title: "Vakya, the memorised tables", line: "Many temples and printed sheets. Times can differ by hours.") }
         }
         Section {
             LabeledContent("Largest gap from NASA JPL") { Text("7 seconds").monospacedDigit() }

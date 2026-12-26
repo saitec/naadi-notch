@@ -168,7 +168,7 @@ struct BirthdayWords: View {
     var body: some View {
         if let day {
             let known = chart.details.timeKnown, at = known ? chart.details.instant() : day.sunrise, clock = Clock(day)
-            Top(title: "It was a \(Tradition.english.weekday(day.weekday)).", line: "Hindu days begin at sunrise. This is how the almanac described yours.")
+            Top(title: "It was a \(Tradition.english.weekday(day.weekday))", line: "Hindu days begin at sunrise. This is how the almanac described yours.")
             Arrive { DayArc(day: day, at: known ? at : nil, progress: $0) }.frame(height: 176).padding(.bottom, 24)
             Facts([("Sunrise", clock.time(day.sunrise)), ("Sunset", clock.time(day.sunset)), known ? ("You", clock.time(at)) : nil, ("Season", ["Vasanta": "Spring", "Grishma": "Summer", "Varsha": "The rains", "Sharad": "Autumn", "Hemanta": "Early winter", "Shishira": "Deep winter"][day.lunar.ritu] ?? day.lunar.ritu)])
             Block("The almanac that minute", known ? "How far through each one you were born." : "Your birth time is unknown, so this is at sunrise.") {
@@ -218,7 +218,7 @@ private struct DayArc: View {
                 Path { p in p.addLines((0...100).map { let x = set + (1 - set) * Double($0) / 100; return CGPoint(x: 4 + (geo.size.width - 8) * x, y: y(x)) }) }.trim(from: 0, to: progress).stroke(Color(nsColor: .systemIndigo), style: StrokeStyle(lineWidth: 6, lineCap: .round))
                 if let at {
                     let x = min(max(at.timeIntervalSince(day.sunrise) / whole, 0), 1), up = x < set
-                    SmallSphere(graha: up ? .sun : .moon, size: 48).position(x: geo.size.width * x, y: y(x)).opacity(progress)
+                    SmallSphere(graha: up ? .sun : .moon, elongation: day.elongation(at: at), size: 48).position(x: geo.size.width * x, y: y(x)).opacity(progress)
                     Text("You").type(.body, .bold).position(x: geo.size.width * x, y: y(x) + (up ? 38 : -38)).opacity(progress)
                 }
             }
