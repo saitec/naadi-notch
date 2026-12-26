@@ -212,7 +212,7 @@ func glass(_ view: some View, _ parts: [(String, NSPoint, CGRect)], _ folder: UR
         let over = look(patch)
         guard !calm.isEmpty, !over.isEmpty else { print("  QUIET \(name): no picture"); bad += 1; continue }
         let drift = mean(calm.joined().map { $0 }) - mean(first.joined().map { $0 }), lift = mean(over.joined().map { $0 }) - mean(calm.joined().map { $0 })
-        let good = lift > 6 && lift < 48 && grain(over) < grain(calm) * 1.35 + 0.3 && grain(over) > grain(calm) * 0.6 - 0.3
+        let good = name.contains("behind") ? abs(lift) < 2 : lift > 6 && lift < 48 && grain(over) < grain(calm) * 1.35 + 0.3 && grain(over) > grain(calm) * 0.6 - 0.3
         if !good { bad += 1 }
         print(String(format: "  %@ glass %@: brightness %.1f to %.1f, by itself %.1f, sharpness %.2f to %.2f", good ? "ok   " : "QUIET", name, mean(calm.joined().map { $0 }), mean(over.joined().map { $0 }), drift, grain(calm), grain(over)))
         for (what, rows) in [("off", calm), ("on ", over)] {
@@ -324,8 +324,14 @@ func run() throws {
         print("reduce transparency \(NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)")
         var bad = glass(settings(store, .awards).frame(width: 980, height: 700),
                         [("card over the Moon", NSPoint(x: 800, y: 560), CGRect(x: 730, y: 508, width: 176, height: 80)), ("card", NSPoint(x: 600, y: 560), CGRect(x: 504, y: 508, width: 176, height: 80)),
-                         ("bar", NSPoint(x: 280, y: 628), CGRect(x: 248, y: 608, width: 64, height: 40))], folder)
-        bad += glass(settings(store, .discover).frame(width: 980, height: 700), [("round button", NSPoint(x: 936, y: 250), CGRect(x: 924, y: 238, width: 24, height: 24))], folder)
+                         ("bar", NSPoint(x: 280, y: 652), CGRect(x: 248, y: 634, width: 64, height: 36)), ("card behind the bar", NSPoint(x: 366, y: 652), CGRect(x: 276, y: 600, width: 184, height: 24))], folder)
+        bad += glass(settings(store, .discover).frame(width: 980, height: 700), [("round button", NSPoint(x: 916, y: 250), CGRect(x: 900, y: 234, width: 32, height: 32))], folder)
+        let pair = ZStack {
+            Color(white: 0.12)
+            Button("Continue") {}.buttonStyle(BigButton()).position(x: 120, y: 60)
+            Button("Next", systemImage: "chevron.right") {}.buttonStyle(RoundButton(size: 40)).position(x: 320, y: 60)
+        }
+        bad += glass(pair.frame(width: 440, height: 120), [("main button", NSPoint(x: 120, y: 60), CGRect(x: 80, y: 46, width: 80, height: 28)), ("round button alone", NSPoint(x: 320, y: 60), CGRect(x: 306, y: 46, width: 28, height: 28))], folder)
         print("glass that went wrong: \(bad)")
         return
     }
