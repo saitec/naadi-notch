@@ -165,6 +165,8 @@ struct Studio<Page: View, Sheet: View>: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
+                // Nothing but night shows round the page when it steps back.
+                Ink.page.opacity(grown ? 1 : 0).ignoresSafeArea().allowsHitTesting(false)
                 page
                     .environment(\.openRoom) { room, from in
                         opening = Unfolding(room: room, from: from)
@@ -299,7 +301,7 @@ struct SwitchTile: View {
                 HStack(alignment: .top) {
                     Lamp(icon: icon, colour: colour, isOn: isOn)
                     Spacer(minLength: 0)
-                    Text(isOn ? "On" : "Off").type(.note, .semibold).foregroundStyle(isOn ? Ink.words : Ink.line).contentTransition(.opacity)
+                    Text(isOn ? "On" : "Off").type(.note, .semibold).foregroundStyle(isOn ? Ink.words : Ink.soft).contentTransition(.opacity)
                 }
                 Spacer(minLength: 16)
                 Text(title).type(.lead, .semibold).foregroundStyle(Ink.words).lineLimit(1).minimumScaleFactor(0.8)

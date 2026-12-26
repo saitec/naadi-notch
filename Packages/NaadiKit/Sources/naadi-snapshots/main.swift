@@ -240,7 +240,7 @@ func run() throws {
                 shoot(window, "live-medal-spun")
             }
             if page == .notch {
-                press(window, 490, 171)
+                press(window, 490, 204)
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 1))
                 shoot(window, "live-notch-open")
             }

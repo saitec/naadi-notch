@@ -811,7 +811,7 @@ struct SourcesChapter: View {
                         Spacer(minLength: 0)
                         Image(systemName: "arrow.up.right").type(.note, .bold).foregroundStyle(Ink.soft)
                     }
-                    .multilineTextAlignment(.leading).padding(24).background(Color(nsColor: .quaternarySystemFill), in: .rect(cornerRadius: 24, style: .continuous)).contentShape(.rect(cornerRadius: 24))
+                    .multilineTextAlignment(.leading).panel().contentShape(.rect(cornerRadius: 24))
                 }
                 .buttonStyle(Press())
             }

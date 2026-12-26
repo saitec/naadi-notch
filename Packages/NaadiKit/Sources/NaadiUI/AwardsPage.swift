@@ -142,7 +142,7 @@ struct AwardRoom: View {
         let award = awards[at]
         HStack(spacing: 0) {
             LargeMedal(award: award).id(award.id).frame(width: 400).frame(maxHeight: .infinity).transition(.opacity)
-                .overlay(alignment: .bottom) { Text("Drag it, or click to turn it over").type(.note).foregroundStyle(Ink.line).padding(.bottom, 24) }
+                .overlay(alignment: .bottom) { Text("Drag it, or click to turn it over").type(.note).foregroundStyle(Ink.soft).padding(.bottom, 24) }
             VStack(alignment: .leading, spacing: 0) {
                 ScrollView {
                     words(award).padding(.top, 64).padding(.bottom, 24).frame(maxWidth: .infinity, alignment: .leading)
