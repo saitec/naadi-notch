@@ -137,6 +137,46 @@ func run() throws {
         print("window-settings \(window.title) \(window.frame.size) toolbar items: \(window.toolbar?.items.count ?? -1)")
         window.close()
     }
+    // Only when asked for by name: the window on a real screen, with real glass, pressed and photographed.
+    if CommandLine.arguments.dropFirst(2).contains("live") {
+        func shoot(_ window: NSWindow, _ name: String) {
+            let camera = Process()
+            camera.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            camera.arguments = ["-x", "-o", "-l\(window.windowNumber)", folder.appendingPathComponent(name + ".png").path]
+            try? camera.run()
+            camera.waitUntilExit()
+            print(name, camera.terminationStatus)
+        }
+        func press(_ window: NSWindow, _ x: CGFloat, _ y: CGFloat) {
+            let at = NSPoint(x: x, y: window.frame.height - y)
+            for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                window.sendEvent(NSEvent.mouseEvent(with: kind, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.03))
+            }
+        }
+        NSApplication.shared.setActivationPolicy(.regular)
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        for page in SettingsPage.allCases {
+            let window = NSWindow(contentRect: NSRect(x: 20, y: 20, width: 980, height: 700), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.appearance = NSAppearance(named: .darkAqua)
+            window.title = "Settings"
+            window.dressForSettings(settings(store, page))
+            window.makeKeyAndOrderFront(nil)
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 2.5))
+            shoot(window, "live-\(page)")
+            if page == .discover {
+                press(window, 300, 300)
+                for i in 0..<4 { shoot(window, "live-opening-\(i)") }
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 2))
+                shoot(window, "live-tour")
+                window.sendEvent(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53)!)
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 1))
+                shoot(window, "live-closed")
+            }
+            window.close()
+        }
+    }
     try render(HStack(spacing: 0) { ForEach(Graha.allCases, id: \.self) { Sphere($0, elongation: 110).frame(width: 220, height: 220) } }.background(.black), "planets", folder)
     // Longest text the pages have to hold, on a Chandrashtama night.
     store.birth = BirthDetails(year: 1990, month: 4, day: 5, timeKnown: false, place: delhi)
