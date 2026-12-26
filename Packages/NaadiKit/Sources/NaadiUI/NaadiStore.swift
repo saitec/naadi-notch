@@ -21,6 +21,8 @@ public final class NaadiStore: ObservableObject {
     }
     /// The birth chart read whole, for the report.
     public private(set) var analysis: ChartAnalysis?
+    /// The chapter the report should turn to next. The report clears it.
+    @Published public var chapter: ReportChapter?
     @Published public private(set) var errorText: String?
     /// Ticks twice a minute while the app runs, so "now" markers move.
     @Published public private(set) var now = Date()

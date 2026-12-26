@@ -143,8 +143,8 @@ private struct Bench {
         for i in 1..<6 { base.append(top[i - 1] + tall[i - 1] + 2 + pose.open[i - 1]); top.append(base[i] + Self.thick[i]) }
         (self.base, self.top) = (base, top)
         let wide = 2 * Self.half * (abs(cosA) + abs(sinA)) * 0.965, high = wide * sinT + (top[5] + 14) * cosT
-        let fit = min(size.width * 0.95 / wide, size.height * 0.86 / high)
-        scale = fit * min(pose.zoom, size.width * 0.99 / wide / fit, size.height * 0.92 / high / fit)
+        let fit = min(size.width * 0.89 / wide, size.height * 0.86 / high)
+        scale = fit * min(pose.zoom, size.width * 0.96 / wide / fit, size.height * 0.92 / high / fit)
         reach = size.width / 2 / scale
         let middle = (8 - top[5] - 4) / 2 * cosT, own = -(top[pose.layer] + (pose.layer < 5 ? 22 : 0)) * cosT
         origin = CGPoint(x: size.width / 2, y: size.height * 0.48 - (middle + (own - middle) * pose.aim * 0.4) * scale)
@@ -318,7 +318,7 @@ private struct Pen {
         let plate = Path(roundedRect: CGRect(x: -78, y: 2.6, width: 42, height: 10.6), cornerRadius: 2)
         c.fill(plate, with: .color(grey(0.07))); c.stroke(plate, with: line(0.4), lineWidth: 0.4)
         var name = c
-        name.translateBy(x: -57, y: 8); name.scaleBy(x: 0.18, y: 0.18)
+        name.translateBy(x: -57, y: 7.1); name.scaleBy(x: 0.18, y: 0.18)
         name.draw(Text("நாடி").font(.system(size: 40, weight: .bold)).foregroundStyle(.white.opacity(0.9)), at: .zero)
         for x in [-75.0, -39] { c.fill(Path(ellipseIn: CGRect(x: x - 0.6, y: 7.3, width: 1.2, height: 1.2)), with: line(0.7)) }
         let marks = Path { p in for i in 0...24 { let x = -26 + Double(i) * 4.5; p.move(to: CGPoint(x: x, y: 16)); p.addLine(to: CGPoint(x: x, y: i % 6 == 0 ? 10 : 13)) } }

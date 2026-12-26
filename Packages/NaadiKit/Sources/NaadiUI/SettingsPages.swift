@@ -92,12 +92,13 @@ extension NSWindow {
 }
 
 public enum SettingsPage: Int, CaseIterable, Identifiable, Sendable {
-    case home, discover, notch, extras, you
+    case home, discover, awards, notch, extras, you
     public var id: Int { rawValue }
-    var title: String { ["Home", "Discover", "The notch", "Extras", "You"][rawValue] }
+    var title: String { ["Home", "Explore", "Awards", "The notch", "Extras", "You"][rawValue] }
+    var icon: String { ["house.fill", "sparkle.magnifyingglass", "medal.fill", "macbook", "square.grid.2x2.fill", "person.crop.circle.fill"][rawValue] }
 }
 
-/// Five places in one room. The system's toolbar carries the way between them, so macOS gives it its own glass.
+/// Six places in one room, and a bar of glass at the foot to move between them.
 public struct SettingsPages: View {
     @ObservedObject var store: NaadiStore
     let notch: NotchOptions
@@ -108,6 +109,7 @@ public struct SettingsPages: View {
     let quit: () -> Void
     private let shown: Room?
     @State private var page: SettingsPage
+    @State private var awards: [Award] = []
 
     public init(store: NaadiStore = .shared, page: SettingsPage = .home, notch: NotchOptions, extras: [Extra], offers: [Offer] = [], version: String, openReport: @escaping () -> Void, quit: @escaping () -> Void) {
         self.init(store: store, page: page, notch: notch, extras: extras, offers: offers, version: version, shown: nil, openReport: openReport, quit: quit)
@@ -119,10 +121,10 @@ public struct SettingsPages: View {
         _page = State(initialValue: page)
     }
 
-    /// Pictures only: the same window with a sheet already open. "birth", "stars", "science", "tour-0" to "tour-6", or an offer's id.
+    /// Pictures only: the same window with a sheet already open. "birth", "stars", "science", "tour-0" to "tour-6", "award-" and its id, or an offer's id.
     public func showing(_ name: String) -> SettingsPages {
         let stop = name.hasPrefix("tour-") ? TourStop(rawValue: Int(name.dropFirst(5)) ?? 0) : nil
-        let room: Room = name == "birth" ? .birth : name == "stars" ? .stars : name == "science" ? .science : stop.map { .tour($0) } ?? .offer(name)
+        let room: Room = name == "birth" ? .birth : name == "stars" ? .stars : name == "science" ? .science : stop.map { .tour($0) } ?? (name.hasPrefix("award-") ? .award(String(name.dropFirst(6))) : .offer(name))
         return SettingsPages(store: store, page: page, notch: notch, extras: extras, offers: offers, version: version, shown: room, openReport: openReport, quit: quit)
     }
 
@@ -133,33 +135,38 @@ public struct SettingsPages: View {
                           light: store.reading?.colours.first.map { Color($0) } ?? Ink.accent)
                 ScrollView {
                     Together {
-                        content.frame(maxWidth: 1000).padding(.horizontal, 36).padding(.top, 16).padding(.bottom, 48).frame(maxWidth: .infinity)
+                        if page == .discover { content.padding(.bottom, 110) } else { content.padding(.top, 16).padding(.bottom, 110).column() }
                     }
                 }
                 .scrollIndicators(.automatic)
+                .ignoresSafeArea(edges: page == .discover ? .top : [])
                 .id(page).transition(.opacity)
             }
+            .overlay(alignment: .bottom) { TabBar(page: $page).padding(.bottom, 18) }
         } sheet: { room, done in
             sheet(room, done)
         }
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Picker("Page", selection: Binding(get: { page }, set: { next in withAnimation(Glide.quick) { page = next } })) {
-                    ForEach(SettingsPage.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented).labelsHidden()
-            }
+        .task(id: "\(store.birth.hashValue)\(store.ayanamsa.rawValue)\(store.place.hashValue)\(store.reading?.panchang.window.start.timeIntervalSince1970 ?? 0)") {
+            guard let analysis = store.analysis, store.birth != nil, let place = store.todayPlace else { awards = []; return }
+            let now = store.now, ayanamsa = store.ayanamsa
+            let found = await Task.detached(priority: .userInitiated) { try? Award.found(analysis, Depth(analysis, now: now, ayanamsa: ayanamsa), today: place, now: now, ayanamsa: ayanamsa) }.value
+            if !Task.isCancelled { awards = found ?? [] }
         }
-        .toolbarBackground(.hidden, for: .windowToolbar)
         .foregroundStyle(Ink.words)
         .naadi(store)
         .preferredColorScheme(.dark)
     }
 
+    private func read(_ chapter: ReportChapter) {
+        store.chapter = chapter
+        openReport()
+    }
+
     @ViewBuilder private var content: some View {
         switch page {
-        case .home: HomePage(store: store, openReport: openReport)
-        case .discover: DiscoverPage(store: store, offers: offers)
+        case .home: HomePage(store: store, awards: awards, see: { withAnimation(Glide.quick) { page = .awards } }, read: read)
+        case .discover: DiscoverPage(store: store, offers: offers, awards: awards, read: read)
+        case .awards: AwardsPage(store: store, awards: awards)
         case .notch: NotchPage(store: store, options: notch)
         case .extras: ExtrasPage(extras: extras)
         case .you: YouPage(store: store, version: version, quit: quit)
@@ -172,6 +179,7 @@ public struct SettingsPages: View {
         case .stars: SheetForm(title: "The sky, measured", line: "How this app reads the stars, and how close it gets.") { SkyPage(store: store) }
         case .science: ScrollView { AboutPage(store: store, version: version).frame(maxWidth: 640, alignment: .leading).padding(44).frame(maxWidth: .infinity) }
         case .tour(let stop): GuidedTour(stop: stop, reading: store.reading, analysis: store.analysis, now: store.now, done: done)
+        case .award(let id): if !awards.isEmpty { AwardRoom(awards: awards, id: id, now: store.now, read: read) }
         case .offer(let id): if let offer = offers.first(where: { $0.id == id }) { OfferRoom(offer: offer, done: done) }
         }
     }

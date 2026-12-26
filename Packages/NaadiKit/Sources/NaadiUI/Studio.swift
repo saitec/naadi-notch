@@ -40,7 +40,8 @@ struct StudioSky: View {
     private var spot: (x: CGFloat, y: CGFloat, scale: CGFloat, dim: Double) {
         switch page {
         case .home: return (0.79, 0.31, 0.66, 1)
-        case .discover: return (0.95, 0.10, 0.62, 0.8)
+        case .discover: return (0.95, 0.80, 0.40, 0.4)
+        case .awards: return (0.10, 0.96, 0.70, 0.5)
         case .notch: return (0.50, 1.10, 1.30, 0.7)
         case .extras: return (0.04, 0.88, 0.78, 0.7)
         case .you: return (0.90, 0.24, 0.46, 0.9)
@@ -135,7 +136,7 @@ private struct SkyPane: ViewModifier {
 
 /// What a card can open into.
 enum Room: Equatable {
-    case birth, stars, science, tour(TourStop), offer(String)
+    case birth, stars, science, tour(TourStop), award(String), offer(String)
 
     var size: CGSize {
         switch self {
@@ -143,6 +144,7 @@ enum Room: Equatable {
         case .stars: return CGSize(width: 640, height: 640)
         case .science: return CGSize(width: 820, height: 900)
         case .tour: return CGSize(width: 900, height: 640)
+        case .award: return CGSize(width: 860, height: 600)
         case .offer: return CGSize(width: 620, height: 480)
         }
     }

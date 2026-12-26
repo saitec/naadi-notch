@@ -305,6 +305,8 @@ if CommandLine.arguments.contains("divisions") {
     exit(0)
 }
 let deepNow = at(delhi, 2026, 6, 1)
+var medalCounts: [Int] = [], medalTime = 0.0
+extension Award.State { func short(_ now: Date) -> String { switch self { case .earned(let d): return "earned \(d.formatted(.dateTime.year()))"; case .now(let w): return "now to \(w.end.formatted(.dateTime.year()))"; case .ahead(let d): return "ahead \(d.formatted(.dateTime.year()))" } } }
 var wordCounts: [Int] = []
 for chart in births {
     let a = ChartAnalysis(chart), d = try Depth(a, now: deepNow)
@@ -329,6 +331,20 @@ for chart in births {
         check(!piece.reasons.isEmpty && piece.reasons.allSatisfy { !$0.source.isEmpty && !$0.text.isEmpty }, "no source for \(piece.title)")
         check((piece.text + [piece.title, piece.life]).allSatisfy { $0.unicodeScalars.allSatisfy { $0.value < 0x250 || $0.value == 0x202F } && !$0.contains("  ") && !$0.contains("..") }, "words of \(piece.title)")
     }
+    // Medals: enough of them, none without a reason, none that claims what has not happened.
+    let medalStart = Date(), medals = try Award.found(a, d, today: chart.details.place, now: deepNow)
+    medalTime = max(medalTime, Date().timeIntervalSince(medalStart)); medalCounts.append(medals.count)
+    if ProcessInfo.processInfo.environment["MEDALS"] != nil { print("\n\(chart.details.year)"); for m in medals { print(" ", m.family, "|", m.title, "|", m.line, "|", m.state.short(deepNow), "| x\(m.times) |", m.reasons.map(\.source).joined(separator: "; ")) } }
+    check(Set(medals.map(\.id)).count == medals.count && Set(medals.map(\.title)).count == medals.count, "medals twice: \(medals.map(\.title))")
+    for m in medals {
+        check(!m.reasons.isEmpty && m.reasons.allSatisfy { !$0.source.isEmpty && !$0.text.isEmpty }, "no reason for \(m.id)")
+        check((m.title + m.line).unicodeScalars.allSatisfy { $0.value < 0x250 || $0.value == 0x202F } && !m.line.contains("  ") && !m.line.contains(".."), "words of \(m.id)")
+        switch m.state {
+        case .earned(let day): check(day <= deepNow, "\(m.id) earned in the future")
+        case .now(let w): check(w.contains(deepNow) && m.family == .now, "\(m.id) is not running")
+        case .ahead(let day): check(day > deepNow, "\(m.id) is not ahead")
+        }
+    }
     for look in anatomy.looks { check((a[look.to].sign - a[look.from].sign + 12) % 12 + 1 == look.across, "look \(look)") }
     check(d.roles.count == 7 && d.elements.map(\.count).reduce(0, +) == 9, "roles")
 }
@@ -345,6 +361,7 @@ print("Largest difference from JPL DE421:")
 for (name, seconds) in worst.sorted(by: { $0.key < $1.key }) { print("  \(name): \(String(format: "%.1f", seconds)) s") }
 print("Strength spread over \(readings) readings:", DayStrength.allCases.map { "\($0.label) \(100 * (strengths[$0] ?? 0) / readings)%" }.joined(separator: ", "))
 print("Sweep took \(String(format: "%.1f", Date().timeIntervalSince(clockStart))) s")
+print("Medals: \(medalCounts.min()!) to \(medalCounts.max()!) a chart, slowest \(Int(medalTime * 1000)) ms")
 print("The chart taken apart is \(wordCounts.min()!) to \(wordCounts.max()!) words")
 print(failures == 0 ? "PASS  \(checks) checks" : "\(failures) of \(checks) checks failed")
 exit(failures == 0 ? 0 : 1)

@@ -78,6 +78,16 @@ public struct ReportView: View {
                     }
                 }
                 .scrollIndicators(.never)
+                .task(id: store.chapter) {
+                    guard let next = store.chapter else { return }
+                    // Chapters not drawn yet are only guessed at, so it is asked again once they are.
+                    for wait in [0.1, 0.4, 0.6] {
+                        try? await Task.sleep(for: .seconds(wait))
+                        guard !Task.isCancelled else { return }
+                        reader.scrollTo(next, anchor: .top)
+                    }
+                    store.chapter = nil
+                }
                 .overlay(alignment: .bottom) {
                     Guide(here: here) { next in
                         withAnimation(.smooth(duration: 0.7)) { reader.scrollTo(next, anchor: .top) }

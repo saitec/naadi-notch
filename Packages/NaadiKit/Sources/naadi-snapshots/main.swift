@@ -113,6 +113,9 @@ func run() throws {
     for (i, angle) in [25.0, 90, 140, 180, 250, 320].enumerated() {
         try render(Sphere(elongation: angle).frame(width: 240, height: 240).background(.black), "moon-\(i)", folder)
     }
+    let medals = try Award.found(store.analysis!, depth, today: delhi, now: store.now)
+    try render(MedalWall(awards: medals).frame(width: 1240, height: 1120).background(.black), "medals", folder, wait: 6)
+    try render(MedalWall(awards: Array(medals.prefix(14)), backs: true).frame(width: 1240, height: 420).background(.black), "medals-back", folder, wait: 2)
     let screens = [ScreenInfo(id: "a", name: "Built-in", frame: CGRect(x: 0, y: 0, width: 1512, height: 982), hasNotch: true),
                    ScreenInfo(id: "b", name: "Studio Display", frame: CGRect(x: 1512, y: 0, width: 2560, height: 1440), hasNotch: false)]
     let options = NotchOptions(screens: screens, screen: .constant("b"), everywhere: .constant(false), look: .constant(.pill), opensOnHover: .constant(true),
@@ -125,15 +128,16 @@ func run() throws {
     func settings(_ store: NaadiStore, _ page: SettingsPage, offers: [Offer] = []) -> SettingsPages {
         SettingsPages(store: store, page: page, notch: options, extras: extras, offers: offers, version: "1.0", openReport: {}, quit: {})
     }
-    for (page, height) in [(SettingsPage.home, 1180.0), (.discover, 1420), (.notch, 1180), (.extras, 840), (.you, 1260)] {
+    for (page, height) in [(SettingsPage.home, 1760.0), (.discover, 1560), (.awards, 2480), (.notch, 1180), (.extras, 840), (.you, 1260)] {
         try render(settings(store, page).frame(width: 980, height: height).background(.black), "settings-\(page)", folder, wait: 1.5)
     }
     try render(settings(store, .home).frame(width: 860, height: 560).background(.black), "settings-small", folder, wait: 1.5)
     try render(settings(store, .discover, offers: [offer]).frame(width: 980, height: 1620).background(.black), "settings-offer", folder, wait: 1.5)
     let nobody = NaadiStore(defaults: UserDefaults(suiteName: suite + ".empty")!, live: false)
     try render(settings(nobody, .home).frame(width: 980, height: 760).background(.black), "settings-empty", folder, wait: 1.5)
+    try render(settings(nobody, .awards).frame(width: 980, height: 760).background(.black), "settings-empty-awards", folder, wait: 1.5)
     try render(settings(nobody, .you).frame(width: 980, height: 1200).background(.black), "settings-empty-you", folder, wait: 1.5)
-    for name in ["birth", "stars", "science", "sample"] + (0..<7).map({ "tour-\($0)" }) {
+    for name in ["birth", "stars", "science", "sample", "award-star", "award-saturn-long", "award-moon-home"] + (0..<7).map({ "tour-\($0)" }) {
         try render(settings(store, .discover, offers: [offer]).showing(name).frame(width: 980, height: 760).background(.black), "settings-sheet-\(name)", folder, wait: 1.5)
     }
     // The real settings window, title bar and all, off the edge of the screen.
@@ -186,7 +190,7 @@ func run() throws {
         print("reduce transparency \(screen.accessibilityDisplayShouldReduceTransparency), reduce motion \(screen.accessibilityDisplayShouldReduceMotion)")
         NSApplication.shared.setActivationPolicy(.regular)
         NSApplication.shared.activate(ignoringOtherApps: true)
-        for page in SettingsPage.allCases {
+        for page in SettingsPage.allCases where page != .extras && page != .you {
             let window = NSWindow(contentRect: NSRect(x: 20, y: 20, width: 980, height: 700), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             window.appearance = NSAppearance(named: .darkAqua)
@@ -196,7 +200,7 @@ func run() throws {
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 2.5))
             shoot(window, "live-\(page)")
             if page == .discover {
-                press(window, 300, 300)
+                press(window, 490, 437)
                 burst(window, "live-opening")
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 2))
                 shoot(window, "live-tour")
@@ -204,6 +208,24 @@ func run() throws {
                 burst(window, "live-closing")
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 1))
                 shoot(window, "live-closed")
+            }
+            if page == .discover {
+                for slide in 1...3 {
+                    press(window, 940, 250)
+                    RunLoop.main.run(until: Date(timeIntervalSinceNow: 1.5))
+                    shoot(window, "live-slide-\(slide)")
+                }
+            }
+            if page == .awards {
+                press(window, 640, 200)
+                burst(window, "live-medal")
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 2))
+                shoot(window, "live-medal-front")
+                press(window, 260, 350)
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.12))
+                shoot(window, "live-medal-turning")
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 1.5))
+                shoot(window, "live-medal-back")
             }
             if page == .notch {
                 press(window, 490, 210)
