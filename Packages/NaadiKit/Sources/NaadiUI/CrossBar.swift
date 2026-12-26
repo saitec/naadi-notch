@@ -56,9 +56,11 @@ struct BarSize {
 
 /// Where the eye rests. It never moves.
 struct FocusPill: View {
+    @Environment(\.naadiStill) private var still
+
     var body: some View {
         let shape = Capsule(style: .continuous)
-        Color.clear.glass(shape)
+        Group { if still { shape.fill(.white.opacity(0.16)) } else { Color.clear.glass(shape) } }
             // Light caught on the rim, brightest where it comes in and where it leaves.
             .overlay {
                 shape.strokeBorder(LinearGradient(stops: [.init(color: .white.opacity(0.96), location: 0), .init(color: .white.opacity(0.16), location: 0.35), .init(color: .white.opacity(0.08), location: 0.65), .init(color: .white.opacity(0.64), location: 1)],

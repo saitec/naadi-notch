@@ -194,7 +194,7 @@ struct TodayPage: View {
             BarItem("star", .symbol("star.fill"), tradition.star(star.index), "The Moon's star until \(clock.time(star.end))") { Limbs(reading: reading, now: now) },
         ]
         for one in reading.skips(at: now).prefix(2) {
-            out.append(BarItem(one.title, .symbol(one.icon), one.title, one.detail) {
+            out.append(BarItem(one.title, .symbol(one.icon), one.title, one.detail.firstSentence) {
                 Beside(word: "Skip", line: one.window.map { clock.range($0) } ?? "All day") { Lamp(icon: one.icon, colour: Ink.bad, isOn: true, size: 96) }.help(one.why)
             })
         }
@@ -211,6 +211,11 @@ extension DayReading {
         cautions.filter { ($0.window.map { $0.end > now } ?? true) && !["New starts", "Launches"].contains($0.short) }
             .reduce(into: [Caution]()) { list, one in if !list.contains(where: { $0.short == one.short }) { list.append(one) } }
     }
+}
+
+private extension String {
+    /// All the notch has room for. The rest is on hover.
+    var firstSentence: String { components(separatedBy: ". ").first.map { $0.hasSuffix(".") ? $0 : $0 + "." } ?? self }
 }
 
 /// The day's colours as lit balls, and its numbers under them.
@@ -399,7 +404,7 @@ struct TacticalPage: View {
         }]
         for one in p.muhurtas.filter({ $0.kind.isOnDial && $0.window.end > now }).sorted(by: { $0.window.start < $1.window.start }) {
             let live = one.window.contains(now)
-            out.append(BarItem(one.id, .symbol(one.kind.isGood ? "checkmark.circle.fill" : "hand.raised.fill"), one.kind.name, "\(clock.range(one.window)). \(one.kind.advice)", group: "dial") {
+            out.append(BarItem(one.id, .symbol(one.kind.isGood ? "checkmark.circle.fill" : "hand.raised.fill"), one.kind.name, clock.range(one.window), group: "dial") {
                 dial(one.id, live ? "Now" : "In", Self.span((live ? one.window.end : one.window.start).timeIntervalSince(now)))
             })
         }
@@ -410,7 +415,7 @@ struct TacticalPage: View {
             })
         }
         for one in reading.skips(at: now).prefix(3) {
-            out.append(BarItem("skip " + one.short, .symbol(one.icon), one.title, one.detail) {
+            out.append(BarItem("skip " + one.short, .symbol(one.icon), one.title, one.detail.firstSentence) {
                 Beside(word: "Skip", line: one.window.map { clock.range($0) } ?? "All day") { Lamp(icon: one.icon, colour: Ink.bad, isOn: true, size: 96) }.help(one.why)
             })
         }

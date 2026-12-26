@@ -225,7 +225,7 @@ struct Lamp: View {
     var size: CGFloat = 40
 
     var body: some View {
-        Image(systemName: icon).type(size > 48 ? .title : size > 40 ? .heading : .lead, .semibold).foregroundStyle(isOn ? .white : Ink.soft)
+        Image(systemName: icon).type(size > 128 ? .giant : size > 88 ? .large : size > 48 ? .title : size > 40 ? .heading : .lead, .semibold).foregroundStyle(isOn ? .white : Ink.soft)
             .frame(width: size, height: size)
             .background(isOn ? AnyShapeStyle(colour) : AnyShapeStyle(Ink.wash), in: Circle())
             .bloom(colour, 8, isOn ? 0.7 : 0)

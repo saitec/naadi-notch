@@ -16,29 +16,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26]
-        ref: ["${{ github.sha }}"]
-    runs-on: ${{ matrix.os }}
+        part: ["1- 2- 3- 4- 5- 6- 7- row-", "window-home window-planets", "window-report window-awards window-you", "window-discover window-notch window-extras", "feel notch", "feel"]
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ matrix.ref }}
-          fetch-depth: 0
       - uses: actions/cache@v4
         with:
           path: Packages/NaadiKit/.build
-          key: look-${{ matrix.os }}-${{ matrix.ref }}
-          restore-keys: look-${{ matrix.os }}-
+          key: look-macos-26-${{ github.sha }}
+          restore-keys: look-macos-26-
       - name: Draw
         run: |
           cd Packages/NaadiKit
           swift build --product naadi-snapshots 2>&1 | grep -E "error|Build" | sort -u | tail -80
           test ${PIPESTATUS[0]} -eq 0
-          .build/debug/naadi-snapshots /tmp/look $(cat ../../.github/look.txt)
+          .build/debug/naadi-snapshots /tmp/look ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: look-${{ matrix.os }}-${{ matrix.ref }}
+          name: look-${{ strategy.job-index }}
           path: /tmp/look
           retention-days: 2

@@ -222,7 +222,7 @@ extension SettingsPages {
 
     private func chapters(_ analysis: ChartAnalysis) -> [BarItem] {
         [BarItem("whole", .symbol("books.vertical.fill"), "The whole report", "\(ReportChapter.allCases.count) chapters. Every line says where it comes from.", act: .run("Open the report", { read(.opening) })) {
-            PageFan(analysis: analysis, now: store.now, side: 216, spread: true)
+            PageFan(analysis: analysis, now: store.now, side: 160, spread: true)
         }] + ReportChapter.shelf.map { one in
             BarItem(one.title, .symbol(one.icon), one.title, one.hook, tint: one.light, act: .run("Open", { read(one) })) {
                 ChapterPicture(chapter: one, analysis: analysis, now: store.now, award: awards.first { $0.id == "star" }).frame(maxHeight: .infinity)

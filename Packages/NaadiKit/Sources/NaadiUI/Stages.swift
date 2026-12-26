@@ -84,12 +84,12 @@ struct SkipStage: View {
     let cautions: [Caution]
     let clock: Clock
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 32) {
             ForEach(cautions.prefix(5), id: \.self) { one in
                 HStack(spacing: 16) {
-                    Image(systemName: one.icon).type(.heading, .semibold).frame(width: 56, height: 56).background(.white.opacity(0.16), in: Circle())
+                    Image(systemName: one.icon).type(.title, .semibold).frame(width: 72, height: 72).background(.white.opacity(0.16), in: Circle())
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(one.title).type(.lead, .bold).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(one.title).type(.title, .bold).reads().lineLimit(1).minimumScaleFactor(0.8)
                         Text(one.window.map { clock.range($0) + ". " + one.detail } ?? one.detail).type(.body).foregroundStyle(.white.opacity(0.96)).reads().lineLimit(2)
                     }
                 }
@@ -302,13 +302,13 @@ struct ChapterPicture: View {
                         VStack(spacing: 8) { SmallSphere(graha: one.graha, size: 20).frame(width: 16); Capsule().fill(one.graha.glow).frame(width: 16, height: 40 + CGFloat(one.dignity.lift) * 90) }
                     }
                 }
-            case .year: SmallSphere(graha: .sun, size: 208).offset(y: 78)
-            case .now: SmallSphere(graha: .saturn, size: 120)
-            case .checks: SmallSphere(graha: .mars, size: 240).offset(x: 56, y: 60)
+            case .year: SmallSphere(graha: .sun, size: 208)
+            case .now: SmallSphere(graha: .saturn, size: 184)
+            case .checks: SmallSphere(graha: .mars, size: 208)
             case .birthday: if let award { SmallMedal(award: award, size: 176) } else { SmallSphere(graha: .moon, size: 160) }
-            case .relations: HStack(spacing: -8) { SmallSphere(graha: .sun, size: 88); SmallSphere(graha: .saturn, size: 80) }
+            case .relations: HStack(spacing: -8) { SmallSphere(graha: .sun, size: 112); SmallSphere(graha: .saturn, size: 104) }
             case .lalKitab: chart(.north, 146)
-            default: Text("\(analysis.chart.details.birthNumber)").type(.poster, .bold, .rounded).foregroundStyle(.green)
+            default: Text("\(analysis.chart.details.birthNumber)").type(.poster, .bold, .rounded).foregroundStyle(.white).scaleEffect(1.8)
             }
         }
         .allowsHitTesting(false)
