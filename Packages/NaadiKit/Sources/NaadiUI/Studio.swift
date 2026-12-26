@@ -173,7 +173,7 @@ struct Studio<Page: View, Sheet: View>: View {
                         grown = false
                     }
                     .scaleEffect(grown && !reduceMotion ? 0.96 : 1)
-                    .allowsHitTesting(!grown).accessibilityHidden(grown)
+                    .allowsHitTesting(!grown).accessibilityHidden(grown).environment(\.isBehind, grown)
                 Color.black.opacity(grown ? 0.48 : 0).ignoresSafeArea().allowsHitTesting(grown).onTapGesture(perform: close).accessibilityHidden(true)
                 if let opening {
                     let to = place(opening.room, in: geo.size)

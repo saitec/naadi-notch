@@ -137,7 +137,7 @@ struct MockMac<Page: View>: View {
                 .overlay(alignment: .top) { UnevenRoundedRectangle(bottomLeadingRadius: 4, bottomTrailingRadius: 4).fill(Color(white: 0.32)).frame(width: 72, height: 4) } // drawn
                 .padding(.horizontal, -8)
         }
-        .allowsHitTesting(false)
+        .allowsHitTesting(false).environment(\.isBehind, true)
         .onAppear { withAnimation(Glide.drift.delay(0.3)) { pointed = true } }
     }
 

@@ -16,6 +16,9 @@ jobs:
         run: python3 scripts/check-design.py
       - name: Accuracy suite
         run: swift run -c release --package-path Packages/NaadiKit naadi-check
+      - name: Every button answers
+        run: swift run -c release --package-path Packages/NaadiKit naadi-snapshots /tmp/feel feel
+        timeout-minutes: 15
       - name: Build the app
         run: >
           xcodebuild build -project boringNotch.xcodeproj -scheme boringNotch

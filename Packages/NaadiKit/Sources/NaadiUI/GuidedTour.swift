@@ -194,7 +194,7 @@ struct PageFan: View {
                 }
             }
             .animation(reduceMotion ? nil : Glide.quick, value: spread)
-            .allowsHitTesting(false).accessibilityHidden(true)
+            .allowsHitTesting(false).accessibilityHidden(true).environment(\.isBehind, true)
         }
     }
 

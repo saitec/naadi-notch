@@ -48,6 +48,15 @@ extension View {
     }
 }
 
+private struct BehindKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// Under an open sheet, or part of a picture of the app: nothing here can be pressed.
+    var isBehind: Bool {
+        get { self[BehindKey.self] }
+        set { self[BehindKey.self] = newValue }
+    }
+}
+
 /// Tells `naadi-snapshots feel` where the buttons are, so it can try each one. Does nothing in the app.
 public struct Pressable: View {
     @MainActor public static var found: [UUID: CGRect] = [:]
@@ -55,9 +64,11 @@ public struct Pressable: View {
     let over: Bool
     @State private var id = UUID()
     @Environment(\.naadiStill) private var still
+    @Environment(\.isBehind) private var isBehind
+    @Environment(\.isEnabled) private var isEnabled
 
     public var body: some View {
-        if still {
+        if still, isEnabled, !isBehind {
             GeometryReader { geo in
                 Color.clear.onChange(of: geo.frame(in: .global), initial: true) { _, now in Self.found[id] = now }
             }

@@ -65,7 +65,11 @@ func feel(_ view: some View, _ name: String) -> Int {
     window.contentView = host
     window.setFrameOrigin(NSPoint(x: -6000, y: 0))
     window.orderBack(nil)
-    defer { window.close() }
+    defer {
+        window.contentView = nil
+        window.close()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+    }
     func rest(_ seconds: Double) { RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds)) }
     rest(1.5)
     welcome(host)
@@ -210,12 +214,27 @@ func run() throws {
         setvbuf(stdout, nil, _IOLBF, 0)
         var quiet = 0
         let only = CommandLine.arguments.last ?? ""
+        if only == "report" {
+            quiet += feel(settings(store, .discover, offers: [offer]).showing("tour-1").frame(width: 980, height: 760), "sheet tour-1")
+            quiet += feel(ReportView(store: store).frame(width: 1104, height: 824), "report")
+            quiet += feel(ReportView(store: store, only: .houses, depth: try Depth(store.analysis!, now: store.now)).frame(width: 1104), "report houses")
+            print("quiet buttons: \(quiet)")
+            exit(quiet == 0 ? 0 : 1)
+        }
         for page in NaadiPage.allCases { quiet += feel(notch(page), "notch \(page)") }
         if only == "notch" { return }
         for step in [NaadiOnboarding.Step.hello, .tour, .date, .time, .place, .star] { quiet += feel(NaadiOnboarding(store: store, step: step) {}.frame(width: 1512, height: 982), "setup \(step)") }
         for page in SettingsPage.allCases { quiet += feel(settings(store, page).frame(width: 984, height: 1600), "settings \(page)") }
+        for name in ["birth", "stars", "science", "sample", "award-star"] + (0..<7).map({ "tour-\($0)" }) {
+            quiet += feel(settings(store, .discover, offers: [offer]).showing(name).frame(width: 980, height: 760), "sheet \(name)")
+        }
+        let depth = try Depth(store.analysis!, now: store.now)
+        quiet += feel(ReportView(store: store).frame(width: 1104, height: 824), "report")
+        for one in ReportChapter.allCases {
+            quiet += feel(ReportView(store: store, only: one, stage: one == .anatomy ? 3 : 1, depth: depth).frame(width: 1104), "report \(one)")
+        }
         print("quiet buttons: \(quiet)")
-        return
+        exit(quiet == 0 ? 0 : 1)
     }
     for (page, height) in [(SettingsPage.home, 1760.0), (.discover, 1560), (.awards, 2480), (.notch, 1180), (.extras, 840), (.you, 1260)] {
         try render(settings(store, page).frame(width: 980, height: height).background(.black), "settings-\(page)", folder, wait: 1.5)
