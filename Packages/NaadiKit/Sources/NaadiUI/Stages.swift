@@ -39,11 +39,19 @@ struct DayStage: View {
 
     var body: some View {
         let clear = reading.clear(at: now), elongation = reading.panchang.elongation(at: now), lit = (1 - cos(elongation * .pi / 180)) / 2
-        VStack(spacing: 32) {
-            RingGauge(value: Double(reading.score) / 100, colour: .white, size: 320, line: 8) {
+        let moment = Moment(reading, at: now)
+        VStack(spacing: 24) {
+            RingGauge(value: Double(reading.score) / 100, colour: .white, size: 280, line: 8) {
                 // The drawing keeps a fifth of its frame for glow.
-                Sphere(elongation: elongation, stars: false).frame(width: 328, height: 328).frame(width: 264, height: 264)
+                Sphere(elongation: elongation, stars: false).frame(width: 288, height: 288).frame(width: 232, height: 232)
             }
+            // What to do this minute, in words and in colour.
+            HStack(spacing: 8) {
+                Image(systemName: moment.symbol).type(.lead, .bold).foregroundStyle(moment.colour)
+                Text("\(moment.word) until \(Clock(reading.panchang).time(moment.until))").type(.lead, .bold)
+                if let running = moment.running { Text(running.kind.name).type(.lead, .medium).foregroundStyle(.white.opacity(0.8)) }
+            }
+            .lineLimit(1).padding(.horizontal, 24).frame(height: 48).background(.black.opacity(0.48), in: .capsule).help(moment.said)
             HStack(alignment: .top, spacing: 0) {
                 figure("\(reading.score)", "", reading.strength.label)
                 figure(Self.short(clear.left), " h", "clear daylight left")

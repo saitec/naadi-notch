@@ -2,8 +2,8 @@
 //  Gallery.swift
 //  NaadiUI
 //
-//  The window: places across the top, what is in each down the middle, and one
-//  large picture beside it. Arrow keys, two fingers or a click move it. The
+//  The window: one large picture on the left, in its planet's light. On the right,
+//  on plain dark, every place across the top and what is in it below. Arrow keys, two fingers or a click move it. The
 //  light on the wall is the chosen thing's own planet.
 //
 
@@ -29,10 +29,14 @@ struct Gallery: View {
     var body: some View {
         let items = self.items(page), at = min(spots[page] ?? 0, items.count - 1), item = items[at], seen = items.first { $0.id == shown } ?? item
         GeometryReader { geo in
-            let anchor = (geo.size.width * 0.52).rounded(), bar: CGFloat = 112, slot = bar + 100, size = BarSize.window
-            let stage = CGRect(x: 48, y: bar + 48, width: anchor - 48 - size.pill.width / 2 - 32, height: geo.size.height - bar - 48 - 40)
+            // Colour on the left, words on the right. Nothing to read ever lies on the bright part.
+            let split = (geo.size.width * 0.46).rounded(), size = BarSize.window, tall = geo.size.height
+            let card = CGRect(x: 16, y: 16, width: split - 16, height: tall - 32), stage = CGRect(x: 40, y: 64, width: split - 64, height: tall - 104)
+            let left = split + 24, wide = geo.size.width - split - 48, slot: CGFloat = 200
             ZStack(alignment: .topLeading) {
+                Ink.slab
                 Backdrop(graha: seen.tint ?? light, place: CGPoint(x: page.rawValue, y: at))
+                    .clipShape(.corner(Corner.large)).frame(width: card.width, height: card.height).offset(x: card.minX, y: card.minY)
                 VStack(spacing: 16) {
                     Fit(ideal: Stage.size) {
                         ZStack { seen.stage().frame(width: Stage.size.width, height: Stage.size.height).id(seen.group ?? seen.id).transition(.opacity) }
@@ -41,13 +45,16 @@ struct Gallery: View {
                     button(seen, stage).frame(height: 40)
                 }
                 .frame(width: stage.width, height: stage.height).offset(x: stage.minX, y: stage.minY)
-                FocusPill().frame(width: size.pill.width, height: size.pill.height).offset(x: anchor - size.pill.width / 2, y: slot - size.pill.height / 2)
-                BarColumn(items: items, at: at, size: size, slot: slot, height: geo.size.height - 88) { i in i == at ? act(item, stage) : go(to: i) }
-                    .frame(width: geo.size.width - anchor + size.pill.width / 2 - 40)
+                BarRow(page: Binding(get: { page }, set: { turn(to: $0) }), width: wide).offset(x: left, y: 24)
+                Text(page.title).type(.lead, .semibold).foregroundStyle(.white.opacity(0.64)).frame(height: 24).offset(x: left + 16, y: 116).opacity(at == 0 ? 1 : 0)
+                    .animation(reduceMotion ? nil : Glide.fade, value: at).accessibilityHidden(true)
+                RoundedRectangle.corner(Corner.large).fill(Ink.wash).frame(width: wide, height: 96).offset(x: left, y: slot - 48).allowsHitTesting(false)
+                FocusPill().frame(width: size.pill.width, height: size.pill.height).offset(x: left + 16, y: slot - size.pill.height / 2)
+                BarColumn(items: items, at: at, size: size, slot: slot, height: tall - 72) { i in i == at ? act(item, stage) : go(to: i) }
+                    .frame(width: wide - 16)
                     .modifier(Arrival(from: way)).id(page)
-                    .offset(x: anchor - size.pill.width / 2)
-                BarRow(page: Binding(get: { page }, set: { turn(to: $0) }), anchor: anchor).offset(y: bar - 36)
-                keys(seen.tint ?? light).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(24)
+                    .offset(x: left + 16)
+                keys.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(24)
             }
             .background { Wheel(isOn: !isBehind) { across, down in across != 0 ? turn(by: across) : go(to: at + down) } }
             .focusable().focused($hasKeys).focusEffectDisabled()
@@ -107,23 +114,22 @@ struct Gallery: View {
 
     @ViewBuilder private func button(_ item: BarItem, _ stage: CGRect) -> some View {
         switch item.act {
-        case .none: Color.clear
+        case .none, .flip: Color.clear
         case .run(let name, _), .room(let name, _): Button(name) { act(item, stage) }.buttonStyle(Quiet(main: true))
-        case .flip(let on): Button(on.wrappedValue ? "Turn off" : "Turn on") { act(item, stage) }.buttonStyle(Quiet(main: !on.wrappedValue))
         }
     }
 
-    private func keys(_ graha: Graha) -> some View {
+    private var keys: some View {
         HStack(spacing: 16) {
             hint(["arrow.left", "arrow.right"], "Places")
             hint(["arrow.up", "arrow.down"], "Choose")
             hint(["return"], "Open")
         }
-        .type(.note, .semibold).foregroundStyle(graha.shade).allowsHitTesting(false).accessibilityHidden(true)
+        .type(.note, .semibold).foregroundStyle(.white.opacity(0.8)).allowsHitTesting(false).accessibilityHidden(true)
     }
     private func hint(_ icons: [String], _ name: String) -> some View {
         HStack(spacing: 4) {
-            ForEach(icons, id: \.self) { Image(systemName: $0).type(.caption, .bold).frame(width: 24, height: 24).background(.white.opacity(0.48), in: .rect(cornerRadius: 8, style: .continuous)) }
+            ForEach(icons, id: \.self) { Image(systemName: $0).type(.caption, .bold).frame(width: 24, height: 24).background(.white.opacity(0.16), in: .rect(cornerRadius: 8, style: .continuous)) }
             Text(name).padding(.leading, 4)
         }
     }
@@ -160,7 +166,7 @@ extension SettingsPages {
         let words = store.tradition, now = store.now, p = reading.panchang, clock = Clock(p), moment = Moment(reading, at: now), skips = reading.skips(at: now)
         var out = [
             BarItem("day", .moon(p.elongation(at: now)), reading.headline, words.dateLine(p, at: now)) { DayStage(reading: reading, now: now) },
-            BarItem("now", .symbol(moment.symbol), "\(moment.word) until \(clock.time(moment.until))", moment.advice) {
+            BarItem("now", .symbol(moment.symbol), "\(moment.word) until \(clock.time(moment.until))", moment.said) {
                 DayDial(reading: reading, now: now, size: 400, line: 20) {
                     VStack(spacing: 0) {
                         Text(moment.word).type(.giant, .bold)
@@ -168,7 +174,7 @@ extension SettingsPages {
                     }
                 }
             },
-            BarItem("wear", .symbol("paintpalette.fill"), "Wear \(reading.colours.prefix(2).map { $0.name.lowercased() }.joined(separator: " or "))", "Your numbers are \(reading.numbers.map(String.init).joined(separator: ", ")).") {
+            BarItem("wear", .colours(reading.colours), "Wear \(reading.colours.prefix(2).map { $0.name.lowercased() }.joined(separator: " or "))", "Your numbers are \(reading.numbers.map(String.init).joined(separator: ", ")).") {
                 Orbs(colours: reading.colours, numbers: reading.numbers, size: 200)
             },
         ]

@@ -376,14 +376,20 @@ fragment float4 liquid(Out in [[stage_in]], constant Clouds &u [[buffer(0)]]) {
     float3 c = mix(u.main.rgb, u.deep.rgb, smoothstep(0.35, 1.0, dark) * 0.9 * (1.0 - 0.6 * uv.y));
     c = mix(c, u.side.rgb, smoothstep(0.30, 0.95, hue) * 0.9 * (1.0 - smoothstep(0.35, 0.95, uv.y)) * (0.45 + 0.55 * uv.x));
     c = mix(c, mix(u.main.rgb, u.bright.rgb, 0.2), smoothstep(0.45, 1.0, pale) * (0.35 + 0.45 * uv.y));
-    // A ceiling, so white words read, before the light at the foot is laid over it.
-    float light = dot(pow(c, 2.2), float3(0.2126, 0.7152, 0.0722)) / 0.235;
+    // A ceiling, so white words read, before the light from above is laid over it.
+    float light = dot(pow(c, 2.2), float3(0.2126, 0.7152, 0.0722)) / 0.18;
     c *= pow(1.0 / pow(1.0 + light * light * light * light, 0.25), 1.0 / 2.2);
-    float rise = uv.y + 0.20 * (hill - 0.5) + 0.12 * (hue - 0.5);
-    c = mix(c, u.bright.rgb, pow(smoothstep(0.64, 1.06, rise), 1.25) * 0.96 * u.frame.w);
-    c = mix(c, u.cloud.rgb, smoothstep(0.90, 1.14, rise) * 0.92 * u.frame.w);
-    // In the notch the colour rises from below and is gone by the camera.
-    c *= mix(smoothstep(0.0, 0.85, uv.y), 1.0, u.frame.w);
+    float wave = 0.20 * (hill - 0.5) + 0.12 * (hue - 0.5);
+    if (u.frame.w > 0.5) {
+        // Beside the menu: light falls in from above, and the foot is dark, where the words are.
+        float fall = 1.0 - uv.y + wave;
+        c = mix(c, u.bright.rgb, pow(smoothstep(0.78, 1.14, fall), 1.25) * 0.80);
+        c = mix(c, u.cloud.rgb, smoothstep(0.98, 1.22, fall) * 0.60);
+        c = mix(c, float3(0.035, 0.035, 0.045), smoothstep(0.52, 1.0, uv.y + wave * 0.5) * 0.88);
+    } else {
+        // In the notch: behind the picture only, gone by the camera above and by the words beside it.
+        c *= smoothstep(0.0, 0.85, uv.y) * (1.0 - smoothstep(0.45, 1.0, uv.x));
+    }
     return float4(c + dither(in.position.xy), 1.0);
 }
 """

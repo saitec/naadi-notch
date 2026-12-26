@@ -14,7 +14,7 @@ import SwiftUI
 // MARK: - What a row is
 
 struct BarItem: Identifiable {
-    enum Face { case symbol(String), planet(Graha), moon(Double), medal(Award) }
+    enum Face { case symbol(String), planet(Graha), moon(Double), medal(Award), colours([DayColour]) }
     enum Act { case none, run(String, () -> Void), room(String, Room), flip(Binding<Bool>) }
 
     let id: String
@@ -43,13 +43,17 @@ struct BarItem: Identifiable {
 struct BarSize {
     /// From one resting row to the next, and from the chosen row to the first on either side.
     let row: CGFloat, above: CGFloat, below: CGFloat
+    /// Rows stop here, under whatever is above them.
+    let top: CGFloat
     let pill: CGSize
     let face: CGFloat
     let title: Step, line: Step
     let lines: Int
+    /// How large a row's words are while it is not the chosen one.
+    let rest: CGFloat
 
-    static let window = BarSize(row: 48, above: 160, below: 80, pill: CGSize(width: 72, height: 48), face: 32, title: .heading, line: .body, lines: 2)
-    static let notch = BarSize(row: 40, above: 44, below: 44, pill: CGSize(width: 56, height: 40), face: 28, title: .lead, line: .note, lines: 1)
+    static let window = BarSize(row: 48, above: 72, below: 80, top: 120, pill: CGSize(width: 72, height: 48), face: 32, title: .title, line: .body, lines: 2, rest: 0.64)
+    static let notch = BarSize(row: 40, above: 44, below: 44, top: 24, pill: CGSize(width: 56, height: 40), face: 28, title: .lead, line: .note, lines: 1, rest: 0.88)
 }
 
 // MARK: - The glass
@@ -90,7 +94,7 @@ struct BarColumn: View {
         ZStack(alignment: .topLeading) {
             Color.clear.allowsHitTesting(false)
             // Only the rows there is room for are ever made.
-            ForEach(items.indices.filter { middle($0) >= 24 && middle($0) <= height - 8 }, id: \.self) { i in
+            ForEach(items.indices.filter { middle($0) >= size.top && middle($0) <= height - 8 }, id: \.self) { i in
                 row(i).offset(y: middle(i) - tall(i) / 2).animation(reduceMotion ? nil : Glide.step, value: at)
             }
         }
@@ -106,26 +110,24 @@ struct BarColumn: View {
             HStack(spacing: 16) {
                 BarFace(face: item.face, size: size.face).scaleEffect(on ? 1 : 0.8).frame(width: size.pill.width)
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Text(item.title).type(size.title, on ? .bold : .semibold).lineLimit(1).minimumScaleFactor(0.7).reads().bloom(.white, 8, on ? 0.4 : 0)
-                        if let isOn = item.isOn {
-                            Text(isOn ? "On" : "Off").type(.note, .semibold).foregroundStyle(.white.opacity(isOn ? 0.96 : 0.64)).padding(.horizontal, 8).frame(height: 24)
-                                .background(.white.opacity(isOn ? 0.24 : 0.08), in: .capsule)
-                        }
-                    }
+                    Text(item.title).type(size.title, on ? .bold : .semibold).lineLimit(1).minimumScaleFactor(0.7)
                     if on, !item.line.isEmpty {
                         Rectangle().fill(LinearGradient(colors: [.white.opacity(0.64), .white.opacity(0)], startPoint: .leading, endPoint: .trailing)).frame(height: 1)
-                        Text(item.line).type(size.line, .medium).foregroundStyle(.white.opacity(0.96)).reads().lineLimit(size.lines).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
+                        Text(item.line).type(size.line, .medium).foregroundStyle(.white.opacity(0.8)).lineLimit(size.lines).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
                     }
                 }
-                .scaleEffect(on ? 1 : 0.88, anchor: .leading)
-                Spacer(minLength: 0)
+                .scaleEffect(on ? 1 : size.rest, anchor: .leading)
+                Spacer(minLength: item.isOn == nil ? 0 : 56)
             }
-            .foregroundStyle(.white).opacity(on ? 1 : max(0.92 - 0.06 * Double(abs(i - at)), 0.56))
+            .foregroundStyle(.white).opacity(on ? 1 : 0.88)
             .frame(height: tall(i)).contentShape(Rectangle())
             .animation(reduceMotion ? nil : Glide.grow, value: on)
         }
         .buttonStyle(Press(card: true)).id(item.id)
+        // A real switch, on its own row, so nothing has to be chosen first.
+        .overlay(alignment: .trailing) {
+            if case .flip(let on) = item.act { Toggle(item.title, isOn: on).toggleStyle(.switch).labelsHidden().tint(Ink.good).padding(.trailing, 16) }
+        }
         .accessibilityLabel(item.isOn == nil ? item.title : "\(item.title), \(item.isOn! ? "on" : "off")").accessibilityHint(item.line).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -135,43 +137,46 @@ struct BarFace: View {
     let size: CGFloat
     var body: some View {
         switch face {
+        case .colours(let all):
+            HStack(spacing: size * -0.32) { ForEach(all.prefix(2), id: \.self) { Circle().fill(Color($0)).overlay { Circle().stroke(.black.opacity(0.4), lineWidth: 1) }.frame(width: size * 0.64, height: size * 0.64) } }.frame(width: size, height: size)
         case .symbol(let name): Image(systemName: name).type(size > 28 ? .heading : .lead, .semibold).frame(width: size, height: size)
         case .planet(let graha): SmallSphere(graha: graha, size: size).frame(width: size, height: size)
         case .moon(let elongation): SmallSphere(graha: .moon, elongation: elongation, size: size)
-        case .medal(let award): SmallMedal(award: award, size: size + 8).frame(width: size, height: size)
+        case .medal(let award): SmallMedal(award: award, size: size + 16).frame(width: size, height: size)
         }
     }
 }
 
 // MARK: - Across
 
+/// Every place, always in the same spot and always named. A lit capsule slides to the chosen one.
 struct BarRow: View {
     @Binding var page: SettingsPage
-    /// Where the chosen one stands.
-    let anchor: CGFloat
-    static let step: CGFloat = 96
+    let width: CGFloat
+    static let height: CGFloat = 64
+    private var step: CGFloat { width / CGFloat(SettingsPage.allCases.count) }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            Color.clear.allowsHitTesting(false)
-            ForEach(SettingsPage.allCases) { one in
-                let on = one == page
-                Button { page = one } label: {
-                    VStack(spacing: 8) {
-                        Image(systemName: one.icon).type(.title, .semibold).frame(width: 48, height: 40).scaleEffect(on ? 1.12 : 0.8).bloom(.white, 12, on ? 0.9 : 0)
-                        Text(one.title).type(.note, .semibold).fixedSize().reads().opacity(on ? 1 : 0)
+        ZStack(alignment: .leading) {
+            RoundedRectangle.corner(Corner.medium).fill(Ink.raised).frame(width: step, height: Self.height)
+                .offset(x: CGFloat(page.rawValue) * step).animation(reduceMotion ? nil : Glide.step, value: page)
+            HStack(spacing: 0) {
+                ForEach(SettingsPage.allCases) { one in
+                    let on = one == page
+                    Button { page = one } label: {
+                        VStack(spacing: 4) {
+                            Image(systemName: one.icon).type(.heading, .semibold).frame(height: 24)
+                            Text(one.title).type(.caption, .semibold).lineLimit(1).minimumScaleFactor(0.8)
+                        }
+                        .foregroundStyle(.white).opacity(on ? 1 : 0.8).frame(width: step, height: Self.height).contentShape(Rectangle())
                     }
-                    .foregroundStyle(.white).opacity(on ? 1 : 0.72).frame(width: 88, height: 72).contentShape(Rectangle())
-                    .animation(reduceMotion ? nil : Glide.grow, value: on)
+                    .buttonStyle(Press()).keyboardShortcut(KeyEquivalent(Character("\(one.rawValue + 1)")), modifiers: .command)
+                    .accessibilityLabel(one.title).accessibilityAddTraits(on ? .isSelected : [])
                 }
-                .buttonStyle(Press()).keyboardShortcut(KeyEquivalent(Character("\(one.rawValue + 1)")), modifiers: .command).help(one.title)
-                .accessibilityLabel(one.title).accessibilityAddTraits(on ? .isSelected : [])
-                .offset(x: anchor - 44 + CGFloat(one.rawValue - page.rawValue) * Self.step)
-                .animation(reduceMotion ? nil : Glide.step, value: page)
             }
         }
-        .frame(height: 72).accessibilityElement(children: .contain).accessibilityLabel("Places")
+        .accessibilityElement(children: .contain).accessibilityLabel("Places")
     }
 }
 

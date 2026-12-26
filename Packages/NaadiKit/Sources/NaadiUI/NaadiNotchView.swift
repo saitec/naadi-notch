@@ -103,7 +103,7 @@ extension EnvironmentValues {
     }
 }
 
-/// Rows on the left, moving under one still piece of glass. What the chosen one is about, on the right.
+/// What the chosen row is about, on the left in its planet's light. The rows on the right, on black.
 struct NotchBar: View {
     let items: [BarItem]
     /// The day's planet, whose light this is unless a row brings its own.
@@ -118,7 +118,11 @@ struct NotchBar: View {
 
     var body: some View {
         let here = min(at, items.count - 1), item = items[here], slot = Self.size.height / 2
-        HStack(spacing: 16) {
+        HStack(spacing: 24) {
+            ZStack { item.stage().id(item.group ?? item.id).transition(.opacity) }
+                .frame(width: Self.picture, height: Self.size.height).animation(reduceMotion ? nil : Glide.fade, value: item.id)
+                // The light is behind the picture only. Above it is the camera, beside it the words, and both stay black.
+                .background { Backdrop(graha: item.tint ?? light, place: CGPoint(x: 0, y: here), rises: true).padding(EdgeInsets(top: -16, leading: -40, bottom: -24, trailing: -24)) }
             ZStack(alignment: .topLeading) {
                 FocusPill().frame(width: BarSize.notch.pill.width, height: BarSize.notch.pill.height).offset(y: slot - BarSize.notch.pill.height / 2)
                 BarColumn(items: items, at: here, size: .notch, slot: slot, height: Self.size.height) { i in
@@ -127,15 +131,8 @@ struct NotchBar: View {
             }
             .background { Wheel(isOn: !isBehind) { _, down in move(down) } }
             .onHover { if !isBehind { holds($0) } }
-            ZStack { item.stage().id(item.group ?? item.id).transition(.opacity) }
-                .frame(width: Self.picture, height: Self.size.height).animation(reduceMotion ? nil : Glide.fade, value: item.id)
         }
         .foregroundStyle(.white)
-        // The light rises from below and is gone by the top, where the notch meets the camera.
-        .background {
-            Backdrop(graha: item.tint ?? light, place: CGPoint(x: 0, y: here), rises: true)
-                .padding(.horizontal, -40).padding(.top, -16).padding(.bottom, -24)
-        }
         .onAppear { if row > 0 { at = row } }
         .onDisappear { holds(false) }
         .accessibilityAdjustableAction { move($0 == .increment ? 1 : -1) }
@@ -154,12 +151,12 @@ private struct Beside<Picture: View>: View {
     @ViewBuilder let picture: Picture
     var body: some View {
         HStack(spacing: 16) {
-            VStack(alignment: .trailing, spacing: 0) {
-                Text(word).type(.large, .bold).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
-                Text(line).type(.note, .semibold).foregroundStyle(.white.opacity(0.8)).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.trailing)
-            }
-            .frame(maxWidth: .infinity, alignment: .trailing)
             picture.frame(width: 136, height: 136)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(word).type(.large, .bold).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+                Text(line).type(.note, .semibold).foregroundStyle(.white.opacity(0.96)).lineLimit(2).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -176,7 +173,7 @@ struct TodayPage: View {
     var body: some View { NotchBar(items: items, light: reading.panchang.lord, at: $at) }
 
     private var items: [BarItem] {
-        let p = reading.panchang, clock = Clock(p), elongation = p.elongation(at: now), star = Panchang.current(p.nakshatras, at: now)
+        let p = reading.panchang, clock = Clock(p), elongation = p.elongation(at: now), star = Panchang.current(p.nakshatras, at: now), moment = Moment(reading, at: now)
         var out = [
             BarItem("day", .moon(elongation), reading.headline, tradition.dateLine(p, at: now)) {
                 Beside(word: "\(reading.score)", line: reading.strength.label) {
@@ -188,7 +185,15 @@ struct TodayPage: View {
                 .help(reading.meaning + "\n" + reading.reasons.joined(separator: "\n"))
                 .accessibilityElement(children: .ignore).accessibilityLabel("Day score \(reading.score) out of 100, \(reading.strength.label)")
             },
-            BarItem("wear", .symbol("paintpalette.fill"), "Wear \(reading.colours.prefix(2).map { $0.name.lowercased() }.joined(separator: " or "))", "Numbers \(reading.numbers.map(String.init).joined(separator: ", "))") {
+            BarItem("now", .symbol(moment.symbol), "\(moment.word) until \(clock.time(moment.until))", moment.said) {
+                DayDial(reading: reading, now: now) {
+                    VStack(spacing: 0) {
+                        Text(moment.word).type(.heading, .bold)
+                        Text(TacticalPage.span(moment.until.timeIntervalSince(now))).type(.note, .semibold).monospacedDigit().foregroundStyle(.white.opacity(0.8))
+                    }
+                }
+            },
+            BarItem("wear", .colours(reading.colours), "Wear \(reading.colours.prefix(2).map { $0.name.lowercased() }.joined(separator: " or "))", "Numbers \(reading.numbers.map(String.init).joined(separator: ", "))") {
                 Orbs(colours: reading.colours, numbers: reading.numbers, size: 80)
             },
             BarItem("star", .symbol("star.fill"), tradition.star(star.index), "The Moon's star until \(clock.time(star.end))") { Limbs(reading: reading, now: now) },
@@ -354,6 +359,8 @@ struct Moment {
     var word: String { running.map { $0.kind.isGood ? "Go" : "Wait" } ?? "Clear" }
     var colour: Color { running.map { $0.kind.isGood ? Ink.good : Ink.bad } ?? Ink.good }
     var symbol: String { running?.kind.isGood == false ? "hand.raised.fill" : "checkmark.circle.fill" }
+    /// The advice, with the name people know the hour by.
+    var said: String { running.map { "\($0.kind.name): \($0.kind.advice.prefix(1).lowercased() + $0.kind.advice.dropFirst())" } ?? advice }
     var advice: String { running?.kind.advice ?? next.map { "Free until \($0.kind.name)" } ?? "Free until sunrise" }
 }
 
@@ -399,7 +406,7 @@ struct TacticalPage: View {
 
     private var items: [BarItem] {
         let p = reading.panchang, clock = Clock(p), moment = Moment(reading, at: now)
-        var out = [BarItem("now", .symbol(moment.symbol), "\(moment.word) until \(clock.time(moment.until))", moment.advice, group: "dial") {
+        var out = [BarItem("now", .symbol(moment.symbol), "\(moment.word) until \(clock.time(moment.until))", moment.said, group: "dial") {
             dial(nil, moment.word, Self.span(moment.until.timeIntervalSince(now)))
         }]
         for one in p.muhurtas.filter({ $0.kind.isOnDial && $0.window.end > now }).sorted(by: { $0.window.start < $1.window.start }) {
@@ -425,11 +432,6 @@ struct TacticalPage: View {
     private func dial(_ chosen: String?, _ word: String, _ line: String) -> some View {
         let p = reading.panchang, clock = Clock(p)
         return HStack(spacing: 16) {
-            VStack(alignment: .trailing, spacing: 8) {
-                HStack(spacing: 8) { Text(clock.short(p.sunrise)); Image(systemName: "sunrise.fill") }.accessibilityLabel("Sunrise \(clock.time(p.sunrise))")
-                HStack(spacing: 8) { Text(clock.short(p.sunset)); Image(systemName: "sunset.fill") }.accessibilityLabel("Sunset \(clock.time(p.sunset))")
-            }
-            .type(.body, .semibold).monospacedDigit().foregroundStyle(.white.opacity(0.8)).frame(maxWidth: .infinity, alignment: .trailing)
             DayDial(reading: reading, now: now, chosen: chosen) {
                 VStack(spacing: 0) {
                     Text(word).type(.heading, .bold)
@@ -437,6 +439,11 @@ struct TacticalPage: View {
                 }
                 .lineLimit(1).minimumScaleFactor(0.7)
             }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) { Text(clock.short(p.sunrise)); Image(systemName: "sunrise.fill") }.accessibilityLabel("Sunrise \(clock.time(p.sunrise))")
+                HStack(spacing: 8) { Text(clock.short(p.sunset)); Image(systemName: "sunset.fill") }.accessibilityLabel("Sunset \(clock.time(p.sunset))")
+            }
+            .type(.body, .semibold).monospacedDigit().foregroundStyle(.white.opacity(0.8)).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

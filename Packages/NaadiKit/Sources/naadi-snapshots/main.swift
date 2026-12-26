@@ -378,7 +378,7 @@ func run() throws {
         for row in 0..<rows { try render(settings(store, page).environment(\.menuRow, row).frame(width: 1104, height: 720), "window-\(page)-" + String(format: "%02d", row), folder, wait: page == .planets ? 2.5 : page == .awards || row == 0 ? 2 : 0.8) }
     }
     for page in NaadiPage.allCases {
-        for row in 0..<(page == .chart ? 13 : 7) { try render(notch(page).environment(\.menuRow, row), "row-\(page)-" + String(format: "%02d", row), folder) }
+        for row in 0..<(page == .chart ? 13 : page == .today ? 8 : 7) { try render(notch(page).environment(\.menuRow, row), "row-\(page)-" + String(format: "%02d", row), folder) }
     }
     try render(settings(store, .home).frame(width: 860, height: 560).background(.black), "settings-small", folder, wait: 1.5)
     try render(settings(store, .discover, offers: [offer]).frame(width: 980, height: 760).background(.black), "settings-offer", folder, wait: 1.5)

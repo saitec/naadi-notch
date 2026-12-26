@@ -2,7 +2,7 @@
 //  Light.swift
 //  NaadiUI
 //
-//  The wall behind everything: a sheet of liquid in one planet's colours. It
+//  The light behind a picture: a sheet of liquid in one planet's colours. It
 //  flows slowly, leans away from the pointer, slides as the menu moves and
 //  changes colour with the chosen planet. It is drawn at half a point to the
 //  pixel, thirty times a second, and only while it can be seen.
@@ -13,16 +13,16 @@ import NaadiKit
 import SwiftUI
 
 extension Graha {
-    /// Its five colours on a wall: deep, main, a neighbour, bright, and the light at the foot.
-    /// All but the last two are held dark enough for white words.
+    /// Its five colours on a wall: deep, main, a neighbour, bright, and the light that falls on it.
+    /// All but the last two are held dark enough for white words. Rows and lines of text stay off it.
     var wall: [UInt32] {
         let all: [[UInt32]] = [
             [0xA82A00, 0xFF7A14, 0xFF4B3A, 0xFFC93C, 0xFFF3D6], // sun
             [0x0A4BD0, 0x3A84FF, 0x6C74FF, 0x66E4FF, 0xECF8FF], // moon
             [0x8A0A22, 0xE8322E, 0xFF3F78, 0xFF8E50, 0xFFE6DA], // mars
             [0x00604F, 0x0FA57C, 0x138FC4, 0x7DF0A8, 0xEDFFF1], // mercury
-            [0x8C4200, 0xDE8A16, 0xD9553C, 0xFFDB66, 0xFFF7DC], // jupiter
-            [0xA0186C, 0xF04A94, 0xA858F4, 0xFFA6BC, 0xFFEEF3], // venus
+            [0x8A2E10, 0xE8772A, 0xCC4672, 0xFFC46E, 0xFFF0D8], // jupiter
+            [0x6A1C78, 0xE24C9C, 0x7E5CF2, 0xFFB0C4, 0xFFF0F4], // venus
             [0x1A2796, 0x3D56EA, 0x7A48E6, 0x7CC0FF, 0xEEF2FF], // saturn
             [0x43128A, 0x8638E4, 0xCB45D2, 0xFF92DE, 0xFCEAFF], // rahu
             [0x06566A, 0x1294A6, 0x2A74D8, 0x74F0DC, 0xEAFFFB], // ketu
@@ -65,7 +65,7 @@ struct Backdrop: View {
     let graha: Graha
     /// Where the menu is: places across, rows down. The liquid follows, a little late.
     var place = CGPoint.zero
-    /// Fades to black at the top, for the notch.
+    /// Fades to black at the top and on the right, for the notch.
     var rises = false
     @Environment(\.naadiStill) private var still
     @Environment(\.isBehind) private var isBehind
