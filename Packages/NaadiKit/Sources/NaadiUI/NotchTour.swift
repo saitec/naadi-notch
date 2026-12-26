@@ -81,20 +81,19 @@ public struct NotchTour: View {
     }
 
     // A made-up person in Delhi, on today's real sky, at half past nine.
-    private static let delhi = Place(name: "New Delhi", latitude: 28.6358, longitude: 77.2245, timeZoneID: "Asia/Kolkata")
-    private static let morning = delhi.calendar.date(bySettingHour: 9, minute: 30, second: 0, of: Date()) ?? Date()
-    private static let example = try? Naadi.reading(at: morning, place: delhi, birth: BirthDetails(year: 1995, month: 1, day: 12, hour: 6, minute: 0, place: delhi), ayanamsa: .lahiri)
+    static let delhi = Place(name: "New Delhi", latitude: 28.6358, longitude: 77.2245, timeZoneID: "Asia/Kolkata")
+    static let morning = delhi.calendar.date(bySettingHour: 9, minute: 30, second: 0, of: Date()) ?? Date()
+    static let example = try? Naadi.reading(at: morning, place: delhi, birth: BirthDetails(year: 1995, month: 1, day: 12, hour: 6, minute: 0, place: delhi), ayanamsa: .lahiri)
 }
 
 /// The top half of a MacBook screen. The pointer goes to the notch and it opens.
-private struct MockMac<Page: View>: View {
+struct MockMac<Page: View>: View {
     let open: Bool
+    /// The real open notch is 640 by 190 points.
+    var scale: CGFloat = 0.70
     @ViewBuilder let page: Page
     @Environment(\.naadiStill) private var still
     @State private var pointed = false
-
-    /// The real open notch is 640 by 190 points.
-    private let scale: CGFloat = 0.70
 
     var body: some View {
         ZStack(alignment: .top) {

@@ -106,8 +106,20 @@ func run() throws {
                   Extra("speakers", icon: "airplayaudio", title: "Speakers and AirPlay", line: "Switch where the sound goes, from the notch.", isOn: .constant(true)),
                   Extra("levels", icon: "speaker.wave.2.fill", title: "Volume and brightness", line: "Shows them in the notch, not over your work.", asks: "Asks for Accessibility", isOn: .constant(false)),
                   Extra("battery", icon: "battery.75percent", title: "Battery", line: "Your charge, and a word when you plug in.", isOn: .constant(false))]
-    for (page, height) in [(SettingsPage.you, 1250.0), (.notch, 1500), (.extras, 1000), (.sky, 900), (.about, 6900)] {
-        try render(SettingsPages(store: store, page: page, notch: options, extras: extras, version: "1.0", openReport: {}, quit: {}).frame(width: 980, height: height).background(Color(nsColor: .windowBackgroundColor)), "settings-\(page)", folder, wait: 1)
+    let offer = Offer("sample", icon: "sparkles", title: "A sample offer", line: "Only in this picture. The app has none.", points: [("heart.fill", "One thing you would get"), ("calendar", "And another")], price: "Sample price", button: "Sample", act: {})
+    func settings(_ store: NaadiStore, _ page: SettingsPage, offers: [Offer] = []) -> SettingsPages {
+        SettingsPages(store: store, page: page, notch: options, extras: extras, offers: offers, version: "1.0", openReport: {}, quit: {})
+    }
+    for (page, height) in [(SettingsPage.home, 1180.0), (.discover, 1420), (.notch, 1180), (.extras, 840), (.you, 1260)] {
+        try render(settings(store, page).frame(width: 980, height: height).background(.black), "settings-\(page)", folder, wait: 1.5)
+    }
+    try render(settings(store, .home).frame(width: 860, height: 560).background(.black), "settings-small", folder, wait: 1.5)
+    try render(settings(store, .discover, offers: [offer]).frame(width: 980, height: 1620).background(.black), "settings-offer", folder, wait: 1.5)
+    let nobody = NaadiStore(defaults: UserDefaults(suiteName: suite + ".empty")!, live: false)
+    try render(settings(nobody, .home).frame(width: 980, height: 760).background(.black), "settings-empty", folder, wait: 1.5)
+    try render(settings(nobody, .you).frame(width: 980, height: 1200).background(.black), "settings-empty-you", folder, wait: 1.5)
+    for name in ["birth", "stars", "science", "sample"] + (0..<7).map({ "tour-\($0)" }) {
+        try render(settings(store, .discover, offers: [offer]).showing(name).frame(width: 980, height: 760).background(.black), "settings-sheet-\(name)", folder, wait: 1.5)
     }
     // The real settings window, title bar and all, off the edge of the screen.
     if CommandLine.arguments.count < 3 || CommandLine.arguments.dropFirst(2).contains(where: { "window-settings".hasPrefix($0) }) {
