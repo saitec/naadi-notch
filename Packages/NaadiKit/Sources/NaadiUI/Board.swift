@@ -29,6 +29,16 @@ public struct BoardChart: Equatable {
         elongation = gap < 0 ? gap + 360 : gap
     }
 
+    init(first: Int, hasLagna: Bool, signs: [Int], elongation: Double) { (self.first, self.hasLagna, self.signs, self.elongation) = (first, hasLagna, signs, elongation) }
+
+    /// The same sky with every sign cut finer, which makes another chart.
+    public init(_ analysis: ChartAnalysis, cut parts: Int) {
+        let birth = BoardChart(analysis)
+        first = Varga.sign(analysis.chart.ascendant ?? analysis.chart.longitudes[.moon]!, parts)
+        signs = analysis.placements.map { Varga.sign($0.longitude, parts) }
+        (hasLagna, elongation) = (birth.hasLagna, birth.elongation)
+    }
+
     /// 0 to 11.
     func house(_ planet: Int) -> Int { (signs[planet] - first + 12) % 12 }
 }
@@ -368,6 +378,8 @@ public struct Board: View {
     let small: Bool
     let press: (Int) -> Void
     let visit: (Graha) -> Void
+    /// Pressed while a planet is close: back up to the board.
+    let leave: () -> Void
     @State private var scene: BoardScene
     @State private var beat = 0
     @Environment(\.chartStyle) private var style
@@ -375,8 +387,8 @@ public struct Board: View {
     @Environment(\.isBehind) private var isBehind
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(_ chart: BoardChart, style: ChartStyle, picked: Int? = nil, near: Graha? = nil, small: Bool = false, press: @escaping (Int) -> Void = { _ in }, visit: @escaping (Graha) -> Void = { _ in }) {
-        (self.chart, self.picked, self.near, self.small, self.press, self.visit) = (chart, picked, near, small, press, visit)
+    public init(_ chart: BoardChart, style: ChartStyle, picked: Int? = nil, near: Graha? = nil, small: Bool = false, press: @escaping (Int) -> Void = { _ in }, visit: @escaping (Graha) -> Void = { _ in }, leave: @escaping () -> Void = {}) {
+        (self.chart, self.picked, self.near, self.small, self.press, self.visit, self.leave) = (chart, picked, near, small, press, visit, leave)
         _scene = State(initialValue: BoardScene(chart, style, small: small))
     }
 
@@ -402,7 +414,7 @@ public struct Board: View {
                 switch scene.hit(p, in: geo.size) {
                 case .planet(let one): visit(Graha(rawValue: one)!)
                 case .house(let one): press(one)
-                case nil: break
+                case nil: if near != nil { leave() }
                 }
             }
         }

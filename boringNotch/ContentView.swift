@@ -202,7 +202,7 @@ struct ContentView: View {
                             }
                         }
                         .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
-                        Button("In-depth report", action: openReport)
+                        Button("Your life", action: openLife)
                         //                    Button("Edit") { // Doesnt work....
                         //                        let dn = DynamicNotch(content: EditPanelView())
                         //                        dn.toggle()
@@ -267,8 +267,8 @@ struct ContentView: View {
         }
     }
 
-    private func openReport() {
-        ReportWindowController.shared.showWindow()
+    private func openLife() {
+        SettingsWindowController.shared.show(.life)
         vm.close()
     }
 
@@ -368,11 +368,11 @@ struct ContentView: View {
                 VStack {
                     switch coordinator.currentView {
                     case .naadi:
-                        NaadiNotchView(page: .today, openSettings: openNaadi, openReport: openReport, holds: { vm.isHoveringCalendar = $0 })
+                        NaadiNotchView(page: .today, openSettings: openNaadi, openLife: openLife, holds: { vm.isHoveringCalendar = $0 })
                     case .chart:
-                        NaadiNotchView(page: .chart, openSettings: openNaadi, openReport: openReport, holds: { vm.isHoveringCalendar = $0 })
+                        NaadiNotchView(page: .chart, openSettings: openNaadi, openLife: openLife, holds: { vm.isHoveringCalendar = $0 })
                     case .tactical:
-                        NaadiNotchView(page: .tactical, openSettings: openNaadi, openReport: openReport, holds: { vm.isHoveringCalendar = $0 })
+                        NaadiNotchView(page: .tactical, openSettings: openNaadi, openLife: openLife, holds: { vm.isHoveringCalendar = $0 })
                     case .home:
                         NotchHomeView(albumArtNamespace: albumArtNamespace)
                     case .shelf:

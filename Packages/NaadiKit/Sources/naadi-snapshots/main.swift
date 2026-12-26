@@ -265,30 +265,9 @@ func run() throws {
         let chart = store.reading!.chart, places = Graha.allCases.map { ($0, Int(chart.longitudes[$0]! / 30)) }
         try render(KundliChart(style: tradition.chart, first: chart.lagnaSign!, places: places, middle: tradition == .tamil ? "ராசி" : nil).naadi(store).frame(width: 420, height: 420).padding(40).background(.black), "chart-\(tradition.rawValue)", folder)
     }
-    // The chart taken apart for a northern chart, and for someone who doesn't know the time.
-    let sample = store.birth
-    for (name, birth, step) in [("north", sample, 1.0), ("north-stars", sample, 13), ("untimed", BirthDetails(year: 1990, month: 1, day: 15, timeKnown: false, place: delhi), 12), ("untimed-looks", BirthDetails(year: 1990, month: 1, day: 15, timeKnown: false, place: delhi), 11)] {
-        store.use(name.hasPrefix("north") ? .hindi : .tamil)
-        store.birth = birth
-        store.refresh(force: true, at: at(25, 9, 30))
-        try render(ReportView(store: store, only: .anatomy, stage: step, depth: try Depth(store.analysis!, now: store.now)).frame(width: 900, height: 700), "report-01-anatomy-\(name)", folder, wait: 0.6)
-    }
-    store.birth = sample
     store.use(.english)
     store.refresh(force: true, at: at(25, 9, 30))
-    // The report, a chapter at a time.
-    let depth = try Depth(store.analysis!, now: store.now)
-    for (i, stage) in [0.0, 0.45, 1].enumerated() {
-        try render(ReportView(store: store, only: .opening, stage: stage, depth: depth).frame(width: 1100, height: 920), "report-00-opening-\(i)", folder, wait: 1)
-    }
-    // The chart taken apart, a step at a time. A half step shows the reasons open.
-    for step in 0..<18 {
-        try render(ReportView(store: store, only: .anatomy, stage: Double(step), depth: depth).frame(width: 1100, height: 920), String(format: "report-01-anatomy-%02d", step), folder, wait: 0.6)
-    }
-    try render(ReportView(store: store, only: .anatomy, stage: 0.45, depth: depth).frame(width: 1100, height: 920), "report-01-anatomy-tilt", folder, wait: 0.6)
-    for one in ReportChapter.allCases.dropFirst(2) {
-        try render(ReportView(store: store, only: one, depth: depth).frame(width: 1100), String(format: "report-%02d-", one.rawValue) + "\(one)", folder, wait: 1)
-    }
+    func read() throws -> LifeRead { try LifeRead(store.analysis!, today: delhi, now: store.now, ayanamsa: store.ayanamsa) }
     try render(NaadiClosedView(store: store, notchWidth: 185, height: 32).padding(.horizontal, 14).background(.black), "5-closed", folder)
     try render(NaadiClosedView(store: store, notchWidth: 116, height: 24, hasCamera: false).padding(.horizontal, 14).background(.black, in: Capsule()), "5-pill", folder)
     for graha in [Graha.saturn, .rahu] {
@@ -308,7 +287,7 @@ func run() throws {
                                                ("south", .south, nil, nil, false), ("south-house", .south, 5, nil, false), ("notch-north", .north, 1, nil, true), ("notch-south", .south, 2, nil, true)] as [(String, ChartStyle, Int?, Graha?, Bool)] {
         try render(Board(table, style: style, picked: picked, near: near, small: small).environment(\.chartStyle, style).frame(width: small ? 288 : 640, height: small ? 176 : 720).background(.black), "board-" + name, folder, wait: 0.6)
     }
-    let medals = try Award.found(store.analysis!, depth, today: delhi, now: store.now)
+    let medals = try Award.found(store.analysis!, Depth(store.analysis!, now: store.now), today: delhi, now: store.now)
     try render(MedalWall(awards: medals).frame(width: 1240, height: 1120).background(.black), "medals", folder, wait: 6)
     try render(MedalWall(awards: Array(medals.prefix(14)), backs: true).frame(width: 1240, height: 420).background(.black), "medals-back", folder, wait: 2)
     let screens = [ScreenInfo(id: "a", name: "Built-in", frame: CGRect(x: 0, y: 0, width: 1512, height: 982), hasNotch: true),
@@ -320,9 +299,12 @@ func run() throws {
                   Extra("levels", icon: "speaker.wave.2.fill", title: "Volume and brightness", line: "Shows them in the notch, not over your work.", asks: "Asks for Accessibility", isOn: .constant(false)),
                   Extra("battery", icon: "battery.75percent", title: "Battery", line: "Your charge, and a word when you plug in.", isOn: .constant(false))]
     let offer = Offer("sample", icon: "sparkles", title: "A sample offer", line: "Only in this picture. The app has none.", points: [("heart.fill", "One thing you would get"), ("calendar", "And another")], price: "Sample price", button: "Sample", act: {})
-    func settings(_ store: NaadiStore, _ page: SettingsPage, offers: [Offer] = []) -> SettingsPages {
-        SettingsPages(store: store, page: page, notch: options, extras: extras, offers: offers, version: "1.0", openReport: {}, quit: {})
+    func home(_ store: NaadiStore, _ spot: Spot, offers: [Offer] = []) -> HomeWindow {
+        HomeWindow(store: store, spot: spot, app: .init(notch: options, extras: extras, offers: offers, version: "1.0", quit: {}))
     }
+    // One of each kind of page, and every page by name.
+    let kinds: [(String, Spot)] = [("today", .today), ("life", .life), ("part", .part(9)), ("planet", .planet(.jupiter)), ("time", .time), ("cuts", .cuts), ("you", .you), ("birthday", .birthday), ("numbers", .numbers), ("notch", .notch), ("extras", .extras), ("sources", .sources)]
+    let pages = kinds + [("part-07", .part(6)), ("part-02", .part(1))] + [Graha.moon, .mars, .saturn, .rahu].map { ("planet-\($0)", .planet($0)) }
     if CommandLine.arguments.last == "glass" {
         setvbuf(stdout, nil, _IOLBF, 0)
         NSApplication.shared.setActivationPolicy(.regular)
@@ -343,18 +325,11 @@ func run() throws {
         var quiet = 0
         let only = CommandLine.arguments.last ?? ""
         let science = AboutPage(store: store, version: "1.0").padding(48).frame(width: 736).foregroundStyle(.white).background(.black)
-        if only == "report" {
-            quiet += feel(science, "science page")
-            try render(science, "report-science", folder, wait: 1)
-            quiet += feel(ReportView(store: store, only: .anatomy, stage: 3, depth: try Depth(store.analysis!, now: store.now)).frame(width: 1104, height: 1200), "report anatomy")
-            print("quiet buttons: \(quiet)")
-            exit(quiet == 0 ? 0 : 1)
-        }
-        let depth = try Depth(store.analysis!, now: store.now)
+        let whole = try read()
         if only != "notch" {
-            let sheet = settings(store, .discover).showing("award-star").frame(width: 980, height: 760)
-            quiet += touch(ReportView(store: store, only: .houses, depth: depth).frame(width: 1104), "wheel", at: UnitPoint(x: 0.5, y: 0.12))
-            quiet += touch(settings(store, .notch).frame(width: 1104, height: 760), "preview", at: UnitPoint(x: 0.5, y: 0.3))
+            let sheet = home(store, .life).showing("award-star", read: whole).frame(width: 980, height: 760)
+            quiet += touch(Board(BoardChart(store.analysis!), style: .north).frame(width: 640, height: 640), "board", at: UnitPoint(x: 0.5, y: 0.3), still: false)
+            quiet += touch(home(store, .notch).frame(width: 1104, height: 760), "preview", at: UnitPoint(x: 0.5, y: 0.3))
             quiet += touch(notch(.today), "sphere", at: .center, drag: CGSize(width: 40, height: 10))
             quiet += touch(NaadiOnboarding(store: store, step: .place) {}.frame(width: 1512, height: 982), "map", at: UnitPoint(x: 0.5, y: 0.25), all: true)
             quiet += touch(sheet, "medal", at: .center, still: false)
@@ -364,36 +339,42 @@ func run() throws {
         for page in NaadiPage.allCases { quiet += feel(notch(page), "notch \(page)") }
         if only == "notch" { return }
         for step in [NaadiOnboarding.Step.hello, .tour, .date, .time, .place, .star] { quiet += feel(NaadiOnboarding(store: store, step: step) {}.frame(width: 1512, height: 982), "setup \(step)") }
-        for page in SettingsPage.allCases { quiet += feel(settings(store, page).frame(width: 1104, height: 760), "settings \(page)") }
+        for (name, spot) in kinds {
+            quiet += feel(home(store, spot).showing(read: whole).frame(width: 1104, height: 760), "window \(name)")
+            quiet += feel(home(store, spot).words(spot, read: whole), "words \(name)")
+        }
         for name in ["birth", "stars", "science", "sample", "award-star"] + (0..<7).map({ "tour-\($0)" }) {
-            quiet += feel(settings(store, .discover, offers: [offer]).showing(name).frame(width: 980, height: 760), "sheet \(name)")
+            quiet += feel(home(store, .life, offers: [offer]).showing(name, read: whole).frame(width: 980, height: 760), "sheet \(name)")
         }
         quiet += feel(science, "science page")
-        quiet += feel(ReportView(store: store).frame(width: 1104, height: 824), "report")
-        for one in ReportChapter.allCases {
-            quiet += feel(ReportView(store: store, only: one, stage: one == .anatomy ? 3 : 1, depth: depth).frame(width: 1104), "report \(one)")
-        }
         print("quiet buttons: \(quiet)")
         exit(quiet == 0 ? 0 : 1)
     }
-    for (page, height) in [(SettingsPage.home, 760.0), (.planets, 760), (.discover, 760)] {
-        try render(settings(store, page).frame(width: 980, height: height).background(.black), "settings-\(page)", folder, wait: 1.5)
-    }
-    // Every row of every menu.
-    for (page, rows) in [(SettingsPage.home, 8), (.planets, 16), (.report, 14), (.awards, 4), (.discover, 9), (.notch, 11), (.extras, 3), (.you, 7)] {
-        for row in 0..<rows { try render(settings(store, page).alwaysActive().environment(\.menuRow, row).frame(width: 1104, height: 720), "window-\(page)-" + String(format: "%02d", row), folder, wait: page == .planets ? 2.5 : page == .awards || row == 0 ? 2 : 0.8) }
+    if CommandLine.arguments.dropFirst(2).contains(where: { "home-".hasPrefix($0) || "words-".hasPrefix($0) || $0.hasPrefix("home") || $0.hasPrefix("words") }) || CommandLine.arguments.count < 3 {
+        let whole = try read()
+        for (name, spot) in pages {
+            try render(home(store, spot).showing(read: whole).alwaysActive().frame(width: 1104, height: 760), "home-" + name, folder, wait: 1)
+            try render(home(store, spot).words(spot, read: whole), "words-" + name, folder, wait: 1)
+        }
+        try render(home(store, .life).showing(read: whole).frame(width: 904, height: 600), "home-small", folder, wait: 1)
+        store.pick(.south)
+        try render(home(store, .part(9)).showing(read: whole).frame(width: 1104, height: 760), "home-south", folder, wait: 1)
+        store.pick(.north)
+        // Someone who doesn't know their birth time.
+        store.birth = BirthDetails(year: 1990, month: 1, day: 15, timeKnown: false, place: delhi)
+        store.refresh(force: true, at: at(25, 9, 30))
+        try render(home(store, .life).words(.life, read: try read()), "words-untimed", folder, wait: 1)
+        store.birth = BirthDetails(year: 1947, month: 8, day: 15, hour: 0, minute: 0, place: delhi)
+        store.refresh(force: true, at: at(25, 9, 30))
+        for name in ["birth", "stars", "science", "sample", "award-star"] + (0..<7).map({ "tour-\($0)" }) {
+            try render(home(store, .life, offers: [offer]).showing(name, read: whole).frame(width: 1104, height: 760), "home-sheet-\(name)", folder, wait: 1.5)
+        }
+        let nobody = NaadiStore(defaults: UserDefaults(suiteName: suite + ".empty")!, live: false)
+        try render(home(nobody, .today).frame(width: 1104, height: 760), "home-empty", folder, wait: 1)
+        try render(home(nobody, .you).frame(width: 1104, height: 760), "home-empty-you", folder, wait: 1)
     }
     for page in NaadiPage.allCases {
         for row in 0..<(page == .chart ? 13 : page == .today ? 8 : 7) { try render(notch(page).environment(\.menuRow, row), "row-\(page)-" + String(format: "%02d", row), folder) }
-    }
-    try render(settings(store, .home).frame(width: 860, height: 560).background(.black), "settings-small", folder, wait: 1.5)
-    try render(settings(store, .discover, offers: [offer]).frame(width: 980, height: 760).background(.black), "settings-offer", folder, wait: 1.5)
-    let nobody = NaadiStore(defaults: UserDefaults(suiteName: suite + ".empty")!, live: false)
-    try render(settings(nobody, .home).frame(width: 980, height: 760).background(.black), "settings-empty", folder, wait: 1.5)
-    try render(settings(nobody, .awards).frame(width: 980, height: 760).background(.black), "settings-empty-awards", folder, wait: 1.5)
-    try render(settings(nobody, .you).frame(width: 980, height: 760).background(.black), "settings-empty-you", folder, wait: 1.5)
-    for name in ["birth", "stars", "science", "sample", "award-star", "award-saturn-long", "award-moon-home"] + (0..<7).map({ "tour-\($0)" }) {
-        try render(settings(store, .discover, offers: [offer]).showing(name).frame(width: 980, height: 760).background(.black), "settings-sheet-\(name)", folder, wait: 1.5)
     }
     // The real settings window, title bar and all, off the edge of the screen.
     if CommandLine.arguments.count < 3 || CommandLine.arguments.dropFirst(2).contains(where: { "window-settings".hasPrefix($0) }) {
@@ -401,8 +382,8 @@ func run() throws {
         window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: .darkAqua)
         window.titlebarAppearsTransparent = true
-        window.title = "Settings"
-        window.dressForSettings(SettingsPages(store: store, notch: options, extras: extras, version: "1.0", openReport: {}, quit: {}).environment(\.naadiStill, true))
+        window.title = "Naadi Notch"
+        window.dressForSettings(home(store, .life).environment(\.naadiStill, true))
         window.orderBack(nil)
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 1.5))
         let whole = window.contentView!.superview!, bitmap = whole.bitmapImageRepForCachingDisplay(in: whole.bounds)!
@@ -447,75 +428,31 @@ func run() throws {
         print("reduce transparency \(screen.accessibilityDisplayShouldReduceTransparency), reduce motion \(screen.accessibilityDisplayShouldReduceMotion)")
         NSApplication.shared.setActivationPolicy(.regular)
         NSApplication.shared.activate(ignoringOtherApps: true)
-        for page in SettingsPage.allCases where page != .extras && page != .you {
-            let window = PretendWindow(contentRect: NSRect(x: 20, y: 20, width: 980, height: 700), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+        for (name, spot) in kinds {
+            let window = PretendWindow(contentRect: NSRect(x: 20, y: 20, width: 1104, height: 760), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             window.appearance = NSAppearance(named: .darkAqua)
-            window.title = "Settings"
-            window.dressForSettings(settings(store, page))
+            window.title = "Naadi Notch"
+            window.dressForSettings(home(store, spot))
             window.makeKeyAndOrderFront(nil)
-            RunLoop.main.run(until: Date(timeIntervalSinceNow: 2.5))
-            shoot(window, "live-\(page)")
-            if page == .discover {
-                press(window, 490, 437)
-                burst(window, "live-opening")
-                RunLoop.main.run(until: Date(timeIntervalSinceNow: 2))
-                shoot(window, "live-tour")
-                window.sendEvent(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53)!)
-                burst(window, "live-closing")
-                RunLoop.main.run(until: Date(timeIntervalSinceNow: 1))
-                shoot(window, "live-closed")
-            }
-            if page == .discover {
-                for slide in 1...3 {
-                    press(window, 922, 250)
-                    RunLoop.main.run(until: Date(timeIntervalSinceNow: 1.5))
-                    shoot(window, "live-slide-\(slide)")
-                }
-            }
-            // What the pointer does to real glass: a card, a bar and a round button.
-            func point(_ x: CGFloat, _ y: CGFloat, _ name: String) {
-                window.pointer = NSPoint(x: x, y: window.frame.height - y)
-                guard let event = NSEvent.mouseEvent(with: .mouseMoved, location: window.pointer, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0) else { return }
-                func tell(_ view: NSView) { view.mouseMoved(with: event); view.subviews.forEach(tell) }
-                if let content = window.contentView { tell(content) }
-                // On GitHub's Mac nobody is holding the mouse, so the real pointer can go there.
-                if ProcessInfo.processInfo.environment["CI"] != nil, let screen = window.screen {
-                    let spot = CGPoint(x: window.frame.minX + x, y: screen.frame.height - window.frame.maxY + y)
-                    CGWarpMouseCursorPosition(spot)
-                    CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: spot, mouseButton: .left)?.post(tap: .cghidEventTap)
-                }
-                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.4))
-                shoot(window, name)
-            }
-            if page == .awards { point(130, 560, "live-over-card"); point(410, 657, "live-over-bar"); point(490, 60, "live-over-none") }
-            if page == .discover { point(922, 250, "live-over-round"); point(490, 60, "live-over-none") }
-            if page == .awards {
-                press(window, 640, 200)
-                burst(window, "live-medal")
-                RunLoop.main.run(until: Date(timeIntervalSinceNow: 2))
-                shoot(window, "live-medal-front")
-                press(window, 260, 350)
-                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.12))
-                shoot(window, "live-medal-turning")
-                RunLoop.main.run(until: Date(timeIntervalSinceNow: 1.5))
-                shoot(window, "live-medal-back")
-                press(window, 200, 350, dragging: 150)
-                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
-                shoot(window, "live-medal-spun")
-            }
-            if page == .notch {
-                press(window, 490, 204)
-                RunLoop.main.run(until: Date(timeIntervalSinceNow: 1))
-                shoot(window, "live-notch-open")
-            }
-            if page == .home, let turn = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -260, wheel2: 0, wheel3: 0), let event = NSEvent(cgEvent: turn) {
-                window.contentView?.hitTest(NSPoint(x: 490, y: 300))?.scrollWheel(with: event)
-                RunLoop.main.run(until: Date(timeIntervalSinceNow: 1))
-                shoot(window, "live-home-scrolled")
-            }
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 3))
+            shoot(window, "live-\(name)")
             window.close()
         }
+        // From Life down to a planet, by its tile, while it moves.
+        let window = PretendWindow(contentRect: NSRect(x: 20, y: 20, width: 1104, height: 760), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.dressForSettings(home(store, .life))
+        window.makeKeyAndOrderFront(nil)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 3))
+        press(window, 300, 230)
+        burst(window, "live-rising")
+        store.spot = .planet(.saturn)
+        burst(window, "live-flying")
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 1.5))
+        shoot(window, "live-landed")
+        window.close()
     }
     try render(HStack(spacing: 0) { ForEach(Graha.allCases, id: \.self) { Sphere($0, elongation: 110).frame(width: 220, height: 220) } }.background(.black), "planets", folder)
     // Longest text the pages have to hold, on a Chandrashtama night.

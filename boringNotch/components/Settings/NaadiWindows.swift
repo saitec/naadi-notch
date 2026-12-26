@@ -2,7 +2,7 @@
 //  NaadiWindows.swift
 //  boringNotch
 //
-//  The app's own windows: settings, the in-depth report and the first hello.
+//  The app's own windows: the one with Today, Life and You, and the first hello.
 //
 
 import AppKit
@@ -61,22 +61,16 @@ final class SettingsWindowController: NaadiWindowController {
     static let shared = SettingsWindowController()
 
     private init() {
-        super.init(title: "Naadi Notch Settings", size: NSSize(width: 1104, height: 760), smallest: NSSize(width: 904, height: 600)) {
+        super.init(title: "Naadi Notch", size: NSSize(width: 1104, height: 760), smallest: NSSize(width: 904, height: 600)) {
             NSView()
         }
         window?.dressForSettings(SettingsRoot())
     }
 
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-}
-
-final class ReportWindowController: NaadiWindowController {
-    static let shared = ReportWindowController()
-
-    private init() {
-        super.init(title: "In-depth report", size: NSSize(width: 1104, height: 824), smallest: NSSize(width: 904, height: 600)) {
-            NSHostingView(rootView: ReportView(openSetup: { NotificationCenter.default.post(name: .showNaadiSetup, object: nil) }))
-        }
+    /// Opens it at a page.
+    func show(_ spot: Spot) {
+        NaadiStore.shared.spot = spot
+        showWindow()
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -152,8 +146,7 @@ struct SettingsRoot: View {
     @Default(.awakeExtra) private var awake
 
     var body: some View {
-        SettingsPages(notch: notch, extras: extras, version: Bundle.main.releaseVersionNumber ?? "",
-                      openReport: { ReportWindowController.shared.showWindow() }, quit: { NSApp.terminate(nil) })
+        HomeWindow(app: .init(notch: notch, extras: extras, version: Bundle.main.releaseVersionNumber ?? "", quit: { NSApp.terminate(nil) }))
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in screens = Self.plugged() }
             .sheet(item: $panel) { sheet($0) }
     }

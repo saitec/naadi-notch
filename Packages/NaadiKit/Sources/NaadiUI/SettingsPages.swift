@@ -2,10 +2,8 @@
 //  SettingsPages.swift
 //  NaadiUI
 //
-//  The window everything opens into, and the pieces its pictures are made of. What
-//  each preference changes is on show. The app around it hands
-//  in the parts this package can't know: which screens are plugged in, and which
-//  extras it has.
+//  What the app hands to the window, and the forms and pictures behind You: birth
+//  details, screens, the notch and the extras.
 //
 
 import NaadiKit
@@ -86,85 +84,8 @@ extension NSWindow {
     }
 }
 
-public enum SettingsPage: Int, CaseIterable, Identifiable, Sendable {
-    case home, planets, report, awards, discover, notch, extras, you
-    public var id: Int { rawValue }
-    var title: String { ["Today", "Your chart", "Report", "Awards", "Explore", "The notch", "Extras", "You"][rawValue] }
-    var icon: String { ["moon.stars.fill", "circle.hexagongrid.fill", "book.pages.fill", "medal.fill", "safari.fill", "macbook", "square.grid.2x2.fill", "person.crop.circle.fill"][rawValue] }
-}
-
-/// Eight places in one menu.
-public struct SettingsPages: View {
-    @ObservedObject var store: NaadiStore
-    let notch: NotchOptions
-    let extras: [Extra]
-    let offers: [Offer]
-    let version: String
-    let openReport: () -> Void
-    let quit: () -> Void
-    private let shown: Room?
-    @State private var page: SettingsPage
-    @State var awards: [Award] = []
-    /// The chart read in depth, for what each planet is said to mean.
-    @State var depth: Depth?
-    @State var noteRefused = false
-
-    public init(store: NaadiStore = .shared, page: SettingsPage = .home, notch: NotchOptions, extras: [Extra], offers: [Offer] = [], version: String, openReport: @escaping () -> Void, quit: @escaping () -> Void) {
-        self.init(store: store, page: page, notch: notch, extras: extras, offers: offers, version: version, shown: nil, openReport: openReport, quit: quit)
-    }
-
-    private init(store: NaadiStore, page: SettingsPage, notch: NotchOptions, extras: [Extra], offers: [Offer], version: String, shown: Room?, openReport: @escaping () -> Void, quit: @escaping () -> Void) {
-        self.store = store
-        (self.notch, self.extras, self.offers, self.version, self.shown, self.openReport, self.quit) = (notch, extras, offers, version, shown, openReport, quit)
-        _page = State(initialValue: page)
-    }
-
-    /// Pictures only: the same window with a sheet already open. "birth", "stars", "science", "tour-0" to "tour-6", "award-" and its id, or an offer's id.
-    public func showing(_ name: String) -> SettingsPages {
-        let stop = name.hasPrefix("tour-") ? TourStop(rawValue: Int(name.dropFirst(5)) ?? 0) : nil
-        let room: Room = name == "birth" ? .birth : name == "stars" ? .stars : name == "science" ? .science : stop.map { .tour($0) } ?? (name.hasPrefix("award-") ? .award(String(name.dropFirst(6))) : .offer(name))
-        return SettingsPages(store: store, page: page, notch: notch, extras: extras, offers: offers, version: version, shown: room, openReport: openReport, quit: quit)
-    }
-
-    public var body: some View {
-        Studio(shown: shown) {
-            Gallery(page: $page, light: store.reading?.panchang.lord ?? .moon, items: items).ignoresSafeArea()
-        } sheet: { room, done in
-            sheet(room, done)
-        }
-        .task(id: "\(store.birth.hashValue)\(store.ayanamsa.rawValue)\(store.place.hashValue)\(store.reading?.panchang.window.start.timeIntervalSince1970 ?? 0)") {
-            guard let analysis = store.analysis, store.birth != nil, let place = store.todayPlace else { (awards, depth) = ([], nil); return }
-            let now = store.now, ayanamsa = store.ayanamsa
-            let found = await Task.detached(priority: .userInitiated) { () -> (Depth, [Award])? in
-                guard let depth = try? Depth(analysis, now: now, ayanamsa: ayanamsa) else { return nil }
-                return (depth, (try? Award.found(analysis, depth, today: place, now: now, ayanamsa: ayanamsa)) ?? [])
-            }.value
-            if !Task.isCancelled { (depth, awards) = (found?.0, found?.1 ?? []) }
-        }
-        .foregroundStyle(Ink.words)
-        .naadi(store)
-        .preferredColorScheme(.dark)
-    }
-
-    func read(_ chapter: ReportChapter) {
-        store.chapter = chapter
-        openReport()
-    }
-
-    @ViewBuilder private func sheet(_ room: Room, _ done: @escaping () -> Void) -> some View {
-        switch room {
-        case .birth: SheetForm(title: "Your birth details", line: "The closer the time, the closer the chart.") { BirthForm(store: store, done: done) }
-        case .stars: SheetForm(title: "The sky, measured", line: "How this app reads the stars, and how close it gets.") { SkyPage(store: store) }
-        case .science: ScrollView { AboutPage(store: store, version: version).frame(maxWidth: 640, alignment: .leading).padding(48).frame(maxWidth: .infinity) }
-        case .tour(let stop): GuidedTour(stop: stop, reading: store.reading, analysis: store.analysis, now: store.now, done: done)
-        case .award(let id): if !awards.isEmpty { AwardRoom(awards: awards, id: id, now: store.now, read: read) }
-        case .offer(let id): if let offer = offers.first(where: { $0.id == id }) { OfferRoom(offer: offer, done: done) }
-        }
-    }
-}
-
 /// A form on a sheet, under a large title.
-private struct SheetForm<Content: View>: View {
+struct SheetForm<Content: View>: View {
     let title: String
     let line: String
     @ViewBuilder let content: Content

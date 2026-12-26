@@ -122,7 +122,7 @@ public struct NaadiOnboarding: View {
                     }
                     .padding(step == .place ? 32 : 0)
                     .background { if step == .place { Color.clear.glass(RoundedRectangle.corner(Corner.sheet), .sheet).transition(.opacity) } }
-                    .frame(width: 560, height: min(space.size.height - 152, step == .date || step == .time ? 440 : step == .star ? 480 : 640))
+                    .frame(width: 560, height: min(space.size.height - 152, step == .date || step == .time ? 440 : step == .star ? 720 : 640))
                     .padding(.leading, max(56, space.size.width * 0.075) - (step == .place ? 32 : 0))
                 }
                 VStack {
@@ -287,6 +287,16 @@ public struct NaadiOnboarding: View {
                 } else {
                     title(store.tradition.sign(chart.moonSign), "Your Moon is in \(Names.signsEnglish[chart.moonSign])", 110, note: "From now on your day waits at the top of your screen. Point at it.")
                 }
+                Text("How is your chart drawn?").type(.heading, .semibold).padding(.top, 40)
+                HStack(spacing: 24) {
+                    ForEach([ChartStyle.north, .south], id: \.self) { style in
+                        Pick(title: style == .north ? "North Indian" : "South Indian", picked: store.chartStyle == style) { store.pick(style) } picture: {
+                            KundliChart(style: style, first: chart.lagnaSign ?? chart.moonSign, hasLagna: chart.lagnaSign != nil, places: Graha.allCases.map { ($0, Int(chart.longitudes[$0]! / 30)) })
+                                .frame(width: 168, height: 168).padding(16).frame(maxWidth: .infinity).background(Ink.card).allowsHitTesting(false)
+                        }
+                    }
+                }
+                .frame(width: 440).padding(.top, 16).padding(.bottom, 24)
                 row("Send my day at sunrise", isOn: Binding(get: { store.morningNote }, set: { on in Task { noteRefused = await !store.setMorningNote(on) } }))
                     .padding(.top, 8)
                 if noteRefused {

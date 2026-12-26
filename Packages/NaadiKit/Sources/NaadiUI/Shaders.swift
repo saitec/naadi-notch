@@ -358,40 +358,6 @@ fragment Light planet(Out in [[stage_in]], constant Uniforms &u [[buffer(0)]]) {
     return split(sum / float(count));
 }
 
-// The wall: soft clouds of one planet's colours, slowly folding, with light coming up from the foot.
-struct Clouds { float4 frame, place, deep, main, side, bright, cloud; };
-fragment float4 liquid(Out in [[stage_in]], constant Clouds &u [[buffer(0)]]) {
-    float2 uv = in.position.xy / u.frame.xy;
-    float aspect = u.frame.x / u.frame.y, t = u.frame.z;
-    // The pointer pushes a shallow dent that the clouds slide round.
-    float2 p = float2(uv.x * aspect, uv.y), away = p - float2(u.place.z * aspect, u.place.w);
-    p = (p + away * 0.22 * exp(-dot(away, away) * 7.0)) * 1.1 + u.place.xy;
-    for (int i = 1; i < 5; i++) {
-        float k = float(i), a = 0.42 / k;
-        p.x += a * sin(k * 1.9 * p.y + t * 0.21 + k * 1.7);
-        p.y += a * cos(k * 1.7 * p.x - t * 0.16 + k * 2.3);
-    }
-    float dark = 0.5 + 0.5 * sin(p.x * 2.3 + p.y * 1.3 + 0.4), hue = 0.5 + 0.5 * sin(p.y * 2.1 - p.x * 1.7 + t * 0.05 + 2.0);
-    float hill = 0.5 + 0.5 * sin(p.x * 1.9 + p.y * 2.6 + 4.0), pale = 0.5 + 0.5 * sin(p.x * 2.7 - p.y * 1.9 + 1.0);
-    float3 c = mix(u.main.rgb, u.deep.rgb, smoothstep(0.35, 1.0, dark) * 0.9 * (1.0 - 0.6 * uv.y));
-    c = mix(c, u.side.rgb, smoothstep(0.30, 0.95, hue) * 0.9 * (1.0 - smoothstep(0.35, 0.95, uv.y)) * (0.45 + 0.55 * uv.x));
-    c = mix(c, mix(u.main.rgb, u.bright.rgb, 0.2), smoothstep(0.45, 1.0, pale) * (0.35 + 0.45 * uv.y));
-    // A ceiling, so white words read, before the light from above is laid over it.
-    float light = dot(pow(c, 2.2), float3(0.2126, 0.7152, 0.0722)) / 0.18;
-    c *= pow(1.0 / pow(1.0 + light * light * light * light, 0.25), 1.0 / 2.2);
-    float wave = 0.20 * (hill - 0.5) + 0.12 * (hue - 0.5);
-    if (u.frame.w > 0.5) {
-        // Beside the menu: light falls in from above, and the foot is dark, where the words are.
-        float fall = 1.0 - uv.y + wave;
-        c = mix(c, u.bright.rgb, pow(smoothstep(0.78, 1.14, fall), 1.25) * 0.55);
-        c = mix(c, u.cloud.rgb, smoothstep(0.98, 1.22, fall) * 0.20);
-        c = mix(c, float3(0.035, 0.035, 0.045), smoothstep(0.52, 1.0, uv.y + wave * 0.5) * 0.88);
-    } else {
-        // In the notch: behind the picture only, gone by the camera above and by the words beside it.
-        c *= smoothstep(0.0, 0.85, uv.y) * (1.0 - smoothstep(0.45, 1.0, uv.x));
-    }
-    return float4(c + dither(in.position.xy), 1.0);
-}
 // ---- The board. A field of heights: twelve raised tiles, brass between them, and a soft lamp up on the left.
 // u[0]: size, unit, samples. u[1]: lean, distance, zoom, turn. u[2]: middle, southern or not, how far the tiles are up.
 // u[3]: how far two tiles are lifted. u[4...7]: their corners. u[8...16]: the planets, for their shadows.

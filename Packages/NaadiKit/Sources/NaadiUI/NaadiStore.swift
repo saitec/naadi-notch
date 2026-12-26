@@ -19,10 +19,10 @@ public final class NaadiStore: ObservableObject {
     @Published public private(set) var reading: DayReading? {
         didSet { if reading?.chart.longitudes != analysis?.chart.longitudes { analysis = reading.map { ChartAnalysis($0.chart) } } }
     }
-    /// The birth chart read whole, for the report.
+    /// The birth chart read whole.
     public private(set) var analysis: ChartAnalysis?
-    /// The chapter the report should turn to next. The report clears it.
-    @Published public var chapter: ReportChapter?
+    /// Where the window should go next. The window clears it.
+    @Published public var spot: Spot?
     @Published public private(set) var errorText: String?
     /// Ticks twice a minute while the app runs, so "now" markers move.
     @Published public private(set) var now = Date()
@@ -78,7 +78,13 @@ public final class NaadiStore: ObservableObject {
     /// Changes the words and the calendar, and the chart with them.
     public func use(_ tradition: Tradition) {
         self.tradition = tradition
-        chartStyle = tradition.chart
+        if !defaults.bool(forKey: "naadi.chartPicked") { chartStyle = tradition.chart }
+    }
+
+    /// Someone chose how their chart is drawn, so a change of language leaves it alone from now on.
+    public func pick(_ style: ChartStyle) {
+        defaults.set(true, forKey: "naadi.chartPicked")
+        chartStyle = style
     }
 
     public var todayPlace: Place? { place ?? birth?.place }

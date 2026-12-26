@@ -18,8 +18,8 @@ struct DynamicNotchApp: App {
     @Default(.menubarIcon) var showMenuBarIcon
     var body: some Scene {
         MenuBarExtra("Naadi Notch", systemImage: "moon.stars", isInserted: $showMenuBarIcon) {
-            Button("In-depth report") {
-                DispatchQueue.main.async { ReportWindowController.shared.showWindow() }
+            Button("Your life") {
+                DispatchQueue.main.async { SettingsWindowController.shared.show(.life) }
             }
             Button("Settings") {
                 DispatchQueue.main.async {

@@ -2,7 +2,7 @@
 //  CrossBar.swift
 //  NaadiUI
 //
-//  The one menu, in the notch and in the window: places across, things down.
+//  The menu in the notch: places across, things down.
 //  One piece of glass marks the chosen row. Only positions, sizes and opacities
 //  ever change, so it stays fast.
 //
@@ -14,32 +14,25 @@ import SwiftUI
 // MARK: - What a row is
 
 struct BarItem: Identifiable {
-    enum Face { case symbol(String), planet(Graha), moon(Double), medal(Award), colours([DayColour]) }
-    enum Act { case none, run(String, () -> Void), room(String, Room), flip(Binding<Bool>) }
+    enum Face { case symbol(String), planet(Graha), moon(Double), colours([DayColour]) }
+    enum Act { case none, run(String, () -> Void) }
 
     let id: String
     let face: Face
     let title: String
     let line: String
-    /// Whose light falls on the wall while this is chosen. None keeps the day's.
-    let tint: Graha?
     let act: Act
     /// Rows that share one picture, which then changes in place.
     let group: String?
     let stage: () -> AnyView
 
-    init<Stage: View>(_ id: String, _ face: Face, _ title: String, _ line: String = "", tint: Graha? = nil, act: Act = .none, group: String? = nil, @ViewBuilder stage: @escaping () -> Stage) {
-        (self.id, self.face, self.title, self.line, self.tint, self.act, self.group) = (id, face, title, line, tint, act, group)
+    init<Stage: View>(_ id: String, _ face: Face, _ title: String, _ line: String = "", act: Act = .none, group: String? = nil, @ViewBuilder stage: @escaping () -> Stage) {
+        (self.id, self.face, self.title, self.line, self.act, self.group) = (id, face, title, line, act, group)
         self.stage = { AnyView(stage()) }
-    }
-
-    var isOn: Bool? {
-        if case .flip(let on) = act { return on.wrappedValue }
-        return nil
     }
 }
 
-/// How far apart things are. The notch has the same menu, closer together.
+/// How far apart things are.
 struct BarSize {
     /// From one resting row to the next, and from the chosen row to the first on either side.
     let row: CGFloat, above: CGFloat, below: CGFloat
@@ -52,17 +45,7 @@ struct BarSize {
     /// How large a row's words are while it is not the chosen one.
     let rest: CGFloat
 
-    static let window = BarSize(row: 48, above: 72, below: 72, top: 120, pill: CGSize(width: 72, height: 48), face: 32, title: .title, line: .body, lines: 2, rest: 0.64)
     static let notch = BarSize(row: 40, above: 44, below: 44, top: 24, pill: CGSize(width: 56, height: 40), face: 28, title: .lead, line: .note, lines: 1, rest: 0.88)
-}
-
-extension BarSize {
-    /// Where the chosen row stands in a tall list. The list only slides when it is longer than the room it has, so there is never a gap under it.
-    func slot(_ at: Int, of count: Int, from start: CGFloat, to end: CGFloat) -> CGFloat {
-        let over = max(CGFloat(count - 1) * row + above + below - row - (end - start), 0), mine = CGFloat(at) * row + above - row / 2
-        let slid = min(max(mine - (end - start) / 2, 0), over)
-        return start + mine - (slid / row).rounded(.up) * row
-    }
 }
 
 // MARK: - The glass
@@ -126,18 +109,14 @@ struct BarColumn: View {
                     }
                 }
                 .scaleEffect(on ? 1 : size.rest, anchor: .leading)
-                Spacer(minLength: item.isOn == nil ? 0 : 56)
+                Spacer(minLength: 0)
             }
             .foregroundStyle(.white).opacity(on ? 1 : 0.88)
             .frame(height: tall(i)).contentShape(Rectangle())
             .animation(reduceMotion ? nil : Glide.grow, value: on)
         }
         .buttonStyle(Press(card: true)).id(item.id)
-        // A real switch, on its own row, so nothing has to be chosen first.
-        .overlay(alignment: .trailing) {
-            if case .flip(let on) = item.act { Toggle(item.title, isOn: on).toggleStyle(.switch).labelsHidden().tint(Ink.good).padding(.trailing, 16) }
-        }
-        .accessibilityLabel(item.isOn == nil ? item.title : "\(item.title), \(item.isOn! ? "on" : "off")").accessibilityHint(item.line).accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityLabel(item.title).accessibilityHint(item.line).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -151,45 +130,13 @@ struct BarFace: View {
         case .symbol(let name): Image(systemName: name).type(size > 28 ? .heading : .lead, .semibold).frame(width: size, height: size)
         case .planet(let graha): SmallSphere(graha: graha, size: size).frame(width: size, height: size)
         case .moon(let elongation): SmallSphere(graha: .moon, elongation: elongation, size: size)
-        case .medal(let award): SmallMedal(award: award, size: size + 16).frame(width: size, height: size)
         }
     }
 }
 
 // MARK: - Across
 
-/// Every place, always in the same spot and always named. A lit capsule slides to the chosen one.
-struct BarRow: View {
-    @Binding var page: SettingsPage
-    let width: CGFloat
-    static let height: CGFloat = 64
-    private var step: CGFloat { width / CGFloat(SettingsPage.allCases.count) }
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        ZStack(alignment: .leading) {
-            RoundedRectangle.corner(Corner.medium).fill(Ink.raised).frame(width: step, height: Self.height)
-                .offset(x: CGFloat(page.rawValue) * step).animation(reduceMotion ? nil : Glide.step, value: page)
-            HStack(spacing: 0) {
-                ForEach(SettingsPage.allCases) { one in
-                    let on = one == page
-                    Button { page = one } label: {
-                        VStack(spacing: 4) {
-                            Image(systemName: one.icon).type(.heading, .semibold).frame(height: 24)
-                            Text(one.title).type(.caption, .semibold).lineLimit(1).minimumScaleFactor(0.8)
-                        }
-                        .foregroundStyle(.white).opacity(on ? 1 : 0.8).frame(width: step, height: Self.height).contentShape(Rectangle())
-                    }
-                    .buttonStyle(Press()).keyboardShortcut(KeyEquivalent(Character("\(one.rawValue + 1)")), modifiers: .command)
-                    .accessibilityLabel(one.title).accessibilityAddTraits(on ? .isSelected : [])
-                }
-            }
-        }
-        .accessibilityElement(children: .contain).accessibilityLabel("Places")
-    }
-}
-
-/// The same row, small, for the top of the notch. Every place stays in reach, and the chosen one glows and says its name.
+/// The places, small, for the top of the notch. Every place stays in reach, and the chosen one glows and says its name.
 public struct GlowTabs<Value: Hashable>: View {
     let tabs: [(value: Value, icon: String, name: String)]
     @Binding var picked: Value

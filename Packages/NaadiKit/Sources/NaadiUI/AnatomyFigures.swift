@@ -1,123 +1,12 @@
 //
-//  AnatomyChapter.swift
+//  AnatomyFigures.swift
 //  NaadiUI
 //
-//  The report's first real chapter. The chart stands still on the left as an
-//  instrument and comes apart as you scroll; each piece is explained beside it,
-//  with a small drawing of its own and its reasons in a toggle.
+//  A small drawing for each piece of the chart, made from the reader's own numbers.
 //
 
 import NaadiKit
 import SwiftUI
-
-struct AnatomyChapter: View {
-    let analysis: ChartAnalysis
-    let depth: Depth
-    let now: Date
-    let height: CGFloat
-    /// Pictures only: which step to stand on.
-    let fixed: Double?
-    private let anatomy: Anatomy
-    @State private var passed: [Double]
-    @State private var column: CGFloat = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    init(analysis: ChartAnalysis, depth: Depth, now: Date, height: CGFloat, fixed: Double? = nil) {
-        (self.analysis, self.depth, self.now, self.height, self.fixed) = (analysis, depth, now, height, fixed)
-        anatomy = Anatomy(analysis, depth, now: now)
-        _passed = State(initialValue: Array(repeating: 0, count: anatomy.pieces.count))
-    }
-
-    var body: some View {
-        let raw = fixed ?? passed.dropFirst().reduce(0, +), step = reduceMotion ? raw.rounded() : raw
-        let age = now.timeIntervalSince(analysis.chart.details.instant()) / 86400 / 365.25, run = max(column - height, 0)
-        HStack(alignment: .top, spacing: 8) {
-            Instrument(analysis: analysis, anatomy: anatomy, age: age, at: step)
-                .animation(reduceMotion ? nil : Glide.quick, value: step)
-                .frame(height: height)
-                .visualEffect { view, proxy in view.offset(y: fixed != nil ? 0 : min(max(-proxy.frame(in: .scrollView).minY, 0), run)) }
-            VStack(spacing: 0) {
-                ForEach(Array(anatomy.pieces.enumerated()), id: \.offset) { i, piece in
-                    if fixed == nil || Int(fixed!.rounded()) == i {
-                        PieceCard(piece: piece, number: i, analysis: analysis, anatomy: anatomy, depth: depth, now: now, opened: fixed != nil && fixed! != fixed!.rounded())
-                            .padding(.vertical, 72).frame(minHeight: height)
-                            .onGeometryChange(for: Double.self) { proxy in
-                                let tall = proxy.bounds(of: .scrollView)?.height ?? 800
-                                return min(max((tall * 0.86 - proxy.frame(in: .scrollView).minY) / (tall * 0.62), 0), 1)
-                            } action: { passed[i] = $0 }
-                    }
-                }
-            }
-            .frame(width: 408)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { column = $0 }
-        }
-        .padding(.leading, 24).padding(.trailing, 48).frame(maxWidth: 1240).frame(maxWidth: .infinity)
-    }
-}
-
-private struct PieceCard: View {
-    let piece: Anatomy.Piece
-    let number: Int
-    let analysis: ChartAnalysis
-    let anatomy: Anatomy
-    let depth: Depth
-    let now: Date
-    @State private var opened: Bool
-
-    init(piece: Anatomy.Piece, number: Int, analysis: ChartAnalysis, anatomy: Anatomy, depth: Depth, now: Date, opened: Bool) {
-        (self.piece, self.number, self.analysis, self.anatomy, self.depth, self.now) = (piece, number, analysis, anatomy, depth, now)
-        _opened = State(initialValue: opened)
-    }
-
-    private var elongation: Double { (analysis.chart.longitudes[.moon]! - analysis.chart.longitudes[.sun]! + 360).truncatingRemainder(dividingBy: 360) }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            if case .planet(let graha) = piece.kind { SmallSphere(graha: graha, elongation: elongation, size: 64).padding(.leading, graha == .saturn ? 24 : 0) }
-            Text(piece.title).type(.large, .bold).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-            ForEach(piece.text, id: \.self) { Text($0).type(.lead).lineSpacing(4).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true) }
-            Arrive { AnatomyFigure(kind: piece.kind, analysis: analysis, anatomy: anatomy, depth: depth, now: now, progress: $0) }.padding(.vertical, 4)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("In your life").type(.note, .semibold).foregroundStyle(Ink.soft)
-                Text(piece.life).type(.lead, .semibold).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading).panel(16)
-            DisclosureGroup(isExpanded: $opened) {
-                VStack(alignment: .leading, spacing: 16) {
-                    ForEach(piece.reasons) { reason in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(reason.text).type(.body).lineSpacing(4)
-                            Text(reason.source + (reason.isTrimmed ? ", part left out" : "") + (reason.isChecked ? "" : ", not checked")).type(.note).foregroundStyle(Ink.soft)
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 16).padding(.leading, 16)
-            } label: { Text("Why we say this").type(.body, .semibold) }
-                .disclosureGroupStyle(Reveal())
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// The whole line opens it, and it answers like every other button.
-private struct Reveal: DisclosureGroupStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button { withAnimation(Glide.quick) { configuration.isExpanded.toggle() } } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "chevron.right").type(.note, .bold).foregroundStyle(Ink.soft).rotationEffect(.degrees(configuration.isExpanded ? 90 : 0)).frame(width: 8)
-                    configuration.label
-                }
-                .frame(height: 32).contentShape(Rectangle())
-            }
-            .buttonStyle(Press()).accessibilityValue(configuration.isExpanded ? "Open" : "Closed")
-            if configuration.isExpanded { configuration.content.transition(.opacity) }
-        }
-    }
-}
-
-// MARK: - A drawing for each piece
 
 struct AnatomyFigure: View {
     let kind: Anatomy.Piece.Kind

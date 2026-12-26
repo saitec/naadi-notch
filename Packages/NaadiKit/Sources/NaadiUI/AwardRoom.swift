@@ -25,11 +25,11 @@ extension Award {
         case .ahead: return "Still to come"
         }
     }
-    var chapter: ReportChapter {
+    /// The page that tells the rest of it.
+    var spot: Spot {
         switch family {
-        case .chapters: return id.hasPrefix("saturn") ? .checks : .life
-        case .gifts: return id == "star" ? .birthday : id.hasPrefix("strong") ? .houses : id.hasPrefix("dignity") ? .planets : id == "elements" || id == "same" ? .strength : .combinations
-        case .milestones, .now: return id.hasPrefix("years") ? .life : id == "year" ? .year : .now
+        case .gifts: return id.hasPrefix("dignity") ? .planet(graha) : .life
+        case .chapters, .milestones, .now: return .time
         }
     }
 }
@@ -46,12 +46,12 @@ extension Graha {
 struct AwardRoom: View {
     let awards: [Award]
     let now: Date
-    let read: (ReportChapter) -> Void
+    let read: (Spot) -> Void
     @State private var at: Int
     @State private var picture: CGImage?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(awards: [Award], id: String, now: Date, read: @escaping (ReportChapter) -> Void) {
+    init(awards: [Award], id: String, now: Date, read: @escaping (Spot) -> Void) {
         (self.awards, self.now, self.read) = (awards, now, read)
         _at = State(initialValue: awards.firstIndex { $0.id == id } ?? 0)
     }
@@ -67,7 +67,7 @@ struct AwardRoom: View {
                 }
                 .scrollIndicators(.never).scrollBounceBehavior(.basedOnSize)
                 HStack(spacing: 8) {
-                    Button("Read more") { read(award.chapter) }.buttonStyle(Quiet(main: true)).help("Opens your report at \(award.chapter.title)")
+                    Button("Read more") { read(award.spot) }.buttonStyle(Quiet(main: true)).help("Opens the page it comes from")
                     if let picture { ShareLink(item: Image(decorative: picture, scale: 1), preview: SharePreview(award.title, image: Image(decorative: picture, scale: 1))) { Image(systemName: "square.and.arrow.up") }.buttonStyle(Quiet(round: true)).accessibilityLabel("Share this medal").help("Share this medal") }
                     Spacer()
                     step(-1, "chevron.left", "Medal before", .leftArrow)

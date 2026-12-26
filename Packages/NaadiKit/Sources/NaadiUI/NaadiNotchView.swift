@@ -3,8 +3,8 @@
 //  NaadiUI
 //
 //  What fills the open notch: about 576 x 136 points. Three pages, one per tab.
-//  Each is a short menu: rows on the left, the chosen one's picture on the right,
-//  all of it in the light of the day's planet.
+//  Each is a short menu: the chosen row's picture on the left, the rows on the
+//  right, all of it on black.
 //
 
 import NaadiKit
@@ -20,13 +20,13 @@ public struct NaadiNotchView: View {
     @ObservedObject var store: NaadiStore
     let page: NaadiPage
     let openSettings: () -> Void
-    let openReport: () -> Void
+    let openLife: () -> Void
 
     /// `holds` is told while the pointer is over the rows, when a swipe is theirs.
     let holds: (Bool) -> Void
 
-    public init(store: NaadiStore = .shared, page: NaadiPage = .today, openSettings: @escaping () -> Void, openReport: @escaping () -> Void = {}, holds: @escaping (Bool) -> Void = { _ in }) {
-        (self.store, self.page, self.openSettings, self.openReport, self.holds) = (store, page, openSettings, openReport, holds)
+    public init(store: NaadiStore = .shared, page: NaadiPage = .today, openSettings: @escaping () -> Void, openLife: @escaping () -> Void = {}, holds: @escaping (Bool) -> Void = { _ in }) {
+        (self.store, self.page, self.openSettings, self.openLife, self.holds) = (store, page, openSettings, openLife, holds)
     }
 
     public var body: some View { content.naadi(store).environment(\.holdsNotch, holds).alwaysActive() }
@@ -35,8 +35,8 @@ public struct NaadiNotchView: View {
         Group {
             if let reading = store.reading {
                 switch page {
-                case .today: TodayPage(reading: reading, now: store.now, openReport: openReport)
-                case .chart: ChartPage(reading: reading, now: store.now, openReport: openReport)
+                case .today: TodayPage(reading: reading, now: store.now, openLife: openLife)
+                case .chart: ChartPage(reading: reading, now: store.now, openLife: openLife)
                 case .tactical: TacticalPage(reading: reading, now: store.now)
                 }
             } else {
@@ -62,7 +62,6 @@ public struct NaadiNotchView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { Backdrop(graha: .moon, rises: true).padding(.horizontal, -40).padding(.top, -16).padding(.bottom, -24) }
     }
 }
 
@@ -103,11 +102,9 @@ extension EnvironmentValues {
     }
 }
 
-/// What the chosen row is about, on the left in its planet's light. The rows on the right, on black.
+/// What the chosen row is about, on the left. The rows on the right. All of it on black.
 struct NotchBar: View {
     let items: [BarItem]
-    /// The day's planet, whose light this is unless a row brings its own.
-    let light: Graha
     @Binding var at: Int
     @Environment(\.holdsNotch) private var holds
     @Environment(\.menuRow) private var row
@@ -121,8 +118,6 @@ struct NotchBar: View {
         HStack(spacing: 24) {
             ZStack { item.stage().id(item.group ?? item.id).transition(.opacity) }
                 .frame(width: Self.picture, height: Self.size.height).animation(reduceMotion ? nil : Glide.fade, value: item.id)
-                // The light is behind the picture only. Above it is the camera, beside it the words, and both stay black.
-                .background { Backdrop(graha: item.tint ?? light, place: CGPoint(x: 0, y: here), rises: true).padding(EdgeInsets(top: -16, leading: -40, bottom: -24, trailing: -24)) }
             ZStack(alignment: .topLeading) {
                 FocusPill().frame(width: BarSize.notch.pill.width, height: BarSize.notch.pill.height).offset(y: slot - BarSize.notch.pill.height / 2)
                 BarColumn(items: items, at: here, size: .notch, slot: slot, height: Self.size.height) { i in
@@ -166,11 +161,11 @@ private struct Beside<Picture: View>: View {
 struct TodayPage: View {
     let reading: DayReading
     let now: Date
-    var openReport: () -> Void = {}
+    var openLife: () -> Void = {}
     @State private var at = 0
     @Environment(\.tradition) private var tradition
 
-    var body: some View { NotchBar(items: items, light: reading.panchang.lord, at: $at) }
+    var body: some View { NotchBar(items: items, at: $at) }
 
     private var items: [BarItem] {
         let p = reading.panchang, clock = Clock(p), elongation = p.elongation(at: now), star = Panchang.current(p.nakshatras, at: now), moment = Moment(reading, at: now)
@@ -203,7 +198,7 @@ struct TodayPage: View {
                 Beside(word: "Skip", line: one.window.map { clock.range($0) } ?? "All day") { Lamp(icon: one.icon, colour: Ink.bad, isOn: true, size: 96) }.help(one.why)
             })
         }
-        out.append(BarItem("report", .symbol("book.pages.fill"), "Your full report", "Press to open it", act: .run("Open", openReport)) {
+        out.append(BarItem("life", .symbol("circle.grid.3x3.fill"), "Your life", "Press to open it", act: .run("Open", openLife)) {
             PageFan(analysis: ChartAnalysis(reading.chart), now: now, side: 96)
         })
         return out
@@ -281,18 +276,18 @@ struct Limbs: View {
 public struct ChartPage: View {
     let reading: DayReading
     let now: Date
-    let openReport: () -> Void
+    let openLife: () -> Void
     @State private var at: Int
     @Environment(\.tradition) private var tradition
     @Environment(\.chartStyle) private var style
 
     /// The rows are the chart itself, then the nine planets in order.
-    public init(reading: DayReading, now: Date, looking: Graha? = nil, openReport: @escaping () -> Void = {}) {
-        (self.reading, self.now, self.openReport) = (reading, now, openReport)
+    public init(reading: DayReading, now: Date, looking: Graha? = nil, openLife: @escaping () -> Void = {}) {
+        (self.reading, self.now, self.openLife) = (reading, now, openLife)
         _at = State(initialValue: looking.map { $0.rawValue + 1 } ?? 0)
     }
 
-    public var body: some View { NotchBar(items: items, light: reading.panchang.lord, at: $at) }
+    public var body: some View { NotchBar(items: items, at: $at) }
 
     private var first: Int { reading.chart.lagnaSign ?? reading.chart.moonSign }
     private var birth: [(Graha, Int)] { Graha.allCases.map { ($0, Int(reading.chart.longitudes[$0]! / 30)) } }
@@ -308,30 +303,26 @@ public struct ChartPage: View {
                     chart.isMoonCertain ? "Moon in \(tradition.sign(chart.moonSign)), beside \(tradition.star(chart.nakshatra))" : "Add your birth time to be sure of the star", group: "chart") { picture(nil, birth) },
         ]
         for (graha, sign) in birth {
-            out.append(BarItem(graha.english, .planet(graha), "\(tradition.graha(graha)) in \(tradition.sign(sign))", HouseName.all[(sign - first + 12) % 12].title, tint: graha, group: "chart") { picture(graha, birth) })
+            out.append(BarItem(graha.english, .planet(graha), "\(tradition.graha(graha)) in \(tradition.sign(sign))", HouseName.all[(sign - first + 12) % 12].title, group: "chart") { picture(graha, birth) })
         }
         out.append(BarItem("now", .symbol("globe.asia.australia.fill"), "The sky today", "Where the planets are now, on your chart", group: "chart") { picture(nil, reading.transits.map { ($0.graha, $0.sign) }) })
         if let period = reading.dashas.first {
             let whole = period.window.end.timeIntervalSince(period.window.start), part = min(max(now.timeIntervalSince(period.window.start) / whole, 0), 1)
-            out.append(BarItem("period", .planet(period.lord), "Your \(period.lord.english) years", "Until \(period.window.end.formatted(.dateTime.year()))" + (reading.sadeSati.map { ". \($0)" } ?? ""), tint: period.lord) {
+            out.append(BarItem("period", .planet(period.lord), "Your \(period.lord.english) years", "Until \(period.window.end.formatted(.dateTime.year()))" + (reading.sadeSati.map { ". \($0)" } ?? "")) {
                 Beside(word: "\(Int(part * 100))%", line: "gone") { RingGauge(value: part, colour: .white, size: 136) { SmallSphere(graha: period.lord, size: 88) } }
             })
         }
-        out.append(BarItem("report", .symbol("book.pages.fill"), "Your full report", "Press to open it", act: .run("Open", openReport)) { PageFan(analysis: ChartAnalysis(chart), now: now, side: 96) })
+        out.append(BarItem("life", .symbol("circle.grid.3x3.fill"), "Your life", "Press to open it", act: .run("Open", openLife)) { PageFan(analysis: ChartAnalysis(chart), now: now, side: 96) })
         return out
     }
 
-    /// Point at a planet on the chart and the rows go to it.
+    /// The board, with the chosen planet's house up. Press a house and the rows go to who lives there.
     private func picture(_ graha: Graha?, _ places: [(Graha, Int)]) -> some View {
-        let looking = Binding(get: { graha }, set: { one in if let one { at = one.rawValue + 1 } })
-        return HStack(spacing: 8) {
-            ZStack {
-                if let graha { Sphere(graha, elongation: elongation, stars: false).frame(width: 144, height: 144).id(graha).transition(.opacity) }
-            }
-            .frame(width: 112, height: 136)
-            KundliChart(style: style, first: first, hasLagna: reading.chart.lagnaSign != nil, places: places, looking: looking).frame(width: 136, height: 136)
-                .help(reading.chart.lagnaSign == nil ? "Counted from your Moon, because the birth time is unknown" : "Point at a planet")
-        }
+        let table = BoardChart(first: first, hasLagna: reading.chart.lagnaSign != nil, signs: places.sorted { $0.0.rawValue < $1.0.rawValue }.map(\.1), elongation: elongation)
+        return Board(table, style: style, picked: graha.map { table.house($0.rawValue) }, small: true, press: { house in
+            if let one = Graha.allCases.first(where: { table.house($0.rawValue) == house && $0 != graha }) { at = one.rawValue + 1 }
+        })
+        .help(reading.chart.lagnaSign == nil ? "Counted from your Moon, because the birth time is unknown" : "Press a house")
     }
 }
 
@@ -402,7 +393,7 @@ struct TacticalPage: View {
     @State private var at = 0
     @Environment(\.tradition) private var tradition
 
-    var body: some View { NotchBar(items: items, light: reading.panchang.lord, at: $at) }
+    var body: some View { NotchBar(items: items, at: $at) }
 
     private var items: [BarItem] {
         let p = reading.panchang, clock = Clock(p), moment = Moment(reading, at: now)

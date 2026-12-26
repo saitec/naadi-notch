@@ -1,0 +1,698 @@
+//
+//  Words.swift
+//  NaadiUI
+//
+//  The right side of the window. Which page it is depends on the spot; every
+//  line of what used to be the report lives on one of them.
+//
+
+import NaadiKit
+import SwiftUI
+
+struct Words: View {
+    @ObservedObject var store: NaadiStore
+    let app: HomeWindow.AppSide
+    let read: LifeRead?
+    @Binding var spot: Spot
+    @Binding var cut: Int
+    /// Tells the board which house the pointer's row is about.
+    let point: (Int?) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            switch spot {
+            case .you: YouWords(store: store, app: app, go: go)
+            case .notch: NotchWords(store: store, options: app.notch, go: go)
+            case .extras: ExtraWords(extras: app.extras, go: go)
+            case .sources: SourceWords(go: go)
+            default:
+                if let reading = store.reading, let analysis = store.analysis { page(reading, analysis) } else { welcome }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func go(_ next: Spot) { spot = next }
+
+    private var welcome: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Top(title: "Your sky starts with a birthday.", line: store.errorText ?? "Add yours, and a new reading waits in the notch every morning. It stays on this Mac.")
+            RoomWay("birthday.cake.fill", "Add your birthday", "Date, time and place", .birth)
+            RoomWay("play.fill", "Show me round", "What the app can do", .tour(.day))
+            RoomWay("book.fill", "Why this exists", "Old sky, new astronomy", .science)
+        }
+    }
+
+    @ViewBuilder private func page(_ reading: DayReading, _ analysis: ChartAnalysis) -> some View {
+        switch spot {
+        case .today: TodayWords(store: store, reading: reading, go: go)
+        case .birthday: BirthdayWords(chart: reading.chart, ayanamsa: store.ayanamsa, go: go)
+        case .part(let house): PartWords(analysis: analysis, read: read, house: analysis.houses[house], now: store.now, go: go)
+        default:
+            if let read {
+                switch spot {
+                case .planet(let graha): PlanetWords(analysis: analysis, read: read, at: analysis[graha], now: store.now, go: go)
+                case .time: TimeWords(reading: reading, analysis: analysis, read: read, now: store.now, go: go)
+                case .cuts: CutWords(analysis: analysis, read: read, now: store.now, cut: $cut, go: go)
+                case .numbers: NumberWords(analysis: analysis, depth: read.depth, go: go)
+                default: LifeWords(analysis: analysis, read: read, now: store.now, point: point, go: go)
+                }
+            } else { ProgressView().frame(maxWidth: .infinity, minHeight: 240) }
+        }
+    }
+}
+
+// MARK: - Today
+
+private struct TodayWords: View {
+    @ObservedObject var store: NaadiStore
+    let reading: DayReading
+    let go: (Spot) -> Void
+    @Environment(\.tradition) private var words
+
+    var body: some View {
+        let p = reading.panchang, now = store.now, clock = Clock(p), moment = Moment(reading, at: now), skips = reading.skips(at: now)
+        Top(title: reading.headline, line: words.dateLine(p, at: now))
+        HStack(spacing: 24) {
+            DayDial(reading: reading, now: now, size: 168, line: 8) {
+                VStack(spacing: 0) {
+                    Text(moment.word).type(.title, .bold)
+                    Text(TacticalPage.span(moment.until.timeIntervalSince(now))).type(.body, .semibold).monospacedDigit().foregroundStyle(Ink.soft)
+                }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Text("\(moment.word) until \(clock.time(moment.until))").type(.heading, .bold).foregroundStyle(moment.colour)
+                Say(moment.said)
+            }
+        }
+        Fold {
+            VStack(alignment: .leading, spacing: 8) { Say(reading.meaning, .lead); ForEach(reading.reasons, id: \.self) { Say($0) } }
+        } label: {
+            Text("\(reading.score)").type(.title, .bold).monospacedDigit().foregroundStyle(reading.zone)
+            Text("out of 100. \(reading.strength.label)").type(.lead, .semibold)
+        }
+        .padding(.top, 16)
+        Block("Wear \(reading.colours.prefix(2).map { $0.name.lowercased() }.joined(separator: " or "))", "Today's numbers are \(reading.numbers.map(String.init).joined(separator: ", ")).") {
+            HStack(spacing: 8) { ForEach(reading.colours.prefix(3), id: \.self) { colour in Circle().fill(Color(colour)).frame(width: 48, height: 48).help(colour.name).accessibilityLabel(colour.name) } }
+            Way("number", "Your own numbers and stones", "From your birth date") { go(.numbers) }
+        }
+        if !skips.isEmpty {
+            Block("Skip") {
+                ForEach(skips, id: \.self) { one in
+                    HStack(alignment: .top, spacing: 16) {
+                        Image(systemName: one.icon).type(.lead, .semibold).foregroundStyle(Ink.bad).frame(width: 32)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(one.title).type(.lead, .semibold)
+                            Say(one.window.map { clock.range($0) + ". " + one.detail } ?? one.detail)
+                        }
+                    }
+                    .help(one.why).accessibilityElement(children: .combine)
+                }
+            }
+        }
+        Block("Your next seven days", "Out of a hundred, from the sky ahead.") { WeekStage(store: store, today: reading).frame(height: 400) }
+        Block("The almanac now", "How far through each one we are.") { Limbs(reading: reading, now: now, size: 72) }
+    }
+}
+
+private struct NumberWords: View {
+    let analysis: ChartAnalysis
+    let depth: Depth
+    let go: (Spot) -> Void
+
+    var body: some View {
+        let birth = analysis.chart.details, opened = birth.place.calendar.component(.year, from: depth.year.window.start), lord = Names.signLords[analysis.first]
+        Top(title: "Your numbers are \(birth.birthNumber), \(birth.destinyNumber) and \(birth.yearNumber(opened)).", line: "Add up the digits of a date until one is left. Each number belongs to a planet.", back: ("Today", { go(.today) }))
+        number("Birth number", birth.birthNumber, "From the day")
+        number("Destiny number", birth.destinyNumber, "From the whole date")
+        number("This year", birth.yearNumber(opened), "Since your last birthday")
+        Block("Your digits in the old square", "Every line of the full square adds to 15. Dark places are digits your date doesn't have. It came from China, not from India.") { DigitSquare(digits: birth.digits).frame(width: 240) }
+        Block("Your ruler, \(lord.english)", "It rules \(analysis.countsFromMoon ? "the sign your Moon is in" : "your rising sign").") {
+            HStack(spacing: 24) {
+                Gem(graha: lord, turn: 0.06).frame(width: 128, height: 128)
+                Facts([("Stone", lord.stone), lord.weekday.map { ("Day", $0) }, ("Number", "\(lord.number)")])
+            }
+        }
+        Block("Nine stones", "Listed because people ask. Nothing needs buying, and there is no evidence that a stone changes a life.") {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 3), spacing: 24) {
+                ForEach(Graha.allCases, id: \.self) { graha in
+                    VStack(spacing: 8) {
+                        Gem(graha: graha, turn: 0.06).frame(width: 56, height: 56)
+                        Text(graha.stone).type(.body, .semibold).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(graha.english).type(.body).foregroundStyle(Ink.soft)
+                    }
+                }
+            }
+            Say("The stones are from Phaladeepika 2.29. The numbers are modern numerology, which the old books don't have.")
+        }
+    }
+
+    private func number(_ label: String, _ n: Int, _ line: String) -> some View {
+        HStack(spacing: 16) {
+            Text("\(n)").type(.hero, .bold).monospacedDigit().frame(width: 48, alignment: .leading)
+            VStack(alignment: .leading, spacing: 4) { Text(label).type(.lead, .semibold); Say("\(line). \(Graha.number(n).english)'s.") }
+            SmallSphere(graha: Graha.number(n), size: 32)
+        }
+        .padding(.vertical, 8).accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Life
+
+private struct LifeWords: View {
+    let analysis: ChartAnalysis
+    let read: LifeRead
+    let now: Date
+    let point: (Int?) -> Void
+    let go: (Spot) -> Void
+    @State private var allMedals = false
+    @Environment(\.tradition) private var words
+
+    var body: some View {
+        let here = analysis.periods.first { $0.window.contains(now) } ?? analysis.periods[0]
+        Top(title: "Your life")
+        Way(title: "Your \(here.lord.english) years", line: "\(here.window.start.justYear) to \(here.window.end.justYear)", act: { go(.time) }) { SmallSphere(graha: here.lord, size: 32) }
+        Meter(value: now.timeIntervalSince(here.window.start) / here.window.end.timeIntervalSince(here.window.start), colour: .white).padding(.top, 8)
+        Block("You, in three") { three }
+        Block("Twelve parts of life") {
+            VStack(spacing: 0) { ForEach(analysis.houses, id: \.number) { part($0) } }
+        }
+        Block("Nine planets") { planets }
+        together
+        patterns
+        if !read.awards.isEmpty { medals }
+        Block("Behind it all") {
+            VStack(alignment: .leading, spacing: 0) {
+                Way("square.grid.3x3", "Sixteen charts from one sky", "Each cut reads one part of life") { go(.cuts) }
+                Fold("All of it, together") { PieceView(kind: .whole, analysis: analysis, read: read, now: now) }
+                Way("books.vertical.fill", "Where all this comes from", "Every book, and what was left out") { go(.sources) }
+            }
+        }
+    }
+
+    // MARK: You in three
+
+    private var three: some View {
+        let chart = analysis.chart, library = Library.shared, star = library.star(chart.nakshatra)
+        return VStack(alignment: .leading, spacing: 0) {
+            if let rising = chart.lagnaSign {
+                Fold {
+                    VStack(alignment: .leading, spacing: 24) { ruled(rising); PassageView(label: "When this sign rises", passage: library.risingText(rising)); PieceView(kind: .signs, analysis: analysis, read: read, now: now) }
+                } label: { name("sunrise.fill", words.sign(rising), "Rising sign") }
+            } else { Label("Add your birth time in You to find your rising sign.", systemImage: "clock.badge.questionmark").type(.body).foregroundStyle(Ink.mild).padding(.vertical, 8) }
+            Fold {
+                VStack(alignment: .leading, spacing: 24) { ruled(chart.moonSign); PassageView(label: "When the Moon is here", passage: library.moonText(chart.moonSign)) }
+            } label: { name("moon.fill", words.sign(chart.moonSign), "Moon sign") }
+            Fold {
+                VStack(alignment: .leading, spacing: 24) {
+                    Facts([("Number", "\(chart.nakshatra + 1) of 27, quarter \(chart.pada)"), ("Ruler", Names.dashaOrder[chart.nakshatra % 9].english), ("Deity", star["deity"] ?? ""), ("Symbol", star["symbol"] ?? ""),
+                           ("Temper", star["gana"] ?? ""), ("Animal", star["yoni"] ?? ""), ("Constitution", star["nadi"] ?? "")])
+                        .help("Temper, animal and constitution are used when two charts are matched. They come from the common almanac list, not from a page that was opened.")
+                    PassageView(label: "Born under this star", passage: library.starText(chart.nakshatra))
+                    if !chart.isMoonCertain { Text("Without a birth time the Moon could also have been in another star that day. This is the likeliest answer.").type(.body).foregroundStyle(Ink.mild).fixedSize(horizontal: false, vertical: true) }
+                    PieceView(kind: .stars, analysis: analysis, read: read, now: now)
+                }
+            } label: { name("star.fill", words.star(chart.nakshatra), "Birth star") }
+        }
+    }
+
+    private func name(_ icon: String, _ title: String, _ line: String) -> some View {
+        HStack(spacing: 16) {
+            Image(systemName: icon).type(.lead, .semibold).frame(width: 32)
+            VStack(alignment: .leading, spacing: 4) { Text(title).type(.lead, .semibold); Text(line).type(.body).foregroundStyle(Ink.soft) }
+        }
+    }
+
+    private func ruled(_ sign: Int) -> some View {
+        let row = Library.shared.sign(sign)
+        return Facts([("Element", row["element"] ?? ""), ("Kind", row["mode"] ?? ""), ("Ruler", Names.signLords[sign].english)])
+    }
+
+    // MARK: Parts and planets
+
+    private func part(_ house: House) -> some View {
+        Button { go(.part(house.number - 1)) } label: {
+            HStack(spacing: 16) {
+                Text(house.name.short).type(.lead, .semibold).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                Meter(value: house.fill, colour: house.level.tint).frame(width: 128)
+                Text(house.level.label).type(.body).foregroundStyle(Ink.soft).lineLimit(1).frame(width: 96, alignment: .leading)
+                Image(systemName: "chevron.right").type(.note, .bold).foregroundStyle(Ink.soft)
+            }
+            .frame(height: 40).contentShape(Rectangle())
+        }
+        .buttonStyle(Press(card: true)).onHover { point($0 ? house.number - 1 : nil) }
+        .accessibilityLabel("\(house.name.title), \(house.level.label)")
+    }
+
+    private var planets: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 16) {
+            ForEach(analysis.placements) { one in
+                Button { go(.planet(one.graha)) } label: {
+                    VStack(spacing: 8) {
+                        SmallSphere(graha: one.graha, size: 48).frame(height: 56)
+                        Text(words.graha(one.graha)).type(.lead, .semibold)
+                        Text(Names.signsEnglish[one.sign]).type(.body).foregroundStyle(Ink.soft)
+                    }
+                    .lineLimit(1).minimumScaleFactor(0.8).padding(.vertical, 8).frame(maxWidth: .infinity).contentShape(Rectangle())
+                }
+                .buttonStyle(Press(card: true))
+            }
+        }
+    }
+
+    // MARK: The nine together
+
+    private var together: some View {
+        let depth = read.depth
+        return Block("How they work together") {
+            VStack(alignment: .leading, spacing: 0) {
+                Fold("Who is strongest") { PieceView(kind: .strength, analysis: analysis, read: read, now: now) }
+                Fold("Who looks at whom") {
+                    VStack(alignment: .leading, spacing: 24) {
+                        PieceView(kind: .glances, analysis: analysis, read: read, now: now)
+                        Arrive { GlanceWeb(analysis: analysis, depth: depth, progress: $0) }.frame(height: 376)
+                        Say("A line is a look across the chart, a dotted one a shared sign. The colour is what the first thinks of the second.")
+                    }
+                }
+                Fold("Who likes whom") { VStack(alignment: .leading, spacing: 16) { RegardGrid(depth: depth); regards; Say("Each row is one planet's opinion of the others. It isn't always returned. Friendship is from the Brihat Jataka, chapter 2.") } }
+                Fold("Where help falls") { support(depth) }
+                Fold("Fire, earth, air and water") { elements(depth) }
+                Fold("Parts of life, side by side") { PieceView(kind: .houses, analysis: analysis, read: read, now: now) }
+            }
+        }
+    }
+
+    private var regards: some View {
+        HStack(spacing: 8) { ForEach([Regard.great, .friend, .neutral, .rival, .bitter], id: \.self) { one in HStack(spacing: 4) { Circle().fill(one.tint).frame(width: 8, height: 8); Text(one.label).type(.note).lineLimit(1) } } }
+    }
+
+    @ViewBuilder private func support(_ depth: Depth) -> some View {
+        if depth.points.isEmpty { Say("This count starts from the rising sign. Add your birth time in You and it fills in.") } else {
+            VStack(alignment: .leading, spacing: 24) {
+                Say("Seven planets and the rising sign each give every house a yes or a no. A chart always holds 337 yeses. What differs is where they fall. The dotted line is the average, 28.")
+                Arrive { TotalBars(depth: depth, first: analysis.first, progress: $0) }.frame(height: 240)
+                Arrive { PointsGrid(depth: depth, first: analysis.first, progress: $0) }
+                Say("Ashtakavarga, from chapter 9 of the Brihat Jataka. Other books shift a few points of the Moon and Venus.")
+            }
+        }
+    }
+
+    private func elements(_ depth: Depth) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ForEach(0..<4, id: \.self) { i in
+                HStack(spacing: 8) {
+                    Text(["Fire", "Earth", "Air", "Water"][i]).type(.lead, .semibold).frame(width: 80, alignment: .leading)
+                    if depth.elements[i].isEmpty { Text("Nobody").type(.body).foregroundStyle(Ink.soft) }
+                    ForEach(depth.elements[i], id: \.self) { SmallSphere(graha: $0, size: 32).help($0.english) }
+                }
+                .frame(height: 40)
+            }
+        }
+    }
+
+    // MARK: Patterns and medals
+
+    private var patterns: some View {
+        let all = analysis.combinations, good = all.filter(\.isHelpful).count
+        return Block(all.isEmpty ? "None of the named patterns" : "\(all.count) named pattern\(all.count == 1 ? "" : "s"), \(good) of them kind", "When planets stand in certain ways the old books give the shape a name. This app checks 34.") {
+            VStack(alignment: .leading, spacing: 0) { ForEach(all) { PatternFold(one: $0) } }
+            Say("The old texts speak of kings and ministers. Read them as praise in the style of their time.\(analysis.countsFromMoon ? " Patterns that need a rising sign can't be checked without a birth time." : "")")
+        }
+    }
+
+    private var medals: some View {
+        Block("Your medals", "Given by dates and by your chart, never for using the app.") {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 4), spacing: 24) {
+                ForEach(allMedals ? read.awards : Array(read.awards.prefix(8))) { MedalButton(award: $0, now: now) }
+            }
+            if read.awards.count > 8 { Button(allMedals ? "Show fewer" : "Show all \(read.awards.count)") { allMedals.toggle() }.buttonStyle(Quiet()) }
+        }
+    }
+}
+
+private struct MedalButton: View {
+    let award: Award
+    let now: Date
+    @State private var place = CGRect.zero
+    @Environment(\.openRoom) private var open
+    var body: some View {
+        Button { open(.award(award.id), place) } label: {
+            VStack(spacing: 8) {
+                SmallMedal(award: award, size: 88)
+                Text(award.title).type(.body, .semibold).multilineTextAlignment(.center).lineLimit(2, reservesSpace: true).minimumScaleFactor(0.8)
+                Text(award.stamp(now)).type(.note).foregroundStyle(Ink.soft).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity).contentShape(Rectangle())
+        }
+        .buttonStyle(Press(card: true)).onGeometryChange(for: CGRect.self) { $0.frame(in: .named("naadi.studio")) } action: { place = $0 }
+    }
+}
+
+/// A named pattern, the rule that found it, and the verse.
+private struct PatternFold: View {
+    let one: Combination
+    var body: some View {
+        if let found = Library.shared.combination(one.key) {
+            Fold { PassageView(passage: found.passage) } label: {
+                Image(systemName: one.isHelpful ? "plus.circle.fill" : "minus.circle.fill").type(.lead).foregroundStyle(one.isHelpful ? Ink.good : Ink.mild).frame(width: 32)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(found.name).type(.lead, .semibold)
+                    Text(one.rule).type(.body).foregroundStyle(Ink.soft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - A part of life
+
+private struct PartWords: View {
+    let analysis: ChartAnalysis
+    let read: LifeRead?
+    let house: House
+    let now: Date
+    let go: (Spot) -> Void
+    @Environment(\.tradition) private var words
+
+    var body: some View {
+        let library = Library.shared, patterns = analysis.combinations.filter { !Set($0.grahas).isDisjoint(with: house.occupants) }
+        Top(title: house.name.title, line: house.name.covers, back: ("Your life", { go(.life) }))
+        HStack(spacing: 8) {
+            Circle().fill(house.level.tint).frame(width: 8, height: 8)
+            Text(house.level.label).type(.heading, .bold)
+        }
+        .padding(.bottom, 24)
+        Facts([("Sign", words.signLatin(house.sign)), ("Living there", house.occupants.isEmpty ? "Nobody" : house.occupants.map(\.english).joined(separator: ", ")),
+               read.flatMap { $0.depth.points.isEmpty ? nil : ("Points", "\($0.depth.total[house.sign]), average 28") }])
+        Block("Why") {
+            if house.reasons.isEmpty { Say("Nothing here helps or hinders much.", .lead) }
+            ForEach(house.reasons, id: \.self) { reason in
+                HStack(alignment: .firstTextBaseline, spacing: 16) {
+                    Text((reason.points > 0 ? "+" : "−") + "\(abs(reason.points))").type(.lead, .bold).monospacedDigit().foregroundStyle(reason.points > 0 ? Ink.good : Ink.bad).frame(width: 32, alignment: .leading)
+                    Text(reason.text).type(.lead).fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            Say("The rules are from the books. Adding them up is this app's own simple tally.")
+        }
+        Block("What the books say") {
+            ForEach(house.occupants, id: \.self) { PassageView(label: "\($0.english) sits here", passage: library.planet($0, in: house.number)) }
+            PassageView(label: "Its ruler, \(house.lord.english), sits in house \(house.lordHouse)", passage: library.ruler(of: house.number, in: house.lordHouse))
+        }
+        if house.number == 7, let read { MarsBlock(depth: read.depth) }
+        if !patterns.isEmpty { Block("Patterns it is part of") { VStack(alignment: .leading, spacing: 0) { ForEach(patterns) { PatternFold(one: $0) } } } }
+        Block("When it is loudest", "The years of its ruler, and of whoever lives there.") {
+            YearsList(periods: analysis.periods.filter { $0.lord == house.lord || house.occupants.contains($0.lord) }, now: now)
+        }
+        Block("Who runs it") {
+            Way(title: words.graha(house.lord), line: "In house \(house.lordHouse), \(HouseName.all[house.lordHouse - 1].short.lowercased())", act: { go(.planet(house.lord)) }) { SmallSphere(graha: house.lord, size: 32) }
+        }
+    }
+}
+
+/// Periods, with where we are now among them.
+private struct YearsList: View {
+    let periods: [LifePeriod]
+    let now: Date
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(periods) { one in
+                let live = one.window.contains(now)
+                HStack(spacing: 16) {
+                    SmallSphere(graha: one.lord, size: 24).frame(width: 32)
+                    Text(one.lord.english).type(.lead, live ? .bold : .medium)
+                    if live { Text("Now").type(.body, .semibold).foregroundStyle(Ink.good) }
+                    Spacer(minLength: 8)
+                    Text("\(one.window.start.justYear) to \(one.window.end.justYear)").type(.body).monospacedDigit().foregroundStyle(live ? Ink.words : Ink.soft)
+                }
+                .frame(height: 40).accessibilityElement(children: .combine)
+            }
+        }
+    }
+}
+
+// MARK: Three famous checks, each where it belongs
+
+private struct MarsBlock: View {
+    let depth: Depth
+    var body: some View {
+        let counted = depth.mars.filter(\.counts)
+        Block("Mangal dosha", counted.isEmpty ? "Not in your chart." : depth.marsEased.isEmpty ? "Mars counts from \(counted.count) of \(depth.mars.count)." : "Present, and eased.") {
+            HStack(spacing: 8) { ForEach(depth.mars) { one in Arrive { MarsRing(check: one, progress: $0) } } }.frame(height: 176)
+            Say("Mars in six of the twelve houses is said to make a marriage stormy. That is half of all houses, so most people have it from somewhere.\(depth.marsEased.isEmpty || counted.isEmpty ? "" : " Commonly let off here because " + depth.marsEased.joined(separator: " and ") + ".")")
+            Say(Checked.note)
+        }
+    }
+}
+
+private struct SarpaBlock: View {
+    let analysis: ChartAnalysis
+    /// All seven on one side of the line between Rahu and Ketu.
+    private var isHemmed: Bool {
+        let rahu = analysis.chart.longitudes[.rahu]!
+        return Set(Graha.allCases.prefix(7).map { (analysis.chart.longitudes[$0]! - rahu + 360).truncatingRemainder(dividingBy: 360) < 180 }).count == 1
+    }
+    var body: some View {
+        Block("Kala Sarpa", isHemmed ? "All seven on one side." : "Not in your chart.") {
+            Arrive { NodeAxis(longitudes: analysis.chart.longitudes, progress: $0) }.frame(height: 296)
+            Say("All seven planets on one side of the line from Rahu to Ketu. It is much feared today, but isn't in any of the old books read for this app.")
+            Say(Checked.note)
+        }
+    }
+}
+
+private struct SadeBlock: View {
+    let analysis: ChartAnalysis
+    let depth: Depth
+    let now: Date
+    var body: some View {
+        let visit = depth.saturn.first { $0.kind == .sadeSati && $0.window.contains(now) }, next = depth.saturn.first { $0.kind == .sadeSati && $0.window.start > now }
+        Block("Sade Sati", visit != nil ? "You are in it." : "Not now.") {
+            Say(visit.map { "Saturn stays beside your birth Moon until \($0.window.end.monthYear). It comes to everyone, about every 30 years." }
+                ?? next.map { "Saturn next comes beside your birth Moon in \($0.window.start.monthYear). It comes to everyone, about every 30 years, for seven or eight at a time." } ?? "Saturn beside the birth Moon, seven or eight years at a time.")
+            Arrive { SaturnLife(visits: depth.saturn, birth: analysis.chart.details.instant(), now: now, progress: $0) }.frame(height: 208)
+            if let visit {
+                ForEach(visit.parts) { part in
+                    HStack { Text(part.house == 12 ? "Sign before" : part.house == 1 ? "On your Moon" : "Sign after").type(.body, .semibold); Spacer(); Text("\(Names.signsEnglish[part.sign]), until \(part.window.end.monthYear)").type(.body).foregroundStyle(Ink.soft) }
+                        .opacity(part.window.end < now ? 0.5 : 1)
+                }
+            }
+            Say(Checked.note)
+        }
+    }
+}
+
+private enum Checked { static let note = "Tradition, not a forecast. It has not been shown to change how a life or a marriage goes, and it needs no paid ritual." }
+
+// MARK: - A planet
+
+private struct PlanetWords: View {
+    let analysis: ChartAnalysis
+    let read: LifeRead
+    let at: Placement
+    let now: Date
+    let go: (Spot) -> Void
+    @Environment(\.tradition) private var words
+
+    var body: some View {
+        let graha = at.graha, depth = read.depth, patterns = analysis.combinations.filter { $0.grahas.contains(graha) }, runs = analysis.houses.filter { $0.lord == graha }
+        Top(title: words.graha(graha), line: "In \(words.signLatin(at.sign))\(at.house > 0 ? ", house \(at.house)" : "")", back: ("Your life", { go(.life) }))
+        Text("\(at.dignity.label)\(at.isRetrograde && graha.rawValue < 7 ? ", moving backward" : "")\(at.isCombust ? ", lost in the Sun's light" : "")").type(.heading, .bold).foregroundStyle(at.dignity.tint).fixedSize(horizontal: false, vertical: true)
+        Say(Library.stands(for: graha)).padding(.top, 8).padding(.bottom, 24)
+        PieceView(kind: .planet(graha), analysis: analysis, read: read, now: now)
+        if at.house > 0 {
+            Block("What the books say") {
+                PassageView(label: "In your \(at.house.ordinal) house", passage: Library.shared.planet(graha, in: at.house))
+                if !analysis.countsFromMoon { Fold("Lal Kitab, the red book") { VStack(alignment: .leading, spacing: 16) { PassageView(passage: Library.shared.lalKitab(graha, in: at.house)); Say("Urdu books printed in Punjab between 1939 and 1952. They drop the signs and answer with small deeds, marked with a leaf. This follows a modern English version, which was not compared with the Urdu.") } } }
+            }
+            Block("Sits in") { house(analysis.houses[at.house - 1]) }
+        }
+        if !runs.isEmpty { Block("Runs") { VStack(spacing: 0) { ForEach(runs, id: \.number) { house($0) } } } }
+        Block("Its years") { YearsList(periods: analysis.periods.filter { $0.lord == graha }, now: now) }
+        Block("Exactly") {
+            Facts([("Place", "\(Int(at.degrees))° \(String(format: "%02d", Int(at.degrees * 60) % 60))′"), ("Beside", "\(words.starLatin(at.nakshatra)), quarter \(at.pada)"),
+                   ("Ninth cut", at.isVargottama ? "Same sign" : Names.signsEnglish[at.navamsa]), depth.roles.first { $0.graha == graha }.map { ("Speaks for", $0.name) }])
+                .help("The ninth cut is the navamsa. Who speaks for whom is Jaimini's: the seven by how far each had travelled through its sign.")
+            if let measures = depth.measures[graha] {
+                Arrive { Radar(measures: measures, colour: graha.tint, progress: $0) }.frame(height: 256)
+                Say("The wider the shape, the stronger it stands. Height is the exact old measure of distance from its highest point, and so is direction.")
+            }
+        }
+        if graha.rawValue < 7 { Block("Friends and rivals") { friends(graha, depth) } }
+        if !patterns.isEmpty { Block("Patterns it makes") { VStack(alignment: .leading, spacing: 0) { ForEach(patterns) { PatternFold(one: $0) } } } }
+        if graha == .mars { MarsBlock(depth: depth) }
+        if graha == .rahu || graha == .ketu { SarpaBlock(analysis: analysis) }
+        if graha == .moon || graha == .saturn { SadeBlock(analysis: analysis, depth: depth, now: now) }
+    }
+
+    private func house(_ one: House) -> some View {
+        Way(title: one.name.title, line: "House \(one.number)", value: one.level.label, act: { go(.part(one.number - 1)) }) { Image(systemName: one.name.icon).type(.lead, .semibold).foregroundStyle(one.level.tint) }
+    }
+
+    private func friends(_ graha: Graha, _ depth: Depth) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Graha.allCases.prefix(7).filter { $0 != graha }, id: \.self) { other in
+                let mine = depth.regard(graha, other), theirs = depth.regard(other, graha)
+                HStack(spacing: 16) {
+                    SmallSphere(graha: other, size: 24).frame(width: 32)
+                    Text(other.english).type(.lead, .medium)
+                    Spacer(minLength: 8)
+                    Text(mine.label).type(.body, .semibold).foregroundStyle(mine.tint)
+                    if theirs != mine { Text("not returned").type(.body).foregroundStyle(Ink.soft).help("\(other.english) thinks of it as: \(theirs.label.lowercased())") }
+                }
+                .frame(height: 40).accessibilityElement(children: .combine)
+            }
+        }
+    }
+}
+
+// MARK: - Time
+
+private struct TimeWords: View {
+    let reading: DayReading
+    let analysis: ChartAnalysis
+    let read: LifeRead
+    let now: Date
+    let go: (Spot) -> Void
+    @Environment(\.chartStyle) private var style
+
+    var body: some View {
+        let periods = analysis.periods, here = periods.first { $0.window.contains(now) } ?? periods[0], part = analysis.chart.parts(at: now).first { $0.window.contains(now) }
+        Top(title: "Your \(here.lord.english) years, until \(here.window.end.justYear)", line: part.map { "Inside them, \($0.lord.the) is speaking now, until \($0.window.end.monthYear)." } ?? "", back: ("Your life", { go(.life) }))
+        brings(here)
+        Block("A whole life", "Nine planets take turns over 120 years. Your birth star decides who goes first.") {
+            YearsList(periods: periods, now: now)
+            Fold("Drawn as a ring") { LifeRing(periods: periods, now: now).frame(height: 360) }
+            Fold("Every part of every period") { VStack(alignment: .leading, spacing: 16) { Say("Inside each turn all nine take a smaller one. Point at a piece for its dates."); Arrive { LifeMap(chart: analysis.chart, periods: periods, now: now, progress: $0) } } }
+            Fold("Your life's clock") { PieceView(kind: .clock, analysis: analysis, read: read, now: now) }
+        }
+        year
+        sky
+        SadeBlock(analysis: analysis, depth: read.depth, now: now)
+    }
+
+    @ViewBuilder private func brings(_ here: LifePeriod) -> some View {
+        let at = analysis[here.lord], name = here.lord.english
+        if let texts = Library.shared.period(here.lord) {
+            let strong = [.exalted, .own, .moolatrikona].contains(at.dignity) || at.house == 1, weak = !strong && ([6, 8, 12].contains(at.house) || [.debilitated, .enemy].contains(at.dignity))
+            VStack(alignment: .leading, spacing: 24) {
+                Say(strong ? "\(name) stands strong in your chart, so the first is nearer." : weak ? "\(name) has a harder seat in your chart, so the second is nearer." : "\(name) is in between in your chart, so expect some of both.", .lead)
+                PassageView(label: "Well placed", passage: texts.strong)
+                PassageView(label: "Not so well", passage: texts.weak)
+            }
+        }
+    }
+
+    // MARK: This birthday year
+
+    private var year: some View {
+        let year = read.depth.year, here = year.parts.first { $0.window.contains(now) } ?? year.parts[0]
+        return Block(year.age == 0 ? "Your first year" : "The year you turned \(year.age)", "On \(year.window.start.formatted(.dateTime.day().month(.wide).year())) the Sun came back to the exact spot it held when you were born. The sky at that minute is the year's own chart.") {
+            KundliChart(style: style, first: year.first ?? year.places[.moon]!, hasLagna: year.first != nil, places: Graha.allCases.map { ($0, year.places[$0]!) }).frame(width: 296, height: 296)
+            Facts([year.first.map { ("Rising at your return", Names.signsEnglish[$0]) }, year.muntha.flatMap { m in year.munthaHouse.map { ("The year's pointer", "\(Names.signsEnglish[m]), house \($0)") } }])
+            if let house = year.munthaHouse { Say("The pointer, the muntha, moves one sign each birthday. This year it points at \(HouseName.all[house - 1].title.lowercased()).") }
+            Text("\(here.lord.english) leads until \(here.window.end.formatted(.dateTime.day().month(.wide)))").type(.lead, .semibold)
+            VStack(spacing: 0) {
+                ForEach(year.parts, id: \.window.start) { part in
+                    HStack(spacing: 16) {
+                        SmallSphere(graha: part.lord, size: 24).frame(width: 32)
+                        Text(part.lord.english).type(.lead, part == here ? .bold : .medium)
+                        Spacer(minLength: 8)
+                        Text("from \(part.window.start.formatted(.dateTime.day().month(.abbreviated)))").type(.body).monospacedDigit().foregroundStyle(Ink.soft)
+                    }
+                    .frame(height: 40).opacity(part.window.end < now ? 0.5 : 1)
+                }
+            }
+            Say("The annual chart comes from the Tajika school, cast for your birthplace. Some astrologers use where you live. These rules are from general knowledge, not from a page that was opened.")
+        }
+    }
+
+    // MARK: The sky now
+
+    private var sky: some View {
+        let moving = Dictionary(uniqueKeysWithValues: reading.transits.map { ($0.graha, Double($0.sign * 30) + $0.degrees) }), good = reading.transits.filter { Library.passesWell($0.graha, $0.house) }.count
+        return Block("\(["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"][good]) of nine \(good == 1 ? "is" : "are") kind to you today", "Inside, your birth sky. Outside, where everyone is today. The old rule counts each one from your birth Moon.") {
+            Arrive { SkyRing(longitudes: reading.chart.longitudes, start: reading.chart.ascendant ?? Double(reading.chart.moonSign * 30), outer: moving, progress: $0) }.frame(height: 440)
+            VStack(spacing: 0) {
+                ForEach(reading.transits, id: \.graha) { one in
+                    let well = Library.passesWell(one.graha, one.house)
+                    HStack(spacing: 16) {
+                        SmallSphere(graha: one.graha, size: 24).frame(width: 32)
+                        Text("\(one.graha.english) in \(Names.signsEnglish[one.sign])").type(.lead, .medium)
+                        Spacer(minLength: 8)
+                        Text("\(one.house.ordinal), \(HouseName.all[one.house - 1].short.lowercased())").type(.body).foregroundStyle(Ink.soft)
+                        Image(systemName: well ? "checkmark.circle.fill" : "circle").foregroundStyle(well ? Ink.good : Ink.soft).accessibilityLabel(well ? "Kind" : "Not counted as kind")
+                    }
+                    .lineLimit(1).frame(height: 40)
+                }
+            }
+            if let saturn = reading.transits.first(where: { $0.graha == .saturn }) { PassageView(label: "Saturn, \(saturn.house.ordinal) from your Moon", passage: Self.saturn[saturn.house]) }
+            Fold("The slow ones, for six years") {
+                VStack(alignment: .leading, spacing: 16) { Say("Green is a good stretch, orange asks for patience. Each block is a sign, and the part of life it touches."); Arrive { Ahead(stays: read.depth.next, now: now, progress: $0) } }
+            }
+            Say("Good houses for each planet are from Phaladeepika 26.2 to 26.8.")
+        }
+    }
+
+    static let saturn: [Int: Passage] = [
+        12: Passage(text: "Loss of money through rivals, tiring and fruitless work, and strain in the family.", source: "Phaladeepika 26.23", isTrimmed: true),
+        1: Passage(text: "A testing time in which old duties press heavily.", source: "Phaladeepika 26.22", isChecked: false, isTrimmed: true),
+        2: Passage(text: "Worry over money and over children.", source: "Phaladeepika 26.22", isTrimmed: true),
+    ]
+}
+
+// MARK: - Sixteen charts
+
+private struct CutWords: View {
+    let analysis: ChartAnalysis
+    let read: LifeRead
+    let now: Date
+    @Binding var cut: Int
+    let go: (Spot) -> Void
+
+    var body: some View {
+        let varga = Varga.all.first { $0.parts == cut } ?? Varga.all[0], kept = analysis.placements.filter(\.isVargottama).map(\.graha.english)
+        Top(title: "One sky, sixteen charts", line: "Every sign can be cut finer. Each cut makes another chart, and the old books read one part of life from it.", back: ("Your life", { go(.life) }))
+        Text(cut == 1 ? "Birth chart" : varga.name).type(.heading, .bold)
+        Say(varga.about + (cut == 1 ? "." : ". Each sign cut into \(cut).")).padding(.top, 4).padding(.bottom, 24)
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+            ForEach(Varga.all) { one in
+                Button { cut = one.parts } label: {
+                    VStack(spacing: 8) {
+                        MiniChart(first: Varga.sign(analysis.chart.ascendant ?? analysis.chart.longitudes[.moon]!, one.parts), places: analysis.placements.map { ($0.graha, Varga.sign($0.longitude, one.parts)) }).frame(width: 64, height: 64)
+                        Text(one.name).type(.note, .semibold).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .padding(8).frame(maxWidth: .infinity).background(one.parts == cut ? Ink.raised : .clear, in: .corner(Corner.medium)).contentShape(Rectangle())
+                }
+                .buttonStyle(Press(card: true)).help(one.about).accessibilityAddTraits(one.parts == cut ? .isSelected : [])
+            }
+        }
+        VStack(alignment: .leading, spacing: 16) {
+            if !kept.isEmpty { Text("\(kept.formatted(.list(type: .and))) \(kept.count == 1 ? "keeps" : "keep") the same sign in the birth chart and the ninth cut. That counts as strength.").type(.lead).fixedSize(horizontal: false, vertical: true) }
+            Say("The sixteen cuts follow chapter 6 of the Brihat Parashara Hora Shastra. The finest ones move with every few seconds of birth time, so trust them only as far as you trust the clock.")
+            Fold("How to read a chart") { PieceView(kind: .chart, analysis: analysis, read: read, now: now) }
+            Fold("What it is made of") { PieceView(kind: .apart, analysis: analysis, read: read, now: now) }
+        }
+        .padding(.top, 24)
+    }
+}
+
+/// Sixteen squares and nine dots, enough to tell one chart from another.
+private struct MiniChart: View {
+    let first: Int
+    let places: [(Graha, Int)]
+    var body: some View {
+        Canvas { context, size in
+            let cell = size.width / 4
+            for sign in 0..<12 {
+                let (c, r) = KundliChart.cells[sign], box = CGRect(x: CGFloat(c) * cell, y: CGFloat(r) * cell, width: cell, height: cell).insetBy(dx: 1, dy: 1)
+                context.fill(Path(roundedRect: box, cornerRadius: 4), with: .color(.white.opacity(sign == first ? 0.32 : 0.08)))
+                for (i, one) in places.filter({ $0.1 == sign }).enumerated() {
+                    let d = cell * 0.27
+                    context.fill(Path(ellipseIn: CGRect(x: box.minX + 1.5 + CGFloat(i % 3) * (d + 0.6), y: box.minY + 1.5 + CGFloat(i / 3) * (d + 0.6), width: d, height: d)), with: .color(one.0.tint))
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}

@@ -119,7 +119,6 @@ final class Renderer {
     let queue: MTLCommandQueue
     private var pipelines: [Shader: MTLRenderPipelineState] = [:]
     private let finish: MTLRenderPipelineState
-    private let liquid: MTLRenderPipelineState
     let tiles: MTLRenderPipelineState, stood: MTLRenderPipelineState
 
     private init?() {
@@ -138,8 +137,6 @@ final class Renderer {
             descriptor.fragmentFunction = library.makeFunction(name: "finish")
             descriptor.colorAttachments[0].pixelFormat = Self.format
             finish = try device.makeRenderPipelineState(descriptor: descriptor)
-            descriptor.fragmentFunction = library.makeFunction(name: "liquid")
-            liquid = try device.makeRenderPipelineState(descriptor: descriptor)
             descriptor.fragmentFunction = library.makeFunction(name: "board")
             tiles = try device.makeRenderPipelineState(descriptor: descriptor)
             descriptor.vertexFunction = library.makeFunction(name: "stand")
@@ -216,24 +213,6 @@ final class Renderer {
         cover(pass, finish, [bench.light, bench.tight, bench.wide])
         done(buffer)
         buffer.commit()
-    }
-
-    /// The wall. One small pass, with none of the light and bloom the planets need.
-    func flow(_ clouds: Clouds, _ pass: MTLRenderPassDescriptor, size: CGSize, time: Double, finish done: (MTLCommandBuffer) -> Void) {
-        guard let buffer = queue.makeCommandBuffer(), let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
-        var clouds = clouds
-        clouds.frame = SIMD4(Float(size.width), Float(size.height), Float(time), clouds.frame.w)
-        encoder.setRenderPipelineState(liquid)
-        encoder.setFragmentBytes(&clouds, length: MemoryLayout<Clouds>.stride, index: 0)
-        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
-        encoder.endEncoding()
-        done(buffer)
-        buffer.commit()
-    }
-
-    /// One frame of the wall, for pictures.
-    func wall(_ clouds: Clouds, size: CGSize, time: Double) -> CGImage? {
-        picture(Int(size.width), Int(size.height)) { pass, done in flow(clouds, pass, size: size, time: time, finish: done) }
     }
 
     func image(_ shader: Shader, _ inputs: Inputs, size: CGSize, scale: CGFloat) -> CGImage? {

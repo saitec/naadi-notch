@@ -13,16 +13,16 @@ public enum TourStop: Int, CaseIterable, Identifiable, Sendable {
     case day, chart, hours, planets, report, extras, sunrise
     public var id: Int { rawValue }
 
-    var title: String { ["Your day", "Your chart", "Good hours", "Nine planets", "The report", "Extras", "At sunrise"][rawValue] }
-    var icon: String { ["moon.stars.fill", "square.split.diagonal.2x2.fill", "clock.fill", "circle.hexagongrid.fill", "book.pages.fill", "square.grid.2x2.fill", "sunrise.fill"][rawValue] }
+    var title: String { ["Your day", "Your chart", "Good hours", "Nine planets", "Your life", "Extras", "At sunrise"][rawValue] }
+    var icon: String { ["moon.stars.fill", "square.split.diagonal.2x2.fill", "clock.fill", "circle.hexagongrid.fill", "circle.grid.3x3.fill", "square.grid.2x2.fill", "sunrise.fill"][rawValue] }
     var headline: String {
         ["Point at the notch. Your day is there.", "The sky you were born under.", "Know when to go, and when to wait.", "Pick one up and turn it.",
-         "Everything your chart says, in one scroll.", "It can do more, if you want.", "One line, as your day begins."][rawValue]
+         "Everything your chart says, in one place.", "It can do more, if you want.", "One line, as your day begins."][rawValue]
     }
     var line: String {
         ["A fresh reading every sunrise: a score, your colours and your numbers.", "Twelve houses and nine planets, drawn from real astronomy.",
          "Green is good for starting. Red is worth sitting out.", "Turn any of them. The Moon is lit the way it is right now.",
-         "\(ReportChapter.allCases.count) chapters of charts, in plain words, each with its source.", "Music, AirPlay, battery, a shelf for files. All off until you ask.",
+         "Twelve parts of life and nine planets, in plain words, each with its source.", "Music, AirPlay, battery, a shelf for files. All off until you ask.",
          "A quiet note with the day's colours and the hour to avoid."][rawValue]
     }
     fileprivate var inNotch: Bool { rawValue < 3 }
