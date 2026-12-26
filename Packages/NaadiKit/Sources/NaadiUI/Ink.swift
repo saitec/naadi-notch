@@ -12,10 +12,14 @@ public enum Ink {
     public static let words = Color.white
     public static let soft = Color(nsColor: .secondaryLabelColor)
     public static let line = Color(nsColor: .tertiaryLabelColor)
-    public static let wash = Color.white.opacity(0.07)
-    /// The wash made solid, for cards with something behind them.
-    static let card = Color(red: 0.115, green: 0.115, blue: 0.13).opacity(0.94)
-    static let panel = Color(red: 0.118, green: 0.118, blue: 0.118)
+    /// What a group of things sits on.
+    public static let wash = Color.white.opacity(0.08)
+    /// What can be pressed on a wash, the empty part of a gauge, and every hairline.
+    public static let raised = Color.white.opacity(0.16)
+    /// The wash made solid, for what covers something: a list over a field, a card in a fan, the face of a picture.
+    static let card = Color(red: 0.118, green: 0.118, blue: 0.133)
+    /// The dark in frosted glass.
+    static let slab = Color(red: 0.082, green: 0.082, blue: 0.098)
     public static let page = Color(red: 0.027, green: 0.027, blue: 0.035)
     public static let accent = Color(nsColor: .systemBlue)
     /// Moonlight, for the Moon and nothing else.

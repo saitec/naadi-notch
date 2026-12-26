@@ -19,7 +19,7 @@ struct AboutPage: View {
             opening
             part("The sky is a clock with one very bright hand.",
                  "The Moon comes back to the same stars every 27.3 days. So people cut its path into 27 parts and named each one. Tonight it is in \(starName).",
-                 cite: ["Lunar month"]) { StarRing(angle: moonPlace).frame(height: 330) }
+                 cite: ["Lunar month"]) { StarRing(angle: moonPlace).frame(height: 328) }
             part("Five limbs make a day.",
                  "Panchangam means five limbs. All five come from two things you can see: where the Sun is, and where the Moon is.",
                  cite: ["Tithi"]) { limbs }
@@ -46,57 +46,57 @@ struct AboutPage: View {
 
     private func part(_ title: String, _ line: String, cite: [String], @ViewBuilder picture: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(.system(size: 36, weight: .bold)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-            Text(line).font(.system(size: 18)).lineSpacing(4).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
-            picture().frame(maxWidth: .infinity).padding(.top, 36)
+            Text(title).type(.large, .bold).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            Text(line).type(.lead).lineSpacing(4).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 16)
+            picture().frame(maxWidth: .infinity).padding(.top, 40)
             HStack(spacing: 8) {
                 ForEach(cite, id: \.self) { name in
                     if let url = Self.sources.first(where: { $0.0 == name })?.2 {
-                        Link(destination: URL(string: url)!) { Label(name, systemImage: "arrow.up.right").labelStyle(Trailing()).font(.system(size: 12, weight: .medium)).padding(.horizontal, 11).padding(.vertical, 6).background(Ink.wash, in: Capsule()) }.foregroundStyle(Ink.soft)
+                        Link(destination: URL(string: url)!) { Label(name, systemImage: "arrow.up.right").labelStyle(Trailing()).type(.note, .medium).padding(.horizontal, 8).padding(.vertical, 8).background(Ink.wash, in: Capsule()) }.foregroundStyle(Ink.soft)
                     }
                 }
             }
-            .padding(.top, 26)
+            .padding(.top, 24)
         }
     }
 
     private var opening: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Sphere(elongation: store.reading?.panchang.elongation(at: store.now) ?? 80).frame(height: 300).frame(maxWidth: .infinity)
-            Text("Before there were clocks, there was this.").font(.system(size: 40, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+            Sphere(elongation: store.reading?.panchang.elongation(at: store.now) ?? 80).frame(height: 304).frame(maxWidth: .infinity)
+            Text("Before there were clocks, there was this.").type(.large, .bold).fixedSize(horizontal: false, vertical: true)
             Text("For more than two thousand years people in India have read the day off the sky. This app does it again each morning, with modern astronomy, and tells you plainly which parts are science.")
-                .font(.system(size: 19)).lineSpacing(4).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
+                .type(.heading).lineSpacing(4).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 16)
         }
     }
 
     private var limbs: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             ForEach([("Vara", "The weekday", "Counted from sunrise, not midnight"), ("Tithi", "The Moon's lead", "Every 12 degrees it pulls ahead of the Sun"), ("Nakshatra", "The Moon's address", "Which of the 27 star parts it is in"),
                      ("Yoga", "Sun plus Moon", "Their two places added together, in 27 parts"), ("Karana", "Half a tithi", "Every 6 degrees of lead")], id: \.0) { limb in
-                HStack(spacing: 18) {
-                    Text(limb.0).font(.system(size: 20, weight: .bold)).frame(width: 118, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(limb.1).font(.system(size: 15, weight: .semibold))
-                        Text(limb.2).font(.system(size: 14)).foregroundStyle(Ink.soft)
+                HStack(spacing: 16) {
+                    Text(limb.0).type(.heading, .bold).frame(width: 120, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(limb.1).type(.body, .semibold)
+                        Text(limb.2).type(.body).foregroundStyle(Ink.soft)
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 22).frame(minHeight: 68).background(Ink.wash, in: .rect(cornerRadius: 22, style: .continuous))
+                .padding(.horizontal, 24).frame(minHeight: 72).background(Ink.wash, in: .rect(cornerRadius: 24, style: .continuous))
             }
         }
     }
 
     private var turn: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             ForEach([("Aryabhata, 499 CE", "23:56:04.1", Ink.accent), ("Measured today", "23:56:04.09", Ink.soft)], id: \.0) { row in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(row.0).font(.system(size: 14, weight: .medium)).foregroundStyle(Ink.soft)
-                    Text(row.1).font(.system(size: 60, weight: .bold)).monospacedDigit().foregroundStyle(row.2).minimumScaleFactor(0.6).lineLimit(1)
+                    Text(row.0).type(.body, .medium).foregroundStyle(Ink.soft)
+                    Text(row.1).type(.giant, .bold).monospacedDigit().foregroundStyle(row.2).minimumScaleFactor(0.6).lineLimit(1)
                 }
             }
-            Text("One turn of the Earth against the stars, in hours, minutes and seconds.").font(.system(size: 14)).foregroundStyle(Ink.soft)
+            Text("One turn of the Earth against the stars, in hours, minutes and seconds.").type(.body).foregroundStyle(Ink.soft)
         }
-        .padding(28).frame(maxWidth: .infinity, alignment: .leading).background(Ink.wash, in: .rect(cornerRadius: 28, style: .continuous))
+        .padding(32).frame(maxWidth: .infinity, alignment: .leading).background(Ink.wash, in: .rect(cornerRadius: 24, style: .continuous))
     }
 
     private var shells: some View {
@@ -104,51 +104,51 @@ struct AboutPage: View {
             ForEach([("Start", 4), ("Middle", 23), ("End", 52)], id: \.0) { row in
                 VStack(spacing: 8) {
                     ZStack {
-                        Circle().fill(Color(red: 0.62, green: 0.36, blue: 0.29)).frame(width: 78, height: 78).bloom(Color(red: 0.62, green: 0.36, blue: 0.29), 12, 0.6)
-                        Circle().fill(Ink.page).frame(width: 84, height: 84).offset(x: row.0 == "Start" ? -62 : row.0 == "End" ? 62 : 0).opacity(row.0 == "Middle" ? 0.55 : 1)
+                        Circle().fill(Color(red: 0.62, green: 0.36, blue: 0.29)).frame(width: 80, height: 80).bloom(Color(red: 0.62, green: 0.36, blue: 0.29), 12, 0.6)
+                        Circle().fill(Ink.page).frame(width: 88, height: 88).offset(x: row.0 == "Start" ? -62 : row.0 == "End" ? 62 : 0).opacity(row.0 == "Middle" ? 0.55 : 1)
                     }
                     .frame(width: 80, height: 80).clipShape(Circle())
-                    Text("\(row.1) min").font(.system(size: 26, weight: .bold)).padding(.top, 8)
-                    Text(row.0).font(.system(size: 14)).foregroundStyle(Ink.soft)
+                    Text("\(row.1) min").type(.title, .bold).padding(.top, 8)
+                    Text(row.0).type(.body).foregroundStyle(Ink.soft)
                 }
                 .frame(maxWidth: .infinity)
             }
         }
-        .padding(.vertical, 30).background(Ink.wash, in: .rect(cornerRadius: 28, style: .continuous))
+        .padding(.vertical, 32).background(Ink.wash, in: .rect(cornerRadius: 24, style: .continuous))
     }
 
     private var test: some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .top, spacing: 16) {
             ForEach([("Astrologers", 17, Ink.bad), ("Tossing a coin", 20, Ink.words)], id: \.0) { row in
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 16) {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 8), spacing: 8) {
-                        ForEach(0..<40, id: \.self) { i in Circle().fill(i < row.1 ? row.2 : .white.opacity(0.12)).aspectRatio(1, contentMode: .fit) }
+                        ForEach(0..<40, id: \.self) { i in Circle().fill(i < row.1 ? row.2 : Ink.raised).aspectRatio(1, contentMode: .fit) }
                     }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(row.1) of 40").font(.system(size: 26, weight: .bold))
-                        Text(row.0).font(.system(size: 14)).foregroundStyle(Ink.soft)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("\(row.1) of 40").type(.title, .bold)
+                        Text(row.0).type(.body).foregroundStyle(Ink.soft)
                     }
                 }
-                .padding(24).frame(maxWidth: .infinity).background(Ink.wash, in: .rect(cornerRadius: 28, style: .continuous))
+                .padding(24).frame(maxWidth: .infinity).background(Ink.wash, in: .rect(cornerRadius: 24, style: .continuous))
             }
         }
         .accessibilityElement(children: .ignore).accessibilityLabel("Astrologers 17 of 40, a coin 20 of 40")
     }
 
     private var reasons: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             ForEach([("checklist", "Deciding when", "If-then plans helped people reach goals a little more often, across 21 studies."),
                      ("sunrise.fill", "Morning light", "In 400,000 adults, more time outdoors by day went with easier mornings. A link, not proof."),
                      ("pencil.line", "A minute to reflect", "Writing about your feelings helps a little on average, across 146 studies.")], id: \.0) { row in
-                HStack(spacing: 20) {
-                    Image(systemName: row.0).font(.system(size: 24, weight: .medium)).foregroundStyle(Ink.accent).frame(width: 40)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(row.1).font(.system(size: 18, weight: .bold))
-                        Text(row.2).font(.system(size: 15)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 24) {
+                    Image(systemName: row.0).type(.title, .medium).foregroundStyle(Ink.accent).frame(width: 40)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(row.1).type(.lead, .bold)
+                        Text(row.2).type(.body).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(22).background(Ink.wash, in: .rect(cornerRadius: 24, style: .continuous))
+                .padding(24).background(Ink.wash, in: .rect(cornerRadius: 24, style: .continuous))
             }
         }
     }
@@ -156,39 +156,39 @@ struct AboutPage: View {
     private var sleep: some View {
         HStack(spacing: 0) {
             ForEach([0.0, 45, 90, 135, 180, 225, 270, 315], id: \.self) { angle in
-                MoonDisc(elongation: angle).frame(width: 44, height: 44).frame(maxWidth: .infinity)
+                MoonDisc(elongation: angle).frame(width: 48, height: 48).frame(maxWidth: .infinity)
             }
         }
-        .padding(.vertical, 30).padding(.horizontal, 14).background(Ink.wash, in: .rect(cornerRadius: 28, style: .continuous))
+        .padding(.vertical, 32).padding(.horizontal, 16).background(Ink.wash, in: .rect(cornerRadius: 24, style: .continuous))
     }
 
     private var closing: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Read it like an old friend's advice.").font(.system(size: 36, weight: .bold)).fixedSize(horizontal: false, vertical: true)
-            Text("Listen, smile, then decide for yourself. Never use it for health, money or legal choices.").font(.system(size: 18)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
-            Text("Sources").font(.system(size: 20, weight: .bold)).padding(.top, 72).padding(.bottom, 14)
-            VStack(alignment: .leading, spacing: 11) {
+            Text("Read it like an old friend's advice.").type(.large, .bold).fixedSize(horizontal: false, vertical: true)
+            Text("Listen, smile, then decide for yourself. Never use it for health, money or legal choices.").type(.lead).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 16)
+            Text("Sources").type(.heading, .bold).padding(.top, 72).padding(.bottom, 16)
+            VStack(alignment: .leading, spacing: 8) {
                 ForEach(Self.sources, id: \.0) { source in
                     Link(destination: URL(string: source.2)!) {
-                        HStack(alignment: .firstTextBaseline, spacing: 14) {
-                            Text(source.0).font(.system(size: 13, weight: .semibold)).foregroundStyle(Ink.words).frame(width: 128, alignment: .leading)
-                            Text(source.1).font(.system(size: 13)).foregroundStyle(Ink.soft).multilineTextAlignment(.leading)
+                        HStack(alignment: .firstTextBaseline, spacing: 16) {
+                            Text(source.0).type(.note, .semibold).foregroundStyle(Ink.words).frame(width: 128, alignment: .leading)
+                            Text(source.1).type(.note).foregroundStyle(Ink.soft).multilineTextAlignment(.leading)
                         }
                     }
                 }
             }
-            Text("Most of the medical papers were read as abstracts, and Carlson's test through later papers about it.").font(.system(size: 13)).foregroundStyle(Ink.soft).padding(.top, 16)
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Naadi Notch \(version)").font(.system(size: 15, weight: .semibold))
-                Text("Free and open. The notch is built on Boring Notch by The Boring Team. The astronomy is Swiss Ephemeris by Astrodienst.").font(.system(size: 14)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 18) {
+            Text("Most of the medical papers were read as abstracts, and Carlson's test through later papers about it.").type(.note).foregroundStyle(Ink.soft).padding(.top, 16)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Naadi Notch \(version)").type(.body, .semibold)
+                Text("Free and open. The notch is built on Boring Notch by The Boring Team. The astronomy is Swiss Ephemeris by Astrodienst.").type(.body).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 16) {
                     Link("Source code", destination: URL(string: "https://github.com/saitec/naadi-notch")!)
                     Link("Boring Notch", destination: URL(string: "https://github.com/TheBoredTeam/boring.notch")!)
                     Link("Swiss Ephemeris", destination: URL(string: "https://www.astro.com/swisseph/")!)
                 }
-                .font(.system(size: 14, weight: .semibold)).padding(.top, 4)
+                .type(.body, .semibold).padding(.top, 4)
             }
-            .padding(24).frame(maxWidth: .infinity, alignment: .leading).background(Ink.wash, in: .rect(cornerRadius: 26, style: .continuous)).padding(.top, 56)
+            .padding(24).frame(maxWidth: .infinity, alignment: .leading).background(Ink.wash, in: .rect(cornerRadius: 24, style: .continuous)).padding(.top, 56)
         }
     }
 
@@ -214,7 +214,7 @@ struct AboutPage: View {
 
 /// The words first, the little arrow after.
 private struct Trailing: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View { HStack(spacing: 5) { configuration.title; configuration.icon.imageScale(.small) } }
+    func makeBody(configuration: Configuration) -> some View { HStack(spacing: 4) { configuration.title; configuration.icon.imageScale(.small) } }
 }
 
 /// The 27 star parts around the Earth, with the Moon where it is now.
@@ -228,12 +228,12 @@ private struct StarRing: View {
             ZStack {
                 ForEach(0..<27, id: \.self) { i in
                     Circle().trim(from: Double(i) / 27 + 0.004, to: Double(i + 1) / 27 - 0.004)
-                        .stroke(i == here ? Ink.accent : .white.opacity(0.17), style: StrokeStyle(lineWidth: i == here ? 7 : 4, lineCap: .round))
+                        .stroke(i == here ? Ink.accent : Ink.raised, style: StrokeStyle(lineWidth: i == here ? 7 : 4, lineCap: .round))
                         .frame(width: 2 * r, height: 2 * r).bloom(Ink.accent, 9, i == here ? 0.9 : 0)
                 }
                 .scaleEffect(y: -1)     // longitude runs anticlockwise
-                Circle().fill(Color(red: 0.35, green: 0.52, blue: 0.68)).frame(width: 26, height: 26).bloom(Color(red: 0.35, green: 0.52, blue: 0.68), 10, 0.8)
-                SmallSphere(graha: .moon, size: 50).offset(x: cos(angle * .pi / 180) * (r - 42), y: -sin(angle * .pi / 180) * (r - 42))
+                Circle().fill(Color(red: 0.35, green: 0.52, blue: 0.68)).frame(width: 24, height: 24).bloom(Color(red: 0.35, green: 0.52, blue: 0.68), 10, 0.8)
+                SmallSphere(graha: .moon, size: 48).offset(x: cos(angle * .pi / 180) * (r - 42), y: -sin(angle * .pi / 180) * (r - 42))
             }
             .position(middle)
         }

@@ -155,14 +155,14 @@ struct PlacePicker: View {
     }
 
     private var field: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "mappin.and.ellipse").font(.system(size: 18, weight: .medium)).foregroundStyle(Ink.soft)
+        HStack(spacing: 16) {
+            Image(systemName: "mappin.and.ellipse").type(.lead, .medium).foregroundStyle(Ink.soft)
             TextField("Birthplace", text: $query, prompt: Text(""))
                 .background(alignment: .leading) {
-                    if query.isEmpty { Text("City, or latitude, longitude").foregroundStyle(.white.opacity(0.35)).allowsHitTesting(false).accessibilityHidden(true) }
+                    if query.isEmpty { Text("City, or latitude, longitude").foregroundStyle(.white.opacity(0.32)).allowsHitTesting(false).accessibilityHidden(true) }
                 }
                 .textFieldStyle(.plain).labelsHidden()
-                .font(.system(size: 20, weight: .semibold)).focused($focused)
+                .type(.heading, .semibold).focused($focused)
                 .onSubmit { if let first = matches.first { choose(first) } }
                 .onChange(of: query) {
                     guard query != place?.shortName else { return }
@@ -170,44 +170,44 @@ struct PlacePicker: View {
                     if query.isEmpty { matches = [] }
                 }
             if searching { ProgressView().controlSize(.small) } else if place != nil {
-                Image(systemName: "checkmark.circle.fill").font(.system(size: 20, weight: .semibold)).foregroundStyle(Ink.good)
+                Image(systemName: "checkmark.circle.fill").type(.heading, .semibold).foregroundStyle(Ink.good)
             } else if !query.isEmpty {
-                Button { query = "" } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 17)).foregroundStyle(Ink.soft) }
+                Button { query = "" } label: { Image(systemName: "xmark.circle.fill").type(.lead).foregroundStyle(Ink.soft) }
                     .buttonStyle(.plain).accessibilityLabel("Clear")
             }
         }
-        .padding(.horizontal, 18).frame(height: 56)
-        .background(Ink.card, in: .rect(cornerRadius: 20, style: .continuous))
+        .padding(.horizontal, 16).frame(height: 56)
+        .background(Ink.card, in: .corner(Corner.medium))
     }
 
     @ViewBuilder private var list: some View {
         if place == nil, !matches.isEmpty {
-            VStack(spacing: 2) {
+            VStack(spacing: 4) {
                 ForEach(matches.prefix(5), id: \.self) { match in
                     Button { choose(match) } label: { PlaceRow(place: match) }.buttonStyle(.plain)
                 }
             }
-            .padding(6)
-            .background(Color(white: 0.16), in: .rect(cornerRadius: 20, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.10)) }
-            .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
+            .padding(8)
+            .background(Ink.card, in: .corner(Corner.large))
+            .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Ink.wash) }
+            .lifts()
             .transition(.opacity)
         }
     }
 
     private var status: some View {
-        VStack(alignment: .trailing, spacing: 1) {
+        VStack(alignment: .trailing, spacing: 0) {
             if let place {
-                Text(place.coordinates).font(.system(size: 13, weight: .semibold)).monospacedDigit().textSelection(.enabled)
-                Text(place.region.isEmpty ? place.timeZoneID : place.region).font(.system(size: 11)).foregroundStyle(Ink.soft)
+                Text(place.coordinates).type(.note, .semibold).monospacedDigit().textSelection(.enabled)
+                Text(place.region.isEmpty ? place.timeZoneID : place.region).type(.caption).foregroundStyle(Ink.soft)
             } else if let message {
-                Text(message).font(.system(size: 12, weight: .medium)).foregroundStyle(Ink.mild).lineLimit(2)
+                Text(message).type(.note, .medium).foregroundStyle(Ink.mild).lineLimit(2)
             } else {
-                Text("Or click the Earth to drop a pin").font(.system(size: 12, weight: .medium))
+                Text("Or click the Earth to drop a pin").type(.note, .medium)
             }
         }
-        .padding(.horizontal, 12).padding(.vertical, 7)
-        .background(.black.opacity(0.75), in: .rect(cornerRadius: 12, style: .continuous))
+        .padding(.horizontal, 16).padding(.vertical, 8)
+        .background(Ink.card, in: .corner(Corner.medium))
     }
 
     private func choose(_ match: Place) {
@@ -217,7 +217,7 @@ struct PlacePicker: View {
 
     private func show(_ match: Place) {
         query = match.shortName
-        withAnimation(.smooth(duration: 2.2)) {
+        withAnimation(Glide.fly) {
             camera = .camera(MapCamera(centerCoordinate: .init(latitude: match.latitude, longitude: match.longitude), distance: 90_000))
         }
     }
@@ -261,16 +261,16 @@ struct PlaceRow: View {
     @State private var hovering = false
 
     var body: some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(place.shortName).font(.system(size: 15, weight: .semibold))
-                Text(place.region).font(.system(size: 12)).foregroundStyle(.secondary)
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(place.shortName).type(.body, .semibold)
+                Text(place.region).type(.note).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
-            Text(place.coordinates).font(.system(size: 11, weight: .medium)).monospacedDigit().foregroundStyle(.secondary)
+            Text(place.coordinates).type(.caption, .medium).monospacedDigit().foregroundStyle(.secondary)
         }
-        .lineLimit(1).padding(.horizontal, 12).frame(height: 44)
-        .background(hovering ? Color.primary.opacity(0.10) : .clear, in: .rect(cornerRadius: 14, style: .continuous))
+        .lineLimit(1).padding(.horizontal, 16).frame(height: 48)
+        .background(hovering ? Color.primary.opacity(0.10) : .clear, in: .rect(cornerRadius: 16, style: .continuous))
         .contentShape(.rect).onHover { hovering = $0 }
     }
 }

@@ -69,19 +69,19 @@ struct HomePage: View {
     /// The day in one sentence, beside the real Moon.
     private func hero(_ reading: DayReading) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(words.dateLine(reading.panchang, at: store.now)).font(.system(size: 16, weight: .medium)).foregroundStyle(Ink.soft)
-            Text(reading.headline).font(.system(size: 56, weight: .bold)).tracking(-1.4).lineLimit(3).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
+            Text(words.dateLine(reading.panchang, at: store.now)).type(.lead, .medium).foregroundStyle(Ink.soft)
+            Text(reading.headline).type(.giant, .bold).lineLimit(3).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8).accessibilityAddTraits(.isHeader)
-            DayMarks(reading: reading).padding(.top, 18)
+            DayMarks(reading: reading).padding(.top, 16)
         }
-        .foregroundStyle(Ink.words).frame(maxWidth: 480, alignment: .leading).padding(.top, 34).padding(.bottom, 40)
+        .foregroundStyle(Ink.words).frame(maxWidth: 480, alignment: .leading).padding(.top, 24).padding(.bottom, 40)
     }
 
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Your sky starts with a birthday.").font(.system(size: 56, weight: .bold)).tracking(-1.4).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-            Text("Add yours, and a new reading waits in the notch every morning.").font(.system(size: 18)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
-            Door(room: .birth) { Text("Add your birthday") }.buttonStyle(BigButton()).padding(.top, 28)
+            Text("Your sky starts with a birthday.").type(.giant, .bold).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            Text("Add yours, and a new reading waits in the notch every morning.").type(.lead).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 16)
+            Door(room: .birth) { Text("Add your birthday") }.buttonStyle(BigButton()).padding(.top, 32)
             if let error = store.errorText { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Ink.mild).padding(.top, 16) }
         }
         .foregroundStyle(Ink.words).frame(maxWidth: 480, alignment: .leading).padding(.vertical, 48)
@@ -92,13 +92,13 @@ struct HomePage: View {
 private struct DayMarks: View {
     let reading: DayReading
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 16) {
             ForEach(reading.colours.prefix(2), id: \.self) { colour in
-                HStack(spacing: 6) { Circle().fill(Color(colour)).frame(width: 12, height: 12).bloom(Color(colour), 6, 0.7); Text(colour.name) }
+                HStack(spacing: 8) { Circle().fill(Color(colour)).frame(width: 16, height: 16).bloom(Color(colour), 6, 0.7); Text(colour.name) }
             }
-            HStack(spacing: 6) { Image(systemName: "number").foregroundStyle(Ink.soft); Text(reading.numbers.prefix(3).map(String.init).joined(separator: ", ")).monospacedDigit() }
+            HStack(spacing: 8) { Image(systemName: "number").foregroundStyle(Ink.soft); Text(reading.numbers.prefix(3).map(String.init).joined(separator: ", ")).monospacedDigit() }
         }
-        .font(.system(size: 14, weight: .medium)).lineLimit(1)
+        .type(.body, .medium).lineLimit(1)
     }
 }
 
@@ -111,18 +111,18 @@ private struct NowPane: View {
         let moment = Moment(reading, at: now), clock = Clock(reading.panchang)
         VStack(alignment: .leading, spacing: 0) {
             CardName(title: "Right now", opens: false)
-            Text(moment.word).font(.system(size: 44, weight: .bold)).tracking(-0.9).foregroundStyle(moment.colour).padding(.top, 10)
-            Text("until \(clock.time(moment.until))").font(.system(size: 17, weight: .semibold)).monospacedDigit()
-            Spacer(minLength: 18)
+            Text(moment.word).type(.hero, .bold).foregroundStyle(moment.colour).padding(.top, 8)
+            Text("until \(clock.time(moment.until))").type(.lead, .semibold).monospacedDigit()
+            Spacer(minLength: 16)
             GeometryReader { geo in
-                Capsule().fill(.white.opacity(0.13)).overlay(alignment: .leading) {
-                    Capsule().fill(moment.colour).frame(width: max(6, geo.size.width * min(max(moment.left, 0), 1))).bloom(moment.colour, 6, 0.6)
+                Capsule().fill(Ink.raised).overlay(alignment: .leading) {
+                    Capsule().fill(moment.colour).frame(width: max(8, geo.size.width * min(max(moment.left, 0), 1))).bloom(moment.colour, 8, 0.6)
                 }
             }
-            .frame(height: 6)
-            Text(moment.advice).font(.system(size: 14)).foregroundStyle(Ink.soft).lineLimit(2, reservesSpace: true).padding(.top, 14)
+            .frame(height: 8)
+            Text(moment.advice).type(.body).foregroundStyle(Ink.soft).lineLimit(2, reservesSpace: true).padding(.top, 16)
         }
-        .foregroundStyle(Ink.words).pane().frame(width: 320).accessibilityElement(children: .combine)
+        .foregroundStyle(Ink.words).pane().accessibilityElement(children: .combine)
     }
 }
 
@@ -138,22 +138,22 @@ private struct WeekPane: View {
 
     var body: some View {
         let all = all, one = all[min(picked, all.count - 1)]
-        HStack(spacing: 28) {
+        HStack(spacing: 32) {
             VStack(alignment: .leading, spacing: 0) {
                 CardName(title: "Your next seven days", opens: false)
                 Spacer(minLength: 16)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(picked == 0 ? "Today" : name(one, .wide)).font(.system(size: 14, weight: .semibold)).foregroundStyle(one.zone)
-                    Text(one.headline).font(.system(size: 24, weight: .bold)).tracking(-0.4).lineLimit(2).minimumScaleFactor(0.8)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(picked == 0 ? "Today" : name(one, .wide)).type(.body, .semibold).foregroundStyle(one.zone)
+                    Text(one.headline).type(.title, .bold).lineLimit(2).minimumScaleFactor(0.8)
                     DayMarks(reading: one)
                 }
                 .id(picked).transition(.opacity)
             }
-            .frame(width: 290)
+            .frame(width: 288)
             HStack(alignment: .bottom, spacing: 8) {
                 ForEach(0..<7, id: \.self) { i in bar(i, all) }
             }
-            .frame(height: 150)
+            .frame(height: 152)
         }
         .foregroundStyle(Ink.words).pane()
         .task(id: "\(today.panchang.window.start)\(today.score)\(store.ayanamsa.rawValue)\(store.birth.hashValue)") {
@@ -166,22 +166,22 @@ private struct WeekPane: View {
                 }
             }.value
             guard !Task.isCancelled, found.count == 7 else { return }
-            withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 1)) { days = found }
+            withAnimation(reduceMotion ? nil : Glide.turn) { days = found }
         }
     }
 
     private func bar(_ i: Int, _ all: [DayReading]) -> some View {
         let day = i < all.count ? all[i] : nil, on = i == picked
         return Button { withAnimation(Glide.quick) { picked = i } } label: {
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 Spacer(minLength: 0)
-                Text(day.map { "\($0.score)" } ?? " ").font(.system(size: 12, weight: .semibold)).monospacedDigit().foregroundStyle(on ? Ink.words : Ink.soft)
+                Text(day.map { "\($0.score)" } ?? " ").type(.note, .semibold).monospacedDigit().foregroundStyle(on ? Ink.words : Ink.soft)
                 // The pale track is a hundred, so a day can be read by itself.
-                Capsule().fill(.white.opacity(on ? 0.14 : 0.07)).overlay(alignment: .bottom) {
-                    if let day { Capsule().fill(day.zone.opacity(on ? 1 : 0.62)).frame(height: max(22, 92 * CGFloat(day.score) / 100)).bloom(day.zone, 8, on ? 0.6 : 0) }
+                Capsule().fill(on ? Ink.raised : Ink.wash).overlay(alignment: .bottom) {
+                    if let day { Capsule().fill(day.zone.opacity(on ? 1 : 0.62)).frame(height: max(24, 96 * CGFloat(day.score) / 100)).bloom(day.zone, 8, on ? 0.6 : 0) }
                 }
-                .frame(width: 22, height: 92)
-                Text(day.map { name($0, .narrow) } ?? " ").font(.system(size: 12, weight: on ? .bold : .medium)).foregroundStyle(on ? Ink.words : Ink.soft)
+                .frame(width: 24, height: 96)
+                Text(day.map { name($0, .narrow) } ?? " ").type(.note, on ? .bold : .medium).foregroundStyle(on ? Ink.words : Ink.soft)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
         }
@@ -207,16 +207,16 @@ private struct ReportPane: View {
         Button(action: open) {
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Your whole chart, read in full.").font(.system(size: 32, weight: .bold)).tracking(-0.6).fixedSize(horizontal: false, vertical: true)
+                    Text("Your whole chart, read in full.").type(.large, .bold).fixedSize(horizontal: false, vertical: true)
                     Text("\(ReportChapter.allCases.count) chapters, from the day you were born to the years ahead. Every line says where it comes from.")
-                        .font(.system(size: 15)).lineSpacing(2).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+                        .type(.body).lineSpacing(4).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
                     Spacer(minLength: 24)
-                    Text("Open the report").font(.system(size: 14, weight: .semibold)).foregroundStyle(.black).padding(.horizontal, 18).frame(height: 36).background(.white, in: .capsule)
+                    QuietFace(main: true, over: over) { Text("Open the report") }
                 }
-                .multilineTextAlignment(.leading).foregroundStyle(Ink.words).frame(width: 290, alignment: .leading)
+                .multilineTextAlignment(.leading).foregroundStyle(Ink.words).frame(width: 288, alignment: .leading)
                 PageFan(analysis: analysis, now: now, side: 176, spread: over).frame(maxWidth: .infinity)
             }
-            .frame(minHeight: 232).pane(30, radius: 30, presses: true)
+            .frame(minHeight: 232).pane(presses: true)
         }
         .buttonStyle(Press()).onHover { over = $0 }.accessibilityLabel("Open your in-depth report")
     }
@@ -231,12 +231,12 @@ private struct PeriodPane: View {
     var body: some View {
         let whole = period.window.end.timeIntervalSince(period.window.start), part = min(max(now.timeIntervalSince(period.window.start) / whole, 0), 1)
         Button(action: open) {
-            HStack(spacing: 20) {
-                RingGauge(value: part, colour: period.lord.tint, size: 112, line: 6) { SmallSphere(graha: period.lord, size: 70) }
+            HStack(spacing: 24) {
+                RingGauge(value: part, colour: period.lord.tint, size: 112, line: 8) { SmallSphere(graha: period.lord, size: 72) }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Where you are in life").font(.system(size: 14, weight: .medium)).foregroundStyle(Ink.soft)
-                    Text("\(period.lord.english) years").font(.system(size: 24, weight: .bold)).tracking(-0.4).lineLimit(1).minimumScaleFactor(0.8)
-                    Text("\(year(period.window.start)) to \(year(period.window.end))").font(.system(size: 15, weight: .medium)).foregroundStyle(Ink.soft).monospacedDigit()
+                    Text("Where you are in life").type(.body, .medium).foregroundStyle(Ink.soft)
+                    Text("\(period.lord.english) years").type(.title, .bold).lineLimit(1).minimumScaleFactor(0.8)
+                    Text("\(year(period.window.start)) to \(year(period.window.end))").type(.body, .medium).foregroundStyle(Ink.soft).monospacedDigit()
                 }
                 Spacer(minLength: 0)
             }
@@ -252,7 +252,7 @@ struct TourPane: View {
         HStack(spacing: 16) {
             PaneTitle(title: "See what it can do", line: "\(TourStop.allCases.count) quick stops. You set the pace.")
             Spacer(minLength: 0)
-            Image(systemName: "play.fill").font(.system(size: 20)).foregroundStyle(.black).frame(width: 56, height: 56).background(.white, in: Circle())
+            Image(systemName: "play.fill").type(.heading).foregroundStyle(.black).frame(width: 56, height: 56).background(.white, in: Circle())
         }
         .frame(maxHeight: .infinity).pane(presses: true)
     }
@@ -263,7 +263,7 @@ struct SciencePane: View {
         HStack(spacing: 16) {
             PaneTitle(title: "Why this exists", line: "Old sky, new astronomy, and what science has and hasn't found.")
             Spacer(minLength: 0)
-            Image(systemName: "book.pages.fill").font(.system(size: 26)).foregroundStyle(Ink.soft).frame(width: 56, height: 56)
+            Image(systemName: "book.pages.fill").type(.title).foregroundStyle(Ink.soft).frame(width: 56, height: 56)
         }
         .frame(maxHeight: .infinity).pane(presses: true)
     }
@@ -278,11 +278,11 @@ struct StopPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            picture.frame(maxWidth: .infinity).frame(height: 132).allowsHitTesting(false).accessibilityHidden(true)
-            PaneTitle(title: stop.title).padding(.top, 14)
-            Text(stop.line).font(.system(size: 13)).foregroundStyle(Ink.soft).multilineTextAlignment(.leading).lineLimit(2, reservesSpace: true).padding(.top, 4)
+            picture.frame(maxWidth: .infinity).frame(height: 136).allowsHitTesting(false).accessibilityHidden(true)
+            PaneTitle(title: stop.title).padding(.top, 16)
+            Text(stop.line).type(.note).foregroundStyle(Ink.soft).multilineTextAlignment(.leading).lineLimit(2, reservesSpace: true).padding(.top, 4)
         }
-        .pane(20, radius: 26, presses: true)
+        .pane(presses: true)
     }
 
     @ViewBuilder private var picture: some View {
@@ -290,19 +290,19 @@ struct StopPane: View {
         switch stop {
         case .day, .chart:
             if let chart = reading?.chart {
-                KundliChart(style: store.chartStyle, first: chart.lagnaSign ?? chart.moonSign, hasLagna: chart.lagnaSign != nil, places: Graha.allCases.map { ($0, Int(chart.longitudes[$0]! / 30)) }).frame(width: 130, height: 130)
+                KundliChart(style: store.chartStyle, first: chart.lagnaSign ?? chart.moonSign, hasLagna: chart.lagnaSign != nil, places: Graha.allCases.map { ($0, Int(chart.longitudes[$0]! / 30)) }).frame(width: 128, height: 128)
             }
         case .hours:
             if let reading {
                 let moment = Moment(reading, at: store.reading == nil ? NotchTour.morning : store.now)
-                RingGauge(value: moment.left, colour: moment.colour, size: 122, line: 10) { Text(moment.word).font(.system(size: 26, weight: .bold)).foregroundStyle(Ink.words) }
+                RingGauge(value: moment.left, colour: moment.colour, size: 120, line: 8) { Text(moment.word).type(.title, .bold).foregroundStyle(Ink.words) }
             }
         case .planets:
-            HStack(spacing: -10) { SmallSphere(graha: .mars, size: 56); SmallSphere(graha: .saturn, size: 84).zIndex(1); SmallSphere(graha: .jupiter, size: 64) }
+            HStack(spacing: -8) { SmallSphere(graha: .mars, size: 56); SmallSphere(graha: .saturn, size: 88).zIndex(1); SmallSphere(graha: .jupiter, size: 64) }
         case .report:
             PageFan(analysis: store.analysis ?? reading.map { ChartAnalysis($0.chart) }, now: store.now, side: 100)
         case .extras:
-            HStack(spacing: 10) { Lamp(icon: "music.note", colour: Color(nsColor: .systemPink), isOn: true, size: 50); Lamp(icon: "airplayaudio", colour: Ink.accent, isOn: true, size: 50); Lamp(icon: "battery.75percent", colour: Ink.good, isOn: true, size: 50) }
+            HStack(spacing: 8) { Lamp(icon: "music.note", colour: Color(nsColor: .systemPink), isOn: true, size: 48); Lamp(icon: "airplayaudio", colour: Ink.accent, isOn: true, size: 48); Lamp(icon: "battery.75percent", colour: Ink.good, isOn: true, size: 48) }
         case .sunrise:
             SunriseNote(reading: reading)
         }
@@ -314,13 +314,13 @@ struct StopPane: View {
 struct OfferPane: View {
     let offer: Offer
     var body: some View {
-        HStack(spacing: 20) {
+        HStack(spacing: 24) {
             Lamp(icon: offer.icon, colour: Ink.accent, isOn: true, size: 56)
             PaneTitle(title: offer.title, line: offer.line)
             Spacer(minLength: 0)
-            Text("Take a look").font(.system(size: 14, weight: .semibold)).foregroundStyle(Ink.words).padding(.horizontal, 18).frame(height: 34).background(.white.opacity(0.13), in: .capsule)
+            QuietFace { Text("Take a look") }
         }
-        .pane(24, presses: true)
+        .pane(presses: true)
     }
 }
 
@@ -331,18 +331,18 @@ struct OfferRoom: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Lamp(icon: offer.icon, colour: Ink.accent, isOn: true, size: 68)
-            Text(offer.title).font(.system(size: 36, weight: .bold)).tracking(-0.8).padding(.top, 22).accessibilityAddTraits(.isHeader)
-            Text(offer.line).font(.system(size: 17)).foregroundStyle(Ink.soft).padding(.top, 8)
+            Lamp(icon: offer.icon, colour: Ink.accent, isOn: true, size: 64)
+            Text(offer.title).type(.large, .bold).padding(.top, 24).accessibilityAddTraits(.isHeader)
+            Text(offer.line).type(.lead).foregroundStyle(Ink.soft).padding(.top, 8)
             VStack(alignment: .leading, spacing: 16) {
                 ForEach(offer.points, id: \.text) { point in
-                    HStack(spacing: 14) { Image(systemName: point.icon).font(.system(size: 18, weight: .medium)).foregroundStyle(Ink.accent).frame(width: 28); Text(point.text).font(.system(size: 16)) }
+                    HStack(spacing: 16) { Image(systemName: point.icon).type(.lead, .medium).foregroundStyle(Ink.accent).frame(width: 32); Text(point.text).type(.lead) }
                 }
             }
-            .padding(.top, 28)
+            .padding(.top, 32)
             Spacer(minLength: 24)
-            HStack(spacing: 12) {
-                Text(offer.price).font(.system(size: 17, weight: .semibold)).monospacedDigit()
+            HStack(spacing: 16) {
+                Text(offer.price).type(.lead, .semibold).monospacedDigit()
                 Spacer()
                 Button("Not now", action: done).buttonStyle(Quiet())
                 Button(offer.button, action: offer.act).buttonStyle(Quiet(main: true))

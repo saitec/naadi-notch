@@ -23,7 +23,7 @@ struct Arrive<Content: View>: View {
 
     var body: some View {
         content(shown || still || reduceMotion ? 1 : 0)
-            .animation(.smooth(duration: 1.1), value: shown)
+            .animation(Glide.drift, value: shown)
             .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < ($0.bounds(of: .scrollView)?.height ?? 900) * 0.8 } action: { if $0 { shown = true } }
     }
 }
@@ -34,7 +34,7 @@ private struct Rise: ViewModifier {
 
     func body(content: Content) -> some View {
         let calm = still || reduceMotion
-        content.scrollTransition(.animated(.smooth(duration: 0.5)).threshold(.visible(0.12))) { view, phase in
+        content.scrollTransition(.animated(Glide.turn).threshold(.visible(0.12))) { view, phase in
             view.opacity(calm || phase != .bottomTrailing ? 1 : 0).offset(y: calm || phase != .bottomTrailing ? 0 : 36).scaleEffect(calm || phase != .bottomTrailing ? 1 : 0.97)
         }
     }
@@ -45,7 +45,32 @@ extension View {
     func rises() -> some View { modifier(Rise()) }
     /// One quiet surface for everything that needs one.
     func panel(_ padding: CGFloat = 24) -> some View {
-        self.padding(padding).background(Color(nsColor: .quaternarySystemFill), in: .rect(cornerRadius: 26, style: .continuous))
+        modifier(Panel(padding: padding))
+    }
+}
+
+private struct Panel: ViewModifier {
+    let padding: CGFloat
+    @Environment(\.fillsRow) private var fills
+    func body(content: Content) -> some View {
+        content.padding(padding).frame(maxHeight: fills ? .infinity : nil, alignment: .topLeading).background(Ink.wash, in: .corner(Corner.large)).environment(\.fillsRow, false)
+    }
+}
+
+/// Panels side by side that end on the same line.
+struct Level<Content: View>: View {
+    @ViewBuilder let content: Content
+    var body: some View {
+        HStack(alignment: .top, spacing: 16) { content }.environment(\.fillsRow, true).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct FillsRowKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// A panel in a `Level` takes the height of its row.
+    fileprivate var fillsRow: Bool {
+        get { self[FillsRowKey.self] }
+        set { self[FillsRowKey.self] = newValue }
     }
 }
 
@@ -92,7 +117,7 @@ struct SkyRing: View {
                 ring(centre, r + size * 0.75)
                 if let lit, lit.count > 1 {
                     Path { p in p.addLines(lit.map { at($0, longitudes[$0]!, r - CGFloat(steps[$0]!) * size * 1.05) }) }
-                        .trim(from: 0, to: progress).stroke(.white.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+                        .trim(from: 0, to: progress).stroke(.white.opacity(0.64), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
                 }
                 ForEach(Graha.allCases, id: \.self) { graha in
                     if let longitude = longitudes[graha] {
@@ -149,8 +174,8 @@ struct Radar: View {
                 ForEach(Array(measures.enumerated()), id: \.offset) { i, one in
                     let a = Double(i) / Double(n) * 2 * .pi - .pi / 2
                     VStack(spacing: 0) {
-                        Text(one.kind.name).font(.system(size: 12, weight: .semibold))
-                        Text(one.text).font(.system(size: 11)).foregroundStyle(Ink.soft).monospacedDigit()
+                        Text(one.kind.name).type(.note, .semibold)
+                        Text(one.text).type(.caption).foregroundStyle(Ink.soft).monospacedDigit()
                     }
                     .fixedSize().help(one.kind.line)
                     .position(x: centre.x + cos(a) * r * 1.38, y: centre.y + sin(a) * r * 1.26)
@@ -191,15 +216,15 @@ struct PointsGrid: View {
         Grid(horizontalSpacing: 4, verticalSpacing: 4) {
             ForEach(Graha.allCases.prefix(7), id: \.self) { graha in
                 GridRow {
-                    HStack(spacing: 8) { SmallSphere(graha: graha, size: 20); Text(graha.english).font(.system(size: 13, weight: .medium)); Spacer(minLength: 0) }.frame(width: 92)
+                    HStack(spacing: 8) { SmallSphere(graha: graha, size: 20); Text(graha.english).type(.note, .medium); Spacer(minLength: 0) }.frame(width: 96)
                     ForEach(0..<12, id: \.self) { house in
                         cell(graha, house)
                     }
                 }
             }
             GridRow {
-                Text("House").font(.system(size: 12)).foregroundStyle(Ink.soft).frame(width: 92, alignment: .leading)
-                ForEach(1...12, id: \.self) { Text("\($0)").font(.system(size: 12)).foregroundStyle(Ink.soft).monospacedDigit() }
+                Text("House").type(.note).foregroundStyle(Ink.soft).frame(width: 96, alignment: .leading)
+                ForEach(1...12, id: \.self) { Text("\($0)").type(.note).foregroundStyle(Ink.soft).monospacedDigit() }
             }
         }
         .accessibilityElement(children: .ignore)
@@ -210,8 +235,8 @@ struct PointsGrid: View {
         let n = depth.points[graha]![(first + house) % 12]
         let light: Double = progress * (0.06 + 0.94 * pow(Double(n) / 8, 1.5)), dark = n >= 7 || (graha == .moon && n > 5)
         return RoundedRectangle(cornerRadius: 8, style: .continuous).fill(graha.tint.opacity(light))
-            .overlay { Text("\(n)").font(.system(size: 13, weight: .semibold)).monospacedDigit().foregroundStyle(dark ? Color.black.opacity(0.8) : Ink.words) }
-            .frame(height: 36).help("\(graha.english) has \(n) of 8 points in your \((house + 1).ordinal) house")
+            .overlay { Text("\(n)").type(.note, .semibold).monospacedDigit().foregroundStyle(dark ? Color.black.opacity(0.8) : Ink.words) }
+            .frame(height: 40).help("\(graha.english) has \(n) of 8 points in your \((house + 1).ordinal) house")
     }
 }
 
@@ -227,12 +252,12 @@ struct TotalBars: View {
                 let n = depth.total[(first + house) % 12]
                 BarMark(x: .value("House", "\(house + 1)"), y: .value("Points", Double(n) * progress), width: .ratio(0.72))
                     .foregroundStyle(n >= 30 ? Ink.good : n >= 25 ? Color(nsColor: .systemYellow) : Ink.mild).clipShape(.rect(cornerRadius: 8, style: .continuous))
-                    .annotation(position: .top, spacing: 5) { Text("\(n)").font(.system(size: 13, weight: .semibold)).monospacedDigit().opacity(progress) }
+                    .annotation(position: .top, spacing: 4) { Text("\(n)").type(.note, .semibold).monospacedDigit().opacity(progress) }
             }
             RuleMark(y: .value("Average", 28)).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 4])).foregroundStyle(Ink.soft)
         }
         .chartYScale(domain: 0...46).chartYAxis(.hidden)
-        .chartXAxis { AxisMarks { value in AxisValueLabel { if let n = value.as(String.self), let i = Int(n) { VStack(spacing: 3) { Image(systemName: HouseName.all[i - 1].icon).font(.system(size: 12)); Text(HouseName.all[i - 1].short).font(.system(size: 10)) }.foregroundStyle(Ink.soft) } } } }
+        .chartXAxis { AxisMarks { value in AxisValueLabel { if let n = value.as(String.self), let i = Int(n) { VStack(spacing: 4) { Image(systemName: HouseName.all[i - 1].icon).type(.note); Text(HouseName.all[i - 1].short).type(.caption) }.foregroundStyle(Ink.soft) } } } }
     }
 }
 
@@ -268,16 +293,16 @@ struct GlanceWeb: View {
                         .trim(from: 0, to: progress).stroke(depth.regard(line.from, line.to).tint.opacity(on ? 0.95 : 0.1), style: StrokeStyle(lineWidth: width, lineCap: .round, dash: analysis[line.from].sign == analysis[line.to].sign ? [2, 7] : []))
                 }
                 ForEach(Graha.allCases.prefix(7), id: \.self) { graha in
-                    VStack(spacing: 6) {
+                    VStack(spacing: 8) {
                         SmallSphere(graha: graha, size: side * 0.12).scaleEffect(under == graha ? 1.12 : 1)
-                        Text(graha.english).font(.system(size: 13, weight: .semibold))
+                        Text(graha.english).type(.note, .semibold)
                     }
-                    .padding(6).background(Ink.page, in: .rect(cornerRadius: 18))
+                    .padding(8).background(Ink.page, in: .rect(cornerRadius: 16))
                     .onHover { under = $0 ? graha : nil }
                     .position(at(graha))
                 }
             }
-            .animation(.smooth(duration: 0.2), value: under)
+            .animation(Glide.quick, value: under)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(lines.map { "\($0.from.english) looks at \($0.to.english), \(depth.regard($0.from, $0.to).label)" }.joined(separator: ". "))
@@ -302,13 +327,13 @@ struct RegardGrid: View {
 
     var body: some View {
         let seven = Array(Graha.allCases.prefix(7))
-        Grid(horizontalSpacing: 5, verticalSpacing: 5) {
-            GridRow { Color.clear.frame(width: 24, height: 24); ForEach(seven, id: \.self) { SmallSphere(graha: $0, size: 22) } }
+        Grid(horizontalSpacing: 4, verticalSpacing: 4) {
+            GridRow { Color.clear.frame(width: 24, height: 24); ForEach(seven, id: \.self) { SmallSphere(graha: $0, size: 24) } }
             ForEach(seven, id: \.self) { a in
                 GridRow {
-                    SmallSphere(graha: a, size: 22)
+                    SmallSphere(graha: a, size: 24)
                     ForEach(seven, id: \.self) { b in
-                        RoundedRectangle(cornerRadius: 8, style: .continuous).fill(a == b ? Color.clear : depth.regard(a, b).tint).frame(height: 30)
+                        RoundedRectangle(cornerRadius: 8, style: .continuous).fill(a == b ? Color.clear : depth.regard(a, b).tint).frame(height: 32)
                             .help(a == b ? "" : "\(a.english) sees \(b.english) as: \(depth.regard(a, b).label.lowercased())")
                     }
                 }
@@ -332,14 +357,14 @@ struct MarsRing: View {
                 ForEach(1...12, id: \.self) { house in
                     let watched = [1, 2, 4, 7, 8, 12].contains(house), here = house == check.house
                     Circle().trim(from: 0.008, to: 1.0 / 12 - 0.008)
-                        .stroke(here ? (watched ? Ink.bad : Ink.good) : watched ? Ink.bad.opacity(0.28) : Color.white.opacity(0.12), style: StrokeStyle(lineWidth: side * 0.085, lineCap: .butt))
+                        .stroke(here ? (watched ? Ink.bad : Ink.good) : watched ? Ink.bad.opacity(0.28) : Ink.raised, style: StrokeStyle(lineWidth: side * 0.085, lineCap: .butt))
                         .rotationEffect(.degrees(Double(house - 1) * 30 - 105)).padding(side * 0.12)
                 }
                 let a = Double(check.house - 1) / 12 * 2 * .pi - .pi / 2, r = side * 0.38 * (2 - progress)
                 SmallSphere(graha: .mars, size: side * 0.17).opacity(progress).offset(x: cos(a) * r, y: sin(a) * r)
                 VStack(spacing: 0) {
                     Text("\(check.house)").font(.system(size: side * 0.2, weight: .bold)).monospacedDigit()
-                    Text("from \(check.from.lowercased() == "moon" ? "Moon" : check.from.lowercased() == "venus" ? "Venus" : "rising")").font(.system(size: 12)).foregroundStyle(Ink.soft)
+                    Text("from \(check.from.lowercased() == "moon" ? "Moon" : check.from.lowercased() == "venus" ? "Venus" : "rising")").type(.note).foregroundStyle(Ink.soft)
                 }
             }
             .frame(width: side, height: side).frame(maxWidth: .infinity)
@@ -360,7 +385,7 @@ struct NodeAxis: View {
             let steps = SkyRing.steps(longitudes, 13)
             ZStack {
                 Circle().stroke(Ink.line, lineWidth: 1).frame(width: 2 * r, height: 2 * r)
-                Rectangle().fill(.white.opacity(0.55)).frame(width: 2 * r * progress, height: 1.5)
+                Rectangle().fill(.white.opacity(0.48)).frame(width: 2 * r * progress, height: 1.5)
                 ForEach(Graha.allCases, id: \.self) { graha in
                     let p = SkyRing.point(longitudes[graha]!, rahu), at = r - CGFloat(steps[graha]!) * side * 0.10
                     SmallSphere(graha: graha, size: side * (graha.rawValue >= 7 ? 0.14 : 0.095)).offset(x: p.x * at, y: p.y * at).opacity(progress).help(graha.english)
@@ -386,16 +411,16 @@ struct SaturnLife: View {
     var body: some View {
         Chart {
             ForEach(visits) { visit in
-                RectangleMark(xStart: .value("From", visit.window.start), xEnd: .value("To", visit.window.start + visit.window.end.timeIntervalSince(visit.window.start) * progress), y: .value("Kind", Self.name(visit.kind)), height: .fixed(26))
+                RectangleMark(xStart: .value("From", visit.window.start), xEnd: .value("To", visit.window.start + visit.window.end.timeIntervalSince(visit.window.start) * progress), y: .value("Kind", Self.name(visit.kind)), height: .fixed(24))
                     .foregroundStyle(visit.kind == .sadeSati ? Color(nsColor: .systemIndigo) : Color(nsColor: .systemTeal))
                     .opacity(visit.window.end < now ? 0.45 : 1).cornerRadius(7)
             }
             RuleMark(x: .value("Now", now)).foregroundStyle(.white).lineStyle(StrokeStyle(lineWidth: 2))
-                .annotation(position: .top) { Text("Now").font(.system(size: 12, weight: .semibold)) }
+                .annotation(position: .top) { Text("Now").type(.note, .semibold) }
         }
         .chartXScale(domain: birth...(birth + 100 * BirthChartYear.seconds))
-        .chartYAxis { AxisMarks(position: .leading) { AxisValueLabel().font(.system(size: 13)).foregroundStyle(Ink.soft) } }
-        .chartXAxis { AxisMarks(values: .stride(by: .year, count: 20)) { AxisGridLine().foregroundStyle(Ink.line.opacity(0.4)); AxisValueLabel(format: .dateTime.year()).font(.system(size: 12)).foregroundStyle(Ink.soft) } }
+        .chartYAxis { AxisMarks(position: .leading) { AxisValueLabel().font(.step(.note)).foregroundStyle(Ink.soft) } }
+        .chartXAxis { AxisMarks(values: .stride(by: .year, count: 20)) { AxisGridLine().foregroundStyle(Ink.line.opacity(0.4)); AxisValueLabel(format: .dateTime.year()).font(.step(.note)).foregroundStyle(Ink.soft) } }
     }
 }
 
@@ -407,27 +432,27 @@ struct LifeMap: View {
     let progress: Double
 
     var body: some View {
-        VStack(spacing: 7) {
+        VStack(spacing: 8) {
             ForEach(periods) { period in
                 let middle = period.window.start + period.window.end.timeIntervalSince(period.window.start) / 2
                 let parts = chart.parts(at: middle).filter { $0.window.end > period.window.start }, live = period.window.contains(now)
-                HStack(spacing: 12) {
+                HStack(spacing: 16) {
                     SmallSphere(graha: period.lord, size: 24)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(period.lord.english).font(.system(size: 14, weight: .semibold))
-                        Text("\(period.window.start.formatted(.dateTime.year())) to \(period.window.end.formatted(.dateTime.year()))").font(.system(size: 11)).foregroundStyle(Ink.soft).monospacedDigit()
+                        Text(period.lord.english).type(.body, .semibold)
+                        Text("\(period.window.start.formatted(.dateTime.year())) to \(period.window.end.formatted(.dateTime.year()))").type(.caption).foregroundStyle(Ink.soft).monospacedDigit()
                     }
-                    .frame(width: 92, alignment: .leading)
+                    .frame(width: 96, alignment: .leading)
                     GeometryReader { geo in
                         let whole = period.window.end.timeIntervalSince(period.window.start)
                         ZStack(alignment: .leading) {
                             ForEach(parts, id: \.window.start) { part in
                                 let from = max(part.window.start, period.window.start).timeIntervalSince(period.window.start) / whole, to = part.window.end.timeIntervalSince(period.window.start) / whole
-                                RoundedRectangle(cornerRadius: 5, style: .continuous).fill(part.lord.tint.opacity(part.window.contains(now) ? 1 : live ? 0.55 : 0.34))
+                                RoundedRectangle(cornerRadius: 4, style: .continuous).fill(part.lord.tint.opacity(part.window.contains(now) ? 1 : live ? 0.55 : 0.34))
                                     .frame(width: max(2, geo.size.width * (to - from) * progress - 2)).offset(x: geo.size.width * from)
                                     .help("\(period.lord.english), \(part.lord.english) part: \(part.window.start.formatted(.dateTime.month(.abbreviated).year())) to \(part.window.end.formatted(.dateTime.month(.abbreviated).year()))")
                             }
-                            if live { Capsule().fill(.white).frame(width: 3, height: 34).offset(x: geo.size.width * now.timeIntervalSince(period.window.start) / whole - 1.5) }
+                            if live { Capsule().fill(.white).frame(width: 3, height: 32).offset(x: geo.size.width * now.timeIntervalSince(period.window.start) / whole - 1.5) }
                         }
                         .frame(maxHeight: .infinity)
                     }
@@ -446,24 +471,24 @@ struct Ahead: View {
     let progress: Double
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             ForEach([Graha.saturn, .jupiter, .rahu, .ketu], id: \.self) { graha in
                 let mine = stays.filter { $0.graha == graha }, end = mine.last!.window.end, whole = end.timeIntervalSince(now)
-                HStack(spacing: 12) {
-                    SmallSphere(graha: graha, size: 30)
-                    Text(graha.english).font(.system(size: 14, weight: .semibold)).frame(width: 62, alignment: .leading)
+                HStack(spacing: 16) {
+                    SmallSphere(graha: graha, size: 32)
+                    Text(graha.english).type(.body, .semibold).frame(width: 64, alignment: .leading)
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             ForEach(mine) { stay in
                                 let from = stay.window.start.timeIntervalSince(now) / whole, width = geo.size.width * stay.window.end.timeIntervalSince(stay.window.start) / whole
-                                RoundedRectangle(cornerRadius: 9, style: .continuous).fill((Library.passesWell(graha, stay.house) ? Ink.good : Ink.mild).opacity(0.85))
+                                RoundedRectangle(cornerRadius: 8, style: .continuous).fill((Library.passesWell(graha, stay.house) ? Ink.good : Ink.mild).opacity(0.85))
                                     .overlay {
                                         if width > 52 {
                                             VStack(spacing: 0) {
-                                                Text(Names.signsEnglish[stay.sign]).font(.system(size: 12, weight: .bold))
-                                                Text(HouseName.all[stay.house - 1].short).font(.system(size: 10, weight: .medium)).opacity(0.7)
+                                                Text(Names.signsEnglish[stay.sign]).type(.note, .bold)
+                                                Text(HouseName.all[stay.house - 1].short).type(.caption, .medium).opacity(0.7)
                                             }
-                                            .foregroundStyle(.black.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 3)
+                                            .foregroundStyle(.black.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 4)
                                         }
                                     }
                                     .frame(width: max(2, width * progress - 3)).offset(x: geo.size.width * from)
@@ -471,12 +496,12 @@ struct Ahead: View {
                             }
                         }
                     }
-                    .frame(height: 42)
+                    .frame(height: 40)
                 }
             }
             HStack(spacing: 0) {
-                Color.clear.frame(width: 116, height: 1)
-                ForEach(0..<6, id: \.self) { year in Text((now + Double(year) * BirthChartYear.seconds).formatted(.dateTime.year())).font(.system(size: 12)).foregroundStyle(Ink.soft).frame(maxWidth: .infinity, alignment: .leading) }
+                Color.clear.frame(width: 120, height: 1)
+                ForEach(0..<6, id: \.self) { year in Text((now + Double(year) * BirthChartYear.seconds).formatted(.dateTime.year())).type(.note).foregroundStyle(Ink.soft).frame(maxWidth: .infinity, alignment: .leading) }
             }
         }
     }
@@ -502,7 +527,7 @@ struct Gem: View {
                 let a = atan2(m.y - c.y, m.x - c.x) + .pi * 0.75, light = 0.5 + 0.5 * cos(a) * 0.8 + 0.22 * cos(a * 3)
                 let shade = light > 0.55 ? base.blended(withFraction: min((light - 0.55) * 1.1, 0.72), of: .white)! : base.blended(withFraction: min((0.55 - light) * 1.25, 0.66), of: .black)!
                 var path = Path(); path.addLines(points); path.closeSubpath()
-                context.fill(path, with: .color(Color(nsColor: shade))); context.stroke(path, with: .color(.white.opacity(0.16)), lineWidth: 0.6)
+                context.fill(path, with: .color(Color(nsColor: shade))); context.stroke(path, with: .color(Ink.raised), lineWidth: 0.6)
             }
             for i in 0..<n {
                 let i = Double(i)
@@ -513,7 +538,7 @@ struct Gem: View {
             var table = Path(); table.addLines((0..<n).map { p(Double($0), 0.52) }); table.closeSubpath()
             context.fill(table, with: .color(Color(nsColor: base.blended(withFraction: 0.3, of: .white)!)))
             var glint = Path(); glint.addLines([p(4.2, 0.5), p(5, 0.5), p(6, 0.5), p(6.6, 0.1)]); glint.closeSubpath()
-            context.fill(glint, with: .color(.white.opacity(0.34)))
+            context.fill(glint, with: .color(.white.opacity(0.32)))
         }
         .accessibilityLabel(graha.stone)
     }
@@ -529,10 +554,10 @@ struct DigitSquare: View {
                 GridRow {
                     ForEach(row, id: \.self) { n in
                         let count = digits[n - 1], graha = Graha.number(n)
-                        let fill = count == 0 ? Color.white.opacity(0.05) : graha.tint.opacity(min(0.35 + 0.3 * Double(count), 1))
+                        let fill = count == 0 ? Ink.wash : graha.tint.opacity(min(0.35 + 0.3 * Double(count), 1))
                         let ink = count == 0 ? Ink.line : count > 1 ? Color.black.opacity(0.8) : Ink.words
                         RoundedRectangle(cornerRadius: 16, style: .continuous).fill(fill)
-                            .overlay { Text(String(repeating: "\(n)", count: max(count, 1))).font(.system(size: 22, weight: .bold)).monospacedDigit().foregroundStyle(ink).minimumScaleFactor(0.5) }
+                            .overlay { Text(String(repeating: "\(n)", count: max(count, 1))).type(.heading, .bold).monospacedDigit().foregroundStyle(ink).minimumScaleFactor(0.5) }
                             .aspectRatio(1, contentMode: .fit)
                     }
                 }

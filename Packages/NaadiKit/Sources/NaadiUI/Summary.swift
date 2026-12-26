@@ -15,9 +15,9 @@ struct CardName: View {
     var opens = true
     var body: some View {
         HStack {
-            Text(title).font(.system(size: 18, weight: .bold)).tracking(-0.2)
+            Text(title).type(.lead, .bold)
             Spacer()
-            if opens { Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(Ink.soft).frame(width: 26, height: 26).background(.white.opacity(0.10), in: Circle()) }
+            if opens { Image(systemName: "chevron.right").type(.caption, .bold).foregroundStyle(Ink.soft).frame(width: 24, height: 24).background(Ink.raised, in: Circle()) }
         }
         .foregroundStyle(Ink.words)
     }
@@ -31,8 +31,8 @@ struct Figure: View {
     let colour: Color
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(name).font(.system(size: 14, weight: .medium)).foregroundStyle(Ink.words)
-            (Text(value).font(.system(size: 32, weight: .semibold, design: .rounded)) + Text(unit).font(.system(size: 15, weight: .semibold, design: .rounded))).foregroundStyle(colour).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+            Text(name).type(.body, .medium).foregroundStyle(Ink.words).lineLimit(1).minimumScaleFactor(0.8)
+            (Text(value).type(.large, .semibold, .rounded) + Text(unit).type(.body, .semibold, .rounded)).foregroundStyle(colour).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
         }
         .accessibilityElement(children: .combine)
     }
@@ -62,18 +62,18 @@ struct RingsPane: View {
 
     var body: some View {
         let clear = Self.clear(reading, now), lit = (1 - cos(reading.panchang.elongation(at: now) * .pi / 180)) / 2, on = drawn || still || reduceMotion
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             CardName(title: "Your day", opens: false)
-            HStack(spacing: 32) {
+            HStack(spacing: 24) {
                 ZStack {
                     ring(Double(reading.score) / 100, .pink, 176, on)
-                    ring(clear.left / max(clear.all, 0.1), .green, 132, on)
-                    ring(lit, .cyan, 88, on)
+                    ring(clear.left / max(clear.all, 0.1), .green, 128, on)
+                    ring(lit, .cyan, 80, on)
                 }
                 .frame(width: 176, height: 176).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 9) {
+                VStack(alignment: .leading, spacing: 8) {
                     Figure(name: "Strength", value: "\(reading.score)/100", unit: "", colour: .pink)
-                    Figure(name: "Clear daylight left", value: "\(Self.short(clear.left))/\(Self.short(clear.all))", unit: "HRS", colour: .green)
+                    Figure(name: "Clear daylight left", value: "\(Self.short(clear.left))/\(Self.short(clear.all))", unit: " HRS", colour: .green)
                     Figure(name: "Moon", value: "\(Int((lit * 100).rounded()))", unit: "% LIT", colour: .cyan)
                 }
                 Spacer(minLength: 0)
@@ -82,7 +82,7 @@ struct RingsPane: View {
         }
         .pane()
         .help(reading.reasons.joined(separator: "\n"))
-        .onAppear { withAnimation(.spring(response: 0.9, dampingFraction: 1).delay(0.15)) { drawn = true } }
+        .onAppear { withAnimation(Glide.drift.delay(0.15)) { drawn = true } }
     }
 
     private static func short(_ hours: Double) -> String { hours.formatted(.number.precision(.fractionLength(0...1))) }
@@ -105,21 +105,23 @@ struct AwardsPane: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             Button(action: see) { CardName(title: "Awards").contentShape(Rectangle()) }.buttonStyle(Press())
             HStack(spacing: 4) {
                 ForEach(few) { one in
                     Door(room: .award(one.id)) {
                         VStack(spacing: 4) {
-                            SmallMedal(award: one, size: 118)
-                            Text(one.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Ink.words).lineLimit(1).minimumScaleFactor(0.8)
+                            SmallMedal(award: one, size: 120)
+                            Text(one.title).type(.note, .semibold).foregroundStyle(Ink.words).lineLimit(1).minimumScaleFactor(0.8)
                         }
                         .frame(maxWidth: .infinity).contentShape(Rectangle())
                     }
                     .buttonStyle(Press())
                 }
+                // Places kept while the medals are struck, so nothing jumps when they come.
+                if few.isEmpty { ForEach(0..<4, id: \.self) { _ in Circle().fill(Ink.wash).frame(width: 96, height: 96).frame(maxWidth: .infinity) } }
             }
-            .frame(minHeight: 146)
+            .frame(minHeight: 144)
         }
         .pane()
     }
@@ -132,16 +134,16 @@ struct LifePane: View {
 
     var body: some View {
         Button(action: read) {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 16) {
                 CardName(title: "Parts of your life")
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .leading), count: 4), alignment: .leading, spacing: 18) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16, alignment: .leading), count: 4), alignment: .leading, spacing: 16) {
                     ForEach(houses, id: \.number) { one in
-                        HStack(spacing: 11) {
-                            Image(systemName: HouseName.all[one.number - 1].icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(one.level.glow)
+                        HStack(spacing: 8) {
+                            Image(systemName: HouseName.all[one.number - 1].icon).type(.body, .semibold).foregroundStyle(one.level.glow)
                                 .frame(width: 40, height: 40).background(one.level.glow.opacity(0.18), in: Circle())
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(HouseName.all[one.number - 1].short).font(.system(size: 14, weight: .medium)).foregroundStyle(Ink.words)
-                                Text(one.level.label).font(.system(size: 16, weight: .semibold, design: .rounded)).foregroundStyle(one.level.glow)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(HouseName.all[one.number - 1].short).type(.body, .medium).foregroundStyle(Ink.words)
+                                Text(one.level.label).type(.lead, .semibold, .rounded).foregroundStyle(one.level.glow)
                             }
                             .lineLimit(1).minimumScaleFactor(0.7)
                         }
@@ -175,45 +177,23 @@ struct TabBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 4) {
             ForEach(SettingsPage.allCases) { one in
                 Button { withAnimation(reduceMotion ? nil : Glide.quick) { page = one } } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: one.icon).font(.system(size: 18, weight: .semibold)).frame(height: 21)
-                        Text(one.title).font(.system(size: 11, weight: .semibold)).lineLimit(1)
+                    VStack(spacing: 4) {
+                        Image(systemName: one.icon).type(.lead, .semibold).frame(height: 24)
+                        Text(one.title).type(.caption, .semibold).lineLimit(1)
                     }
                     .foregroundStyle(page == one ? Ink.accent : Ink.words)
-                    .frame(width: 82, height: 50)
-                    .background { if page == one { Capsule().fill(.white.opacity(0.13)).matchedGeometryEffect(id: "here", in: space) } }
+                    .frame(width: 80, height: 48)
+                    .background { if page == one { Capsule().fill(Ink.raised).matchedGeometryEffect(id: "here", in: space) } }
                     .contentShape(.capsule)
                 }
                 .buttonStyle(Press()).keyboardShortcut(KeyEquivalent(Character("\(one.rawValue + 1)")), modifiers: .command)
                 .accessibilityAddTraits(page == one ? .isSelected : [])
             }
         }
-        .padding(5).modifier(BarGlass())
+        .padding(4).glass(Capsule(style: .circular), .bar, interactive: true)
         .accessibilityElement(children: .contain).accessibilityLabel("Pages")
-    }
-}
-
-/// Content runs under the bar, so it is always something you can read on: glass, or a dark frost where there is none.
-private struct BarGlass: ViewModifier {
-    @Environment(\.naadiStill) private var still
-    @Environment(\.accessibilityReduceTransparency) private var solid
-
-    func body(content: Content) -> some View {
-        #if compiler(>=6.2)
-        if #available(macOS 26.0, *), !still, !solid { content.glassEffect(.regular.tint(.black.opacity(0.35)).interactive(), in: .capsule) } else { frosted(content) }
-        #else
-        frosted(content)
-        #endif
-    }
-
-    private func frosted(_ content: Content) -> some View {
-        content.background {
-            if !still, !solid { Capsule().fill(.regularMaterial) }
-            Capsule().fill(Color(white: 0.11).opacity(still || solid ? 0.96 : 0.5))
-            RoundedRectangle(cornerRadius: 30, style: .circular).strokeBorder(.white.opacity(0.16), lineWidth: 1)
-        }
     }
 }

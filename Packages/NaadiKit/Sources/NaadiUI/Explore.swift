@@ -16,7 +16,7 @@ struct DiscoverPage: View {
     let read: (ReportChapter) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 44) {
+        VStack(alignment: .leading, spacing: 48) {
             Billboard(store: store, award: awards.first, read: read)
             if let analysis = store.analysis {
                 Shelf(title: "In your report", line: "\(ReportChapter.allCases.count) chapters. Start anywhere.") {
@@ -37,9 +37,9 @@ struct DiscoverPage: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 if offers.isEmpty {
-                    Text("All of this is free, and the code is open. New things show up here first.").font(.system(size: 14)).foregroundStyle(Ink.soft).frame(maxWidth: .infinity).padding(.top, 14)
+                    Text("All of this is free, and the code is open. New things show up here first.").type(.body).foregroundStyle(Ink.soft).frame(maxWidth: .infinity).padding(.top, 16)
                 } else {
-                    ShelfTitle(title: "Go further", line: "Nothing above ever needs these.").padding(.top, 28)
+                    ShelfTitle(title: "Go further", line: "Nothing above ever needs these.").padding(.top, 32)
                     ForEach(offers) { offer in Door(room: .offer(offer.id)) { OfferPane(offer: offer) }.buttonStyle(Press()) }
                 }
             }
@@ -50,7 +50,7 @@ struct DiscoverPage: View {
 
 extension View {
     /// The middle of the window, where words sit.
-    func column() -> some View { frame(maxWidth: 1000).padding(.horizontal, 36).frame(maxWidth: .infinity) }
+    func column() -> some View { frame(maxWidth: 1000).padding(.horizontal, 40).frame(maxWidth: .infinity) }
 }
 
 struct ShelfTitle: View {
@@ -58,8 +58,8 @@ struct ShelfTitle: View {
     let line: String
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 24, weight: .bold)).tracking(-0.4).accessibilityAddTraits(.isHeader)
-            Text(line).font(.system(size: 14)).foregroundStyle(Ink.soft)
+            Text(title).type(.title, .bold).accessibilityAddTraits(.isHeader)
+            Text(line).type(.body).foregroundStyle(Ink.soft)
         }
     }
 }
@@ -71,10 +71,10 @@ struct Shelf<Cards: View>: View {
     @ViewBuilder let cards: Cards
     @State private var wide: CGFloat = 1000
     var body: some View {
-        let edge = max(36, (wide - 1000) / 2)
+        let edge = max(40, (wide - 1000) / 2)
         VStack(alignment: .leading, spacing: 16) {
             ShelfTitle(title: title, line: line).padding(.horizontal, edge)
-            ScrollView(.horizontal) { HStack(spacing: 14) { cards }.scrollTargetLayout().padding(.vertical, 4) }
+            ScrollView(.horizontal) { HStack(spacing: 16) { cards }.scrollTargetLayout().padding(.vertical, 4) }
                 .contentMargins(.horizontal, edge, for: .scrollContent).scrollTargetBehavior(.viewAligned).scrollIndicators(.never).scrollClipDisabled()
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide = $0 }
@@ -125,26 +125,26 @@ private struct Billboard: View {
             .scrollTargetLayout()
         }
         .scrollTargetBehavior(.paging).scrollPosition(id: $at).scrollIndicators(.never)
-        .frame(height: 500)
+        .frame(height: 504)
         .overlay(alignment: .bottom) {
             HStack(spacing: 8) {
                 ForEach(slides) { one in
-                    Button { turn(one.id) } label: { Circle().fill(.white.opacity(one.id == here ? 1 : 0.36)).frame(width: 8, height: 8).padding(6).contentShape(Rectangle()) }
+                    Button { turn(one.id) } label: { Circle().fill(.white.opacity(one.id == here ? 1 : 0.36)).frame(width: 8, height: 8).padding(8).contentShape(Rectangle()) }
                         .buttonStyle(.plain).accessibilityLabel(one.title).accessibilityAddTraits(one.id == here ? .isSelected : [])
                 }
             }
-            .padding(.bottom, 12)
+            .padding(.bottom, 16)
         }
         .overlay(alignment: .leading) { arrow("chevron.left", "Before", here - 1, slides.count) }
         .overlay(alignment: .trailing) { arrow("chevron.right", "Next", here + 1, slides.count) }
     }
 
-    private func turn(_ to: Int) { withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.5, dampingFraction: 1)) { at = to } }
+    private func turn(_ to: Int) { withAnimation(reduceMotion ? Glide.touch : Glide.turn) { at = to } }
 
     @ViewBuilder private func arrow(_ icon: String, _ name: String, _ to: Int, _ count: Int) -> some View {
         if (0..<count).contains(to) {
-            Button(name, systemImage: icon) { turn(to) }.labelStyle(.iconOnly).font(.system(size: 15, weight: .semibold)).frame(width: 40, height: 40).contentShape(Circle())
-                .buttonStyle(.plain).glass(Circle(), interactive: true).padding(.horizontal, 20)
+            Button(name, systemImage: icon) { turn(to) }.labelStyle(.iconOnly).type(.body, .semibold).frame(width: 40, height: 40).contentShape(Circle())
+                .buttonStyle(.plain).glass(Circle(), interactive: true).padding(.horizontal, 24)
         }
     }
 
@@ -155,12 +155,12 @@ private struct Billboard: View {
                 picture(slide, geo.size)
                     .mask { LinearGradient(stops: [.init(color: .black, location: 0.40), .init(color: .black.opacity(0.16), location: 0.76), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
                 VStack(spacing: 0) {
-                    Text(slide.small).font(.system(size: 15, weight: .semibold)).foregroundStyle(slide.graha.glow)
-                    Text(slide.title).font(.system(size: 46, weight: .bold)).tracking(-1).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 4).accessibilityAddTraits(.isHeader)
-                    Text(slide.line).font(.system(size: 16)).foregroundStyle(.white.opacity(0.72)).lineLimit(2).padding(.top, 6)
-                    Button(slide.button, action: slide.act).buttonStyle(Quiet(main: true)).controlSize(.large).padding(.top, 18)
+                    Text(slide.small).type(.body, .semibold).foregroundStyle(slide.graha.glow)
+                    Text(slide.title).type(.hero, .bold).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 4).accessibilityAddTraits(.isHeader)
+                    Text(slide.line).type(.lead).foregroundStyle(.white.opacity(0.8)).lineLimit(2).padding(.top, 8)
+                    Button(slide.button, action: slide.act).buttonStyle(Quiet(main: true)).controlSize(.large).padding(.top, 16)
                 }
-                .multilineTextAlignment(.center).foregroundStyle(Ink.words).padding(.horizontal, 90).padding(.bottom, 46)
+                .multilineTextAlignment(.center).foregroundStyle(Ink.words).padding(.horizontal, 88).padding(.bottom, 48)
             }
             .frame(width: geo.size.width, height: geo.size.height).clipped()
         }
@@ -173,9 +173,9 @@ private struct Billboard: View {
             // The planet's own light on the haze.
             Circle().fill(RadialGradient(colors: [slide.graha.glow.opacity(0.42), slide.graha.glow.opacity(0.10), .clear], center: .center, startRadius: 0, endRadius: wide * 0.55)).frame(width: wide * 1.1, height: wide * 1.1).position(x: wide * 0.5, y: 150)
             if slide.button == "Pick it up", let award {
-                SmallMedal(award: award, size: 290).shadow(color: .black.opacity(0.6), radius: 30, y: 20).position(x: wide / 2, y: 180)
+                SmallMedal(award: award, size: 288).floats().position(x: wide / 2, y: 180)
             } else if slide.button == "Take the tour" {
-                MockMac(open: true, scale: 0.98) { if let reading = NotchTour.example { TodayPage(reading: reading, now: NotchTour.morning) } }.frame(width: 700, height: 420).position(x: wide / 2, y: 270).accessibilityHidden(true)
+                MockMac(open: true, scale: 0.98) { if let reading = NotchTour.example { TodayPage(reading: reading, now: NotchTour.morning) } }.frame(width: 704, height: 424).position(x: wide / 2, y: 270).accessibilityHidden(true)
             } else {
                 let side = slide.graha == .saturn ? min(wide * 0.33, 370) : min(wide * 0.56, 620)
                 SmallSphere(graha: slide.graha, size: side).position(x: wide / 2, y: slide.graha == .saturn ? 172 : side * 0.5 + 60)
@@ -238,16 +238,16 @@ private struct ChapterCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ZStack { ground; picture.scaleEffect(over && !reduceMotion ? 1.05 : 1).animation(.spring(response: 0.4, dampingFraction: 1), value: over) }
+            ZStack { ground; picture.scaleEffect(over && !reduceMotion ? 1.05 : 1).animation(Glide.quick, value: over) }
                 .frame(width: 216, height: 216).clipped()
-            VStack(alignment: .leading, spacing: 3) {
-                Text(chapter.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Ink.words).lineLimit(1).minimumScaleFactor(0.8)
-                Text(chapter.hook).font(.system(size: 13)).foregroundStyle(Ink.soft).lineLimit(1).minimumScaleFactor(0.8)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(chapter.title).type(.body, .semibold).foregroundStyle(Ink.words).lineLimit(1).minimumScaleFactor(0.8)
+                Text(chapter.hook).type(.note).foregroundStyle(Ink.soft).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .padding(.horizontal, 16).frame(width: 216, height: 66, alignment: .leading).background(Color(white: 0.13))
+            .padding(.horizontal, 16).frame(width: 216, height: 64, alignment: .leading).background(Ink.card)
         }
         .clipShape(.rect(cornerRadius: 24, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white.opacity(0.10), lineWidth: 1) }
+        .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Ink.wash, lineWidth: 1) }
         .contentShape(Rectangle()).onHover { over = $0 }.accessibilityElement(children: .ignore).accessibilityLabel("\(chapter.title). \(chapter.hook)")
     }
 
@@ -260,24 +260,24 @@ private struct ChapterCard: View {
             switch chapter {
             case .anatomy:
                 // Three plates of one chart, coming apart.
-                ZStack { ForEach([2, 1, 0], id: \.self) { i in chart(style, 112).padding(6).background(ground, in: .rect(cornerRadius: 10)).rotationEffect(.degrees(45)).scaleEffect(x: 1.05, y: 0.56).offset(y: CGFloat(i) * 46 - 46).opacity(1 - Double(i) * 0.28) } }
-            case .life: LifeRing(periods: analysis.periods, now: now).frame(width: 178, height: 178)
-            case .planets: ZStack { SmallSphere(graha: .jupiter, size: 170).offset(x: 46, y: 44); SmallSphere(graha: .venus, size: 62).offset(x: -58, y: -48); SmallSphere(graha: .mars, size: 34).offset(x: 6, y: -74) }
-            case .houses: PetalWheel(houses: analysis.houses, picked: .constant(nil)).frame(width: 190, height: 190)
-            case .combinations: ZStack { SmallSphere(graha: .moon, size: 118).offset(x: -34, y: 14); SmallSphere(graha: .jupiter, size: 84).offset(x: 52, y: -28) }
+                ZStack { ForEach([2, 1, 0], id: \.self) { i in chart(style, 112).padding(8).background(ground, in: .rect(cornerRadius: 8)).rotationEffect(.degrees(45)).scaleEffect(x: 1.05, y: 0.56).offset(y: CGFloat(i) * 46 - 46).opacity(1 - Double(i) * 0.28) } }
+            case .life: LifeRing(periods: analysis.periods, now: now).frame(width: 176, height: 176)
+            case .planets: ZStack { SmallSphere(graha: .jupiter, size: 168).offset(x: 46, y: 44); SmallSphere(graha: .venus, size: 64).offset(x: -58, y: -48); SmallSphere(graha: .mars, size: 32).offset(x: 6, y: -74) }
+            case .houses: PetalWheel(houses: analysis.houses, picked: .constant(nil)).frame(width: 192, height: 192)
+            case .combinations: ZStack { SmallSphere(graha: .moon, size: 120).offset(x: -34, y: 14); SmallSphere(graha: .jupiter, size: 88).offset(x: 52, y: -28) }
             case .strength:
-                HStack(alignment: .bottom, spacing: 9) {
+                HStack(alignment: .bottom, spacing: 8) {
                     ForEach(analysis.placements.prefix(7)) { one in
-                        VStack(spacing: 6) { SmallSphere(graha: one.graha, size: 18).frame(width: 18); Capsule().fill(one.graha.glow).frame(width: 14, height: 40 + CGFloat(one.dignity.lift) * 90) }
+                        VStack(spacing: 8) { SmallSphere(graha: one.graha, size: 20).frame(width: 16); Capsule().fill(one.graha.glow).frame(width: 16, height: 40 + CGFloat(one.dignity.lift) * 90) }
                     }
                 }
-            case .year: SmallSphere(graha: .sun, size: 210).offset(y: 78)
-            case .now: SmallSphere(graha: .saturn, size: 118)
-            case .checks: SmallSphere(graha: .mars, size: 236).offset(x: 56, y: 60)
+            case .year: SmallSphere(graha: .sun, size: 208).offset(y: 78)
+            case .now: SmallSphere(graha: .saturn, size: 120)
+            case .checks: SmallSphere(graha: .mars, size: 240).offset(x: 56, y: 60)
             case .birthday: if let award { SmallMedal(award: award, size: 176) } else { SmallSphere(graha: .moon, size: 160) }
-            case .relations: HStack(spacing: -8) { SmallSphere(graha: .sun, size: 84); SmallSphere(graha: .saturn, size: 76) }
+            case .relations: HStack(spacing: -8) { SmallSphere(graha: .sun, size: 88); SmallSphere(graha: .saturn, size: 80) }
             case .lalKitab: chart(.north, 146)
-            default: Text("\(analysis.chart.details.birthNumber)").font(.system(size: 170, weight: .bold, design: .rounded)).foregroundStyle(.green)
+            default: Text("\(analysis.chart.details.birthNumber)").type(.poster, .bold, .rounded).foregroundStyle(.green)
             }
         }
         .allowsHitTesting(false)
@@ -290,9 +290,9 @@ private extension Dignity {
 
 struct AccuracyPane: View {
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 26) {
-            VStack(alignment: .leading, spacing: 4) { Text("7 seconds").font(.system(size: 28, weight: .bold)).tracking(-0.5); Text("largest gap from NASA JPL").font(.system(size: 13)).foregroundStyle(Ink.soft) }
-            VStack(alignment: .leading, spacing: 4) { Text("21 of 21").font(.system(size: 28, weight: .bold)).tracking(-0.5); Text("almanac days matched").font(.system(size: 13)).foregroundStyle(Ink.soft) }
+        HStack(alignment: .firstTextBaseline, spacing: 24) {
+            VStack(alignment: .leading, spacing: 4) { Text("7 seconds").type(.title, .bold); Text("largest gap from NASA JPL").type(.note).foregroundStyle(Ink.soft) }
+            VStack(alignment: .leading, spacing: 4) { Text("21 of 21").type(.title, .bold); Text("almanac days matched").type(.note).foregroundStyle(Ink.soft) }
             Spacer(minLength: 0)
         }
         .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(Ink.words).pane(presses: true).accessibilityElement(children: .combine)

@@ -10,20 +10,6 @@
 import NaadiKit
 import SwiftUI
 
-// MARK: - Motion
-
-/// One family of springs, so everything in the room moves like one thing.
-enum Glide {
-    /// A sheet leaving its card.
-    static let open = Animation.spring(response: 0.42, dampingFraction: 0.86)
-    /// Going home is quicker than coming out.
-    static let close = Animation.spring(response: 0.32, dampingFraction: 1)
-    /// Switches, picks and pages.
-    static let quick = Animation.spring(response: 0.28, dampingFraction: 1)
-    /// The Moon crossing the room. Nothing waits for it.
-    static let drift = Animation.spring(response: 0.9, dampingFraction: 1)
-}
-
 // MARK: - The sky
 
 /// The same Moon on every page. It crosses the room when the page changes, so the pages feel like one place.
@@ -41,7 +27,7 @@ struct StudioSky: View {
         switch page {
         case .home: return (0.79, 0.31, 0.66, 1)
         case .discover: return (0.95, 0.80, 0.40, 0.4)
-        case .awards: return (0.10, 0.96, 0.70, 0.5)
+        case .awards: return (0.94, 0.92, 0.56, 0.5)
         case .notch: return (0.50, 1.10, 1.30, 0.7)
         case .extras: return (0.04, 0.88, 0.78, 0.7)
         case .you: return (0.90, 0.24, 0.46, 0.9)
@@ -70,65 +56,49 @@ struct StudioSky: View {
     }
 }
 
+/// The page fades as it nears an edge that something floats on, so words never run into the bar or the window's own buttons.
+struct EdgeShade: View {
+    let edge: VerticalEdge
+    var body: some View {
+        LinearGradient(colors: [Ink.page.opacity(0.88), .clear], startPoint: edge == .top ? .top : .bottom, endPoint: edge == .top ? .bottom : .top)
+            .frame(height: edge == .top ? 56 : 120).allowsHitTesting(false).accessibilityHidden(true).ignoresSafeArea()
+    }
+}
+
 // MARK: - Panes
 
 extension View {
     /// A pane of glass over the sky. What sits on it is never glass again.
-    func pane(_ padding: CGFloat = 22, radius: CGFloat = 26, presses: Bool = false) -> some View {
-        modifier(SkyPane(padding: padding, radius: radius, presses: presses))
+    func pane(_ padding: CGFloat = 24, presses: Bool = false) -> some View {
+        modifier(SkyPane(padding: padding, presses: presses))
     }
 }
 
 private struct SkyPane: ViewModifier {
     let padding: CGFloat
-    let radius: CGFloat
     let presses: Bool
     /// Where the pointer is. A pane you can press catches a little light there.
     @State private var light: UnitPoint?
     @State private var size = CGSize(width: 1, height: 1)
-    @Environment(\.naadiStill) private var still
-    @Environment(\.accessibilityReduceTransparency) private var solid
-    @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        surface(content.padding(padding).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        let shape = RoundedRectangle.corner(Corner.large)
+        content.padding(padding).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background {
                 if let light {
-                    Rectangle().fill(RadialGradient(colors: [.white.opacity(0.11), .clear], center: light, startRadius: 0, endRadius: 300)).clipShape(shape).transition(.opacity)
+                    Rectangle().fill(RadialGradient(colors: [Ink.raised, .clear], center: light, startRadius: 0, endRadius: 320)).clipShape(shape).transition(.opacity)
                 }
-            }, shape)
-            .overlay { if contrast == .increased { shape.strokeBorder(.white.opacity(0.6), lineWidth: 1) } }
+            }
+            .glass(shape, .pane, interactive: presses)
             .contentShape(shape)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
             .onContinuousHover { phase in
                 guard presses else { return }
                 if case .active(let at) = phase {
                     let next = UnitPoint(x: at.x / max(size.width, 1), y: at.y / max(size.height, 1))
-                    if light == nil { withAnimation(.easeOut(duration: 0.15)) { light = next } } else { light = next }
-                } else { withAnimation(.easeOut(duration: 0.2)) { light = nil } }
+                    if light == nil { withAnimation(Glide.touch) { light = next } } else { light = next }
+                } else { withAnimation(Glide.touch) { light = nil } }
             }
-    }
-
-    @ViewBuilder private func surface(_ content: some View, _ shape: RoundedRectangle) -> some View {
-        #if compiler(>=6.2)
-        if #available(macOS 26.0, *), !still, !solid {
-            content.glassEffect(.regular.tint(Color.black.opacity(0.30)).interactive(presses), in: shape)
-        } else { frosted(content, shape) }
-        #else
-        frosted(content, shape)
-        #endif
-    }
-
-    /// Before macOS 26: a dark, see-through slab whose rim is lit from the Moon's side.
-    private func frosted(_ content: some View, _ shape: RoundedRectangle) -> some View {
-        content.background {
-            if solid { shape.fill(Ink.card) } else {
-                if !still { shape.fill(.ultraThinMaterial) }
-                shape.fill(Color(red: 0.09, green: 0.09, blue: 0.11).opacity(0.62))
-            }
-            shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.34), .white.opacity(0.07)], startPoint: .topTrailing, endPoint: .bottomLeading), lineWidth: 1)
-        }
     }
 }
 
@@ -140,12 +110,12 @@ enum Room: Equatable {
 
     var size: CGSize {
         switch self {
-        case .birth: return CGSize(width: 600, height: 470)
+        case .birth: return CGSize(width: 600, height: 416)
         case .stars: return CGSize(width: 640, height: 640)
-        case .science: return CGSize(width: 820, height: 900)
-        case .tour: return CGSize(width: 900, height: 640)
-        case .award: return CGSize(width: 860, height: 600)
-        case .offer: return CGSize(width: 620, height: 480)
+        case .science: return CGSize(width: 824, height: 896)
+        case .tour: return CGSize(width: 896, height: 640)
+        case .award: return CGSize(width: 864, height: 600)
+        case .offer: return CGSize(width: 624, height: 480)
         }
     }
 }
@@ -200,9 +170,9 @@ struct Studio<Page: View, Sheet: View>: View {
                         opening = Unfolding(room: room, from: from)
                         grown = false
                     }
-                    .scaleEffect(grown && !reduceMotion ? 0.965 : 1)
+                    .scaleEffect(grown && !reduceMotion ? 0.96 : 1)
                     .allowsHitTesting(!grown).accessibilityHidden(grown)
-                Color.black.opacity(grown ? 0.52 : 0).ignoresSafeArea().allowsHitTesting(grown).onTapGesture(perform: close).accessibilityHidden(true)
+                Color.black.opacity(grown ? 0.48 : 0).ignoresSafeArea().allowsHitTesting(grown).onTapGesture(perform: close).accessibilityHidden(true)
                 if let opening {
                     let to = place(opening.room, in: geo.size)
                     ZStack(alignment: .topTrailing) {
@@ -212,7 +182,7 @@ struct Studio<Page: View, Sheet: View>: View {
                     .modifier(Zoom(t: grown ? 1 : 0, from: reduceMotion || opening.from.width < 1 ? to : opening.from, to: to))
                     .allowsHitTesting(grown).accessibilityElement(children: .contain).accessibilityAddTraits(.isModal)
                     .id(opening.id)
-                    .onAppear { withAnimation(reduceMotion ? .easeOut(duration: 0.2) : Glide.open) { grown = true } }
+                    .onAppear { withAnimation(reduceMotion ? Glide.touch : Glide.open) { grown = true } }
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -222,12 +192,12 @@ struct Studio<Page: View, Sheet: View>: View {
     }
 
     private func place(_ room: Room, in window: CGSize) -> CGRect {
-        let size = CGSize(width: min(room.size.width, window.width - 48), height: min(room.size.height, window.height - 40))
+        let size = CGSize(width: min(room.size.width, window.width - 48), height: min(room.size.height, window.height - 48))
         return CGRect(x: (window.width - size.width) / 2, y: (window.height - size.height) / 2, width: size.width, height: size.height)
     }
 
     private func close() {
-        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Glide.close) { grown = false } completion: {
+        withAnimation(reduceMotion ? Glide.touch : Glide.close) { grown = false } completion: {
             // Another card may have been pressed on the way home.
             if !grown { opening = nil }
         }
@@ -247,42 +217,17 @@ private struct Zoom: ViewModifier, Animatable {
     func body(content: Content) -> some View {
         let mix = { (a: CGFloat, b: CGFloat) -> CGFloat in a + (b - a) * CGFloat(t) }
         let width = max(mix(from.width, to.width), 1), height = max(mix(from.height, to.height), 1)
-        let shape = RoundedRectangle(cornerRadius: mix(26, 34), style: .continuous)
+        let shape = RoundedRectangle.corner(mix(Corner.large, Corner.sheet))
         return content
             .frame(width: to.width, height: to.height)
             .opacity(min(max((t - 0.2) / 0.5, 0), 1))
             .scaleEffect(width / max(to.width, 1), anchor: .topLeading)
             .frame(width: width, height: height, alignment: .topLeading)
             .clipShape(shape)
-            .modifier(SheetGlass(shape: shape))
+            .glass(shape, .sheet)
             .opacity(min(max(t * 5, 0), 1))
-            .shadow(color: .black.opacity(0.5 * min(max(t, 0), 1)), radius: 50, y: 24)
+            .shadow(color: .black.opacity(0.48 * min(max(t, 0), 1)), radius: 32, y: 16) // drawn
             .position(x: mix(from.midX, to.midX), y: mix(from.midY, to.midY))
-    }
-}
-
-/// Thicker than a card: larger glass is heavier, and there is more to read on it.
-private struct SheetGlass: ViewModifier {
-    let shape: RoundedRectangle
-    @Environment(\.naadiStill) private var still
-    @Environment(\.accessibilityReduceTransparency) private var solid
-
-    func body(content: Content) -> some View {
-        #if compiler(>=6.2)
-        if #available(macOS 26.0, *), !still, !solid {
-            content.glassEffect(.regular.tint(Color(red: 0.05, green: 0.05, blue: 0.07).opacity(0.62)), in: shape)
-        } else { frosted(content) }
-        #else
-        frosted(content)
-        #endif
-    }
-
-    private func frosted(_ content: Content) -> some View {
-        content.background {
-            if !still, !solid { shape.fill(.regularMaterial) }
-            shape.fill(Color(red: 0.075, green: 0.075, blue: 0.09).opacity(solid || still ? 1 : 0.7))
-            shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.32), .white.opacity(0.08)], startPoint: .topTrailing, endPoint: .bottomLeading), lineWidth: 1)
-        }
     }
 }
 
@@ -316,16 +261,27 @@ struct Quiet: ButtonStyle {
     @State private var over = false
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 14, weight: .semibold)).lineLimit(1)
-            .padding(.horizontal, round ? 0 : 18).frame(minWidth: 34, minHeight: 34)
-            .foregroundStyle(main ? Color.black : .white)
-            .background(Color.white.opacity(main ? (over ? 1 : 0.94) : over ? 0.20 : 0.13), in: .capsule)
-            .contentShape(.capsule)
+        QuietFace(main: main, round: round, over: over) { configuration.label }
             .opacity(isEnabled ? 1 : 0.4)
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed).animation(.easeOut(duration: 0.12), value: over)
+            .animation(Glide.touch, value: configuration.isPressed).animation(Glide.touch, value: over)
             .onHover { over = $0 }
+    }
+}
+
+/// How that button looks. A card that is itself the button wears this and nothing presses twice.
+struct QuietFace<Label: View>: View {
+    var main = false
+    var round = false
+    var over = false
+    @ViewBuilder let label: Label
+
+    var body: some View {
+        label.type(.body, .semibold).lineLimit(1)
+            .padding(.horizontal, round ? 0 : 16).frame(minWidth: 32, minHeight: 32)
+            .foregroundStyle(main ? Color.black : .white)
+            .background(main ? Color.white.opacity(over ? 1 : 0.96) : over ? .white.opacity(0.24) : Ink.raised, in: .capsule)
+            .contentShape(.capsule)
     }
 }
 
@@ -343,13 +299,13 @@ struct SwitchTile: View {
                 HStack(alignment: .top) {
                     Lamp(icon: icon, colour: colour, isOn: isOn)
                     Spacer(minLength: 0)
-                    Text(isOn ? "On" : "Off").font(.system(size: 13, weight: .semibold)).foregroundStyle(isOn ? Ink.words : Ink.line).contentTransition(.opacity)
+                    Text(isOn ? "On" : "Off").type(.note, .semibold).foregroundStyle(isOn ? Ink.words : Ink.line).contentTransition(.opacity)
                 }
-                Spacer(minLength: 14)
-                Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.words).lineLimit(1).minimumScaleFactor(0.8)
-                Text(line).font(.system(size: 13)).foregroundStyle(Ink.soft).lineLimit(2, reservesSpace: true).padding(.top, 3)
+                Spacer(minLength: 16)
+                Text(title).type(.lead, .semibold).foregroundStyle(Ink.words).lineLimit(1).minimumScaleFactor(0.8)
+                Text(line).type(.note).foregroundStyle(Ink.soft).lineLimit(2, reservesSpace: true).padding(.top, 4)
             }
-            .multilineTextAlignment(.leading).pane(18, radius: 24, presses: true)
+            .multilineTextAlignment(.leading).pane(16, presses: true)
         }
         .buttonStyle(Press())
         .accessibilityRepresentation { Toggle(isOn: $isOn) { Text(title); Text(line) } }
@@ -361,13 +317,13 @@ struct Lamp: View {
     let icon: String
     let colour: Color
     let isOn: Bool
-    var size: CGFloat = 42
+    var size: CGFloat = 40
 
     var body: some View {
-        Image(systemName: icon).font(.system(size: size * 0.42, weight: .semibold)).foregroundStyle(isOn ? .white : Ink.soft)
+        Image(systemName: icon).type(size > 48 ? .title : size > 40 ? .heading : .lead, .semibold).foregroundStyle(isOn ? .white : Ink.soft)
             .frame(width: size, height: size)
-            .background(isOn ? AnyShapeStyle(colour) : AnyShapeStyle(.white.opacity(0.10)), in: Circle())
-            .bloom(colour, 10, isOn ? 0.7 : 0)
+            .background(isOn ? AnyShapeStyle(colour) : AnyShapeStyle(Ink.wash), in: Circle())
+            .bloom(colour, 8, isOn ? 0.7 : 0)
     }
 }
 
@@ -376,11 +332,11 @@ struct PageTitle: View {
     let title: String
     let line: String
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.system(size: 44, weight: .bold)).tracking(-0.9).accessibilityAddTraits(.isHeader)
-            Text(line).font(.system(size: 17)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).type(.hero, .bold).accessibilityAddTraits(.isHeader)
+            Text(line).type(.lead).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: 520, alignment: .leading).padding(.bottom, 12)
+        .frame(maxWidth: 520, alignment: .leading).padding(.top, 24).padding(.bottom, 16)
     }
 }
 
@@ -390,8 +346,8 @@ struct PaneTitle: View {
     var line: String?
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 20, weight: .bold)).tracking(-0.2).foregroundStyle(Ink.words)
-            if let line { Text(line).font(.system(size: 14)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
+            Text(title).type(.heading, .bold).foregroundStyle(Ink.words)
+            if let line { Text(line).type(.body).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
         }
         .multilineTextAlignment(.leading)
     }
@@ -406,8 +362,8 @@ struct Settle: ViewModifier {
 
     func body(content: Content) -> some View {
         let done = here || still
-        content.opacity(done ? 1 : 0).offset(y: done || reduceMotion ? 0 : 14)
-            .onAppear { withAnimation(.spring(response: 0.45, dampingFraction: 1).delay([0, 0.05, 0.09, 0.12, 0.14, 0.15][min(turn, 5)])) { here = true } }
+        content.opacity(done ? 1 : 0).offset(y: done || reduceMotion ? 0 : 16)
+            .onAppear { withAnimation(Glide.turn.delay([0, 0.05, 0.09, 0.12, 0.14, 0.15][min(turn, 5)])) { here = true } }
     }
 }
 extension View { func settles(_ turn: Int) -> some View { modifier(Settle(turn: turn)) } }

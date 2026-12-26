@@ -62,7 +62,8 @@ struct SmallSphere: View {
 
     var body: some View {
         // The drawings leave room in their frame for glow, stars and rings.
-        let frame = size / (graha == .saturn ? 0.55 : graha == .sun ? 0.72 : 0.80)
+        // A small Saturn is measured across its rings, so it keeps to its place in a list.
+        let frame = size / (graha == .saturn ? (size > 48 ? 0.56 : 0.80) : graha == .sun ? 0.72 : 0.80)
         Sphere(graha, elongation: elongation).environment(\.naadiStill, true)
             .frame(width: frame, height: frame).frame(width: size, height: size)
             .allowsHitTesting(false)

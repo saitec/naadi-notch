@@ -52,11 +52,11 @@ struct GuidedTour: View {
         VStack(alignment: .leading, spacing: 0) {
             stage.frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
             VStack(alignment: .leading, spacing: 8) {
-                Text(stop.headline).font(.system(size: 32, weight: .bold)).tracking(-0.6).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
-                Text(stop.line).font(.system(size: 17)).foregroundStyle(Ink.soft).lineLimit(2, reservesSpace: false)
+                Text(stop.headline).type(.large, .bold).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
+                Text(stop.line).type(.lead).foregroundStyle(Ink.soft).lineLimit(2, reservesSpace: false)
             }
-            .id(stop).transition(slide(26)).padding(.horizontal, 36).padding(.top, 20)
-            HStack(spacing: 10) {
+            .id(stop).transition(slide(26)).padding(.horizontal, 40).padding(.top, 24)
+            HStack(spacing: 8) {
                 steps
                 Spacer()
                 if stop != .day {
@@ -64,13 +64,13 @@ struct GuidedTour: View {
                 }
                 Button(stop == TourStop.allCases.last ? "Done" : "Next") { go(1) }.buttonStyle(Quiet(main: true)).keyboardShortcut(.rightArrow, modifiers: [])
             }
-            .padding(.horizontal, 36).padding(.top, 22).padding(.bottom, 28)
+            .padding(.horizontal, 40).padding(.top, 24).padding(.bottom, 32)
         }
         .foregroundStyle(Ink.words)
         .task {
             guard !still, !reduceMotion else { open = true; return }
             try? await Task.sleep(for: .seconds(0.9))
-            withAnimation(.spring(duration: 0.5, bounce: 0.15)) { open = true }
+            withAnimation(Glide.open) { open = true }
         }
     }
 
@@ -85,15 +85,15 @@ struct GuidedTour: View {
 
     private func jump(_ next: TourStop) {
         way = next.rawValue >= stop.rawValue ? 1 : -1
-        withAnimation(.spring(response: 0.38, dampingFraction: 1)) { stop = next }
+        withAnimation(Glide.quick) { stop = next }
     }
 
     /// Where you are, and a way to jump.
     private var steps: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             ForEach(TourStop.allCases) { one in
                 Button { jump(one) } label: {
-                    Capsule().fill(.white.opacity(one == stop ? 1 : 0.24)).frame(width: one == stop ? 26 : 8, height: 8).padding(.vertical, 12).contentShape(Rectangle())
+                    Capsule().fill(.white.opacity(one == stop ? 1 : 0.24)).frame(width: one == stop ? 24 : 8, height: 8).padding(.vertical, 16).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).help(one.title).accessibilityLabel(one.title).accessibilityAddTraits(one == stop ? .isSelected : [])
             }
@@ -111,12 +111,12 @@ struct GuidedTour: View {
             Group {
                 switch stop {
                 case .planets: planets
-                case .report: PageFan(analysis: analysis ?? Self.example, now: now, side: 250, spread: true)
+                case .report: PageFan(analysis: analysis ?? Self.example, now: now, side: 248, spread: true)
                 case .extras: extras
                 default: sunrise
                 }
             }
-            .padding(.top, stop == .sunrise ? 0 : 44).frame(maxWidth: .infinity, maxHeight: .infinity).transition(slide(80))
+            .padding(.top, stop == .sunrise ? 0 : 48).frame(maxWidth: .infinity, maxHeight: .infinity).transition(slide(80))
         }
     }
 
@@ -139,18 +139,18 @@ struct GuidedTour: View {
             Sphere(.sun, stars: false).frame(width: side, height: side).position(x: geo.size.width / 2, y: geo.size.height + side * (up || still ? 0.10 : 0.45))
             SunriseNote(reading: reading ?? NotchTour.example).scaleEffect(1.25).position(x: geo.size.width / 2, y: geo.size.height * 0.27).opacity(up || still ? 1 : 0).offset(y: up || still || reduceMotion ? 0 : -16)
         }
-        .onAppear { withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 1.1, dampingFraction: 1).delay(0.1)) { up = true } }
+        .onAppear { withAnimation(reduceMotion ? Glide.touch : Glide.drift.delay(0.1)) { up = true } }
         .onDisappear { up = false }
     }
 
     private var planets: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 16) {
             Sphere(graha, elongation: MoonPhase.angle(at: now), stars: false).id(graha).transition(.opacity.combined(with: .scale(scale: 0.95)))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             HStack(spacing: 4) {
                 ForEach(Graha.allCases, id: \.self) { one in
                     Button { withAnimation(Glide.quick) { graha = one } } label: {
-                        SmallSphere(graha: one, size: 28).frame(width: 46, height: 46).background(.white.opacity(one == graha ? 0.16 : 0), in: Circle()).contentShape(Circle())
+                        SmallSphere(graha: one, size: 32).frame(width: 48, height: 48).background(.white.opacity(one == graha ? 0.16 : 0), in: Circle()).contentShape(Circle())
                     }
                     .buttonStyle(Press()).help(one.english).accessibilityLabel(one.english).accessibilityAddTraits(one == graha ? .isSelected : [])
                 }
@@ -159,9 +159,9 @@ struct GuidedTour: View {
     }
 
     private var extras: some View {
-        VStack(spacing: 26) {
-            NotchPreview(icons: Self.sample.filter { icons.contains($0) }).frame(width: 620)
-            HStack(spacing: 12) {
+        VStack(spacing: 24) {
+            NotchPreview(icons: Self.sample.filter { icons.contains($0) }).frame(width: 624)
+            HStack(spacing: 16) {
                 ForEach(Self.sample, id: \.self) { icon in
                     Button { withAnimation(Glide.quick) { if !icons.insert(icon).inserted { icons.remove(icon) } } } label: { Lamp(icon: icon, colour: Ink.accent, isOn: icons.contains(icon), size: 52) }
                         .buttonStyle(Press()).accessibilityLabel(icon).accessibilityAddTraits(icons.contains(icon) ? .isSelected : [])
@@ -193,7 +193,7 @@ struct PageFan: View {
                     KundliChart(style: style, first: analysis.first, hasLagna: !analysis.countsFromMoon, places: analysis.placements.map { ($0.graha, $0.sign) })
                 }
             }
-            .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: spread)
+            .animation(reduceMotion ? nil : Glide.quick, value: spread)
             .allowsHitTesting(false).accessibilityHidden(true)
         }
     }
@@ -204,9 +204,9 @@ struct PageFan: View {
             picture().frame(width: side * 0.84, height: side * 0.84)
         }
         .padding(side * 0.08).frame(width: side, height: side * 1.14, alignment: .top)
-        .background(Ink.panel, in: .rect(cornerRadius: side * 0.09, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: side * 0.09, style: .continuous).strokeBorder(.white.opacity(0.14), lineWidth: 1) }
-        .shadow(color: .black.opacity(0.45), radius: 14, y: 8)
+        .background(Ink.card, in: .rect(cornerRadius: side * 0.09, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: side * 0.09, style: .continuous).strokeBorder(Ink.raised, lineWidth: 1) }
+        .lifts()
     }
 }
 
@@ -214,16 +214,16 @@ struct PageFan: View {
 struct SunriseNote: View {
     let reading: DayReading?
     var body: some View {
-        HStack(spacing: 12) {
-            SmallSphere(graha: .moon, size: 30).frame(width: 40, height: 40).background(.black, in: .rect(cornerRadius: 10, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                HStack { Text(reading?.headline ?? "Your day").font(.system(size: 13, weight: .semibold)); Spacer(); Text("now").font(.system(size: 11)).foregroundStyle(Ink.soft) }
-                Text(reading?.noteBody ?? "Your colours, your numbers, and when to wait.").font(.system(size: 12)).foregroundStyle(Ink.soft).lineLimit(2)
+        HStack(spacing: 16) {
+            SmallSphere(graha: .moon, size: 32).frame(width: 40, height: 40).background(.black, in: .rect(cornerRadius: 8, style: .continuous))
+            VStack(alignment: .leading, spacing: 4) {
+                HStack { Text(reading?.headline ?? "Your day").type(.note, .semibold); Spacer(); Text("now").type(.caption).foregroundStyle(Ink.soft) }
+                Text(reading?.noteBody ?? "Your colours, your numbers, and when to wait.").type(.note).foregroundStyle(Ink.soft).lineLimit(2)
             }
         }
         .foregroundStyle(Ink.words).multilineTextAlignment(.leading)
-        .padding(12).frame(maxWidth: 360).background(Color(white: 0.17), in: .rect(cornerRadius: 20, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 1) }
-        .shadow(color: .black.opacity(0.4), radius: 16, y: 8).accessibilityElement(children: .combine)
+        .padding(16).frame(maxWidth: 360).background(Ink.card, in: .rect(cornerRadius: 24, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Ink.raised, lineWidth: 1) }
+        .lifts().accessibilityElement(children: .combine)
     }
 }

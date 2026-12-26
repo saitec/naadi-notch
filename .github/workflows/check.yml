@@ -12,6 +12,8 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Design scale
+        run: python3 scripts/check-design.py
       - name: Accuracy suite
         run: swift run -c release --package-path Packages/NaadiKit naadi-check
       - name: Build the app

@@ -16,10 +16,10 @@ public enum Warmup {
 
     public static func run(_ store: NaadiStore = .shared) {
         guard window == nil, store.reading != nil else { return }
-        let pages = ZStack { ForEach(NaadiPage.allCases, id: \.self) { NaadiNotchView(store: store, page: $0, openSettings: {}).frame(width: 578, height: 138) } }
+        let pages = ZStack { ForEach(NaadiPage.allCases, id: \.self) { NaadiNotchView(store: store, page: $0, openSettings: {}).frame(width: 576, height: 136) } }
         let host = NSHostingView(rootView: pages.environment(\.colorScheme, .dark))
         // Never ordered in: laying it out is enough to fill the caches.
-        let hidden = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 578, height: 138), styleMask: .borderless, backing: .buffered, defer: true)
+        let hidden = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 576, height: 136), styleMask: .borderless, backing: .buffered, defer: true)
         hidden.isReleasedWhenClosed = false
         hidden.contentView = host
         host.layoutSubtreeIfNeeded()

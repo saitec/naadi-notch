@@ -21,7 +21,7 @@ struct PlaceField: View {
 
     var body: some View {
         if let shown = place ?? fallback, !editing {
-            HStack(spacing: 12) {
+            HStack(spacing: 16) {
                 Text(label)
                 Spacer()
                 VStack(alignment: .trailing) {

@@ -1,0 +1,79 @@
+//
+//  Scale.swift
+//  NaadiUI
+//
+//  The measurements everything shares. Gaps, insets and heights are eights, with
+//  one half step, 4, for things that belong together. Words come in ten sizes,
+//  corners in four, shadows in two, and motion is `Glide`.
+//  `scripts/check-design.py` fails if a file goes its own way.
+//
+
+import SwiftUI
+
+// MARK: - Words
+
+/// Apple's own text sizes up to 34, then three for words that are the picture.
+enum Step: CGFloat {
+    case caption = 11, note = 13, body = 15, lead = 17, heading = 20, title = 28, large = 34, hero = 48, giant = 64, poster = 88
+
+    /// San Francisco already spaces small sizes. Large words are drawn a little closer.
+    var tracking: CGFloat {
+        switch self {
+        case .caption, .note, .body, .lead: return 0
+        case .heading, .title: return rawValue * -0.01
+        case .large, .hero, .giant, .poster: return rawValue * -0.02
+        }
+    }
+}
+
+extension Font {
+    static func step(_ step: Step, _ weight: Font.Weight = .regular, _ design: Font.Design = .default) -> Font { .system(size: step.rawValue, weight: weight, design: design) }
+}
+
+extension Text {
+    func type(_ step: Step, _ weight: Font.Weight = .regular, _ design: Font.Design = .default) -> Text { font(.step(step, weight, design)).tracking(step.tracking) }
+}
+
+extension View {
+    func type(_ step: Step, _ weight: Font.Weight = .regular, _ design: Font.Design = .default) -> some View { font(.step(step, weight, design)).tracking(step.tracking) }
+}
+
+// MARK: - Corners
+
+/// A corner inside another is the outer one less the gap between them.
+enum Corner {
+    static let small: CGFloat = 8, medium: CGFloat = 16, large: CGFloat = 24, sheet: CGFloat = 32
+}
+
+extension Shape where Self == RoundedRectangle {
+    static func corner(_ radius: CGFloat) -> RoundedRectangle { RoundedRectangle(cornerRadius: radius, style: .continuous) }
+}
+
+// MARK: - Depth
+
+extension View {
+    /// Just off the surface: a list over a field, a card in a fan.
+    func lifts() -> some View { shadow(color: .black.opacity(0.32), radius: 16, y: 8) }
+    /// Held well above it: a sheet, a medal in the hand.
+    func floats() -> some View { shadow(color: .black.opacity(0.48), radius: 32, y: 16) }
+}
+
+// MARK: - Motion
+
+/// One family of springs, so everything moves like one thing. Nothing bounces unless a hand threw it.
+enum Glide {
+    /// Answering a finger or a pointer.
+    static let touch = Animation.easeOut(duration: 0.12)
+    /// Switches, picks, tabs and pages.
+    static let quick = Animation.spring(response: 0.28, dampingFraction: 1)
+    /// One picture giving way to the next.
+    static let turn = Animation.spring(response: 0.5, dampingFraction: 1)
+    /// A sheet leaving its card.
+    static let open = Animation.spring(response: 0.42, dampingFraction: 0.86)
+    /// Going home is quicker than coming out.
+    static let close = Animation.spring(response: 0.32, dampingFraction: 1)
+    /// Flying the map to another town.
+    static let fly = Animation.smooth(duration: 2.2)
+    /// Large, slow things nothing waits for: the Moon crossing the room, a ring filling.
+    static let drift = Animation.spring(response: 0.9, dampingFraction: 1)
+}

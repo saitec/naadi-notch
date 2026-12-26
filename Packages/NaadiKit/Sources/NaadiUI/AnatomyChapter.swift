@@ -33,14 +33,14 @@ struct AnatomyChapter: View {
         let age = now.timeIntervalSince(analysis.chart.details.instant()) / 86400 / 365.25, run = max(column - height, 0)
         HStack(alignment: .top, spacing: 8) {
             Instrument(analysis: analysis, anatomy: anatomy, age: age, at: step)
-                .animation(reduceMotion ? nil : .smooth(duration: 0.32), value: step)
+                .animation(reduceMotion ? nil : Glide.quick, value: step)
                 .frame(height: height)
                 .visualEffect { view, proxy in view.offset(y: fixed != nil ? 0 : min(max(-proxy.frame(in: .scrollView).minY, 0), run)) }
             VStack(spacing: 0) {
                 ForEach(Array(anatomy.pieces.enumerated()), id: \.offset) { i, piece in
                     if fixed == nil || Int(fixed!.rounded()) == i {
                         PieceCard(piece: piece, number: i, analysis: analysis, anatomy: anatomy, depth: depth, now: now, opened: fixed != nil && fixed! != fixed!.rounded())
-                            .padding(.vertical, 70).frame(minHeight: height)
+                            .padding(.vertical, 72).frame(minHeight: height)
                             .onGeometryChange(for: Double.self) { proxy in
                                 let tall = proxy.bounds(of: .scrollView)?.height ?? 800
                                 return min(max((tall * 0.86 - proxy.frame(in: .scrollView).minY) / (tall * 0.62), 0), 1)
@@ -48,10 +48,10 @@ struct AnatomyChapter: View {
                     }
                 }
             }
-            .frame(width: 410)
+            .frame(width: 408)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { column = $0 }
         }
-        .padding(.leading, 20).padding(.trailing, 48).frame(maxWidth: 1240).frame(maxWidth: .infinity)
+        .padding(.leading, 24).padding(.trailing, 48).frame(maxWidth: 1240).frame(maxWidth: .infinity)
     }
 }
 
@@ -72,28 +72,28 @@ private struct PieceCard: View {
     private var elongation: Double { (analysis.chart.longitudes[.moon]! - analysis.chart.longitudes[.sun]! + 360).truncatingRemainder(dividingBy: 360) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            if case .planet(let graha) = piece.kind { SmallSphere(graha: graha, elongation: elongation, size: 60).padding(.leading, graha == .saturn ? 14 : 0) }
-            Text(piece.title).font(.system(size: 34, weight: .bold)).tracking(-0.6).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-            ForEach(piece.text, id: \.self) { Text($0).font(.system(size: 16)).lineSpacing(4).foregroundStyle(.white.opacity(0.78)).fixedSize(horizontal: false, vertical: true) }
+        VStack(alignment: .leading, spacing: 16) {
+            if case .planet(let graha) = piece.kind { SmallSphere(graha: graha, elongation: elongation, size: 64).padding(.leading, graha == .saturn ? 24 : 0) }
+            Text(piece.title).type(.large, .bold).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            ForEach(piece.text, id: \.self) { Text($0).type(.lead).lineSpacing(4).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true) }
             Arrive { AnatomyFigure(kind: piece.kind, analysis: analysis, anatomy: anatomy, depth: depth, now: now, progress: $0) }.padding(.vertical, 4)
-            VStack(alignment: .leading, spacing: 5) {
-                Text("In your life").font(.system(size: 13, weight: .semibold)).foregroundStyle(Ink.soft)
-                Text(piece.life).font(.system(size: 18, weight: .semibold)).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("In your life").type(.note, .semibold).foregroundStyle(Ink.soft)
+                Text(piece.life).type(.lead, .semibold).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading).panel(18)
+            .frame(maxWidth: .infinity, alignment: .leading).panel(16)
             DisclosureGroup(isExpanded: $opened) {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 16) {
                     ForEach(piece.reasons) { reason in
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(reason.text).font(.system(size: 14)).lineSpacing(2)
-                            Text(reason.source + (reason.isTrimmed ? ", part left out" : "") + (reason.isChecked ? "" : ", not checked")).font(.system(size: 12)).foregroundStyle(Ink.soft)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(reason.text).type(.body).lineSpacing(4)
+                            Text(reason.source + (reason.isTrimmed ? ", part left out" : "") + (reason.isChecked ? "" : ", not checked")).type(.note).foregroundStyle(Ink.soft)
                         }
                         .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 12).padding(.leading, 2)
-            } label: { Text("Why we say this").font(.system(size: 14, weight: .semibold)).contentShape(Rectangle()).onTapGesture { withAnimation(.smooth(duration: 0.3)) { opened.toggle() } } }
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 16).padding(.leading, 4)
+            } label: { Text("Why we say this").type(.body, .semibold).contentShape(Rectangle()).onTapGesture { withAnimation(Glide.quick) { opened.toggle() } } }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -141,12 +141,12 @@ private struct AnatomyFigure: View {
 private struct LetterKey: View {
     @Environment(\.tradition) private var words
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3), spacing: 12) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3), spacing: 16) {
             ForEach(Graha.allCases, id: \.self) { g in
-                HStack(spacing: 9) {
+                HStack(spacing: 8) {
                     SmallSphere(graha: g, size: 24)
-                    Text(words.letter(g)).font(.system(size: 15, weight: .bold)).frame(minWidth: 22, alignment: .leading)
-                    Text(g.english).font(.system(size: 13)).foregroundStyle(Ink.soft)
+                    Text(words.letter(g)).type(.body, .bold).frame(minWidth: 24, alignment: .leading)
+                    Text(g.english).type(.note).foregroundStyle(Ink.soft)
                 }
             }
         }
@@ -157,12 +157,12 @@ private struct LetterKey: View {
 private struct LayerStack: View {
     private let names = ["Your chart", "Nine planets", "Twelve signs", "27 stars", "Twelve parts of life", "A clock of 120 years"]
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 4) {
             ForEach(Array(names.enumerated()), id: \.offset) { i, name in
                 HStack(spacing: 16) {
                     Path { p in p.addLines([CGPoint(x: 26, y: 0), CGPoint(x: 52, y: 11), CGPoint(x: 26, y: 22), CGPoint(x: 0, y: 11)]); p.closeSubpath() }
-                        .fill(.white.opacity(0.62 - Double(i) * 0.09)).frame(width: 52, height: 22)
-                    Text(name).font(.system(size: 15, weight: .medium))
+                        .fill(.white.opacity(0.62 - Double(i) * 0.09)).frame(width: 56, height: 24)
+                    Text(name).type(.body, .medium)
                 }
             }
         }
@@ -174,18 +174,18 @@ private struct HeightWave: View {
     let graha: Graha
     let measure, progress: Double
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             GeometryReader { geo in
                 let w = geo.size.width, h = geo.size.height - 16
                 // Height falls evenly from the best point to the worst; the wave is only that, rounded.
                 let x = (1 - measure) * w, y = { (v: Double) in 8 + h * (1 - (1 + cos(v * .pi)) / 2) }
                 Path { p in for i in 0...60 { let v = Double(i) / 60, q = CGPoint(x: v * w, y: y(v)); i == 0 ? p.move(to: q) : p.addLine(to: q) } }
-                    .trim(from: 0, to: progress).stroke(.white.opacity(0.35), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                Path { p in p.move(to: CGPoint(x: x, y: y(1 - measure))); p.addLine(to: CGPoint(x: x, y: 8 + h)) }.stroke(.white.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [3, 4])).opacity(progress)
-                SmallSphere(graha: graha, size: 30).bloom(graha.tint, 8).position(x: x, y: y(1 - measure)).opacity(progress)
+                    .trim(from: 0, to: progress).stroke(.white.opacity(0.32), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                Path { p in p.move(to: CGPoint(x: x, y: y(1 - measure))); p.addLine(to: CGPoint(x: x, y: 8 + h)) }.stroke(.white.opacity(0.24), style: StrokeStyle(lineWidth: 1, dash: [3, 4])).opacity(progress)
+                SmallSphere(graha: graha, size: 32).bloom(graha.tint, 8).position(x: x, y: y(1 - measure)).opacity(progress)
             }
             .frame(height: 96)
-            HStack { Text("Highest"); Spacer(); Text("\(Int((measure * 60).rounded())) of 60").foregroundStyle(.white).fontWeight(.semibold); Spacer(); Text("Lowest") }.font(.system(size: 12)).foregroundStyle(Ink.soft)
+            HStack { Text("Highest"); Spacer(); Text("\(Int((measure * 60).rounded())) of 60").foregroundStyle(.white).fontWeight(.semibold); Spacer(); Text("Lowest") }.type(.note).foregroundStyle(Ink.soft)
         }
     }
 }
@@ -197,15 +197,15 @@ private struct PhaseRow: View {
         let mine = Int((angle / 45).rounded())
         HStack(alignment: .center, spacing: 0) {
             ForEach(0..<9, id: \.self) { i in
-                VStack(spacing: 7) {
+                VStack(spacing: 8) {
                     MoonDisc(elongation: i == mine ? angle : Double(i) * 45).frame(width: i == mine ? 48 : 24, height: i == mine ? 48 : 24).opacity(i == mine ? 1 : 0.45)
                 }
                 .frame(maxWidth: .infinity)
             }
         }
-        .frame(height: 60)
-        .overlay(alignment: .bottom) { Text("\(Int((1 - cos(angle * .pi / 180)) * 50))% lit, \(angle < 180 ? "growing" : "shrinking")").font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.soft).offset(y: 20) }
-        .padding(.bottom, 20)
+        .frame(height: 64)
+        .overlay(alignment: .bottom) { Text("\(Int((1 - cos(angle * .pi / 180)) * 50))% lit, \(angle < 180 ? "growing" : "shrinking")").type(.note, .semibold).foregroundStyle(Ink.soft).offset(y: 20) }
+        .padding(.bottom, 24)
     }
 }
 
@@ -215,20 +215,20 @@ private struct Gauge180: View {
     let tint: Color
     let progress: Double
     var body: some View {
-        HStack(alignment: .bottom, spacing: 14) {
-            Text("Quiet").font(.system(size: 12)).foregroundStyle(Ink.soft)
+        HStack(alignment: .bottom, spacing: 16) {
+            Text("Quiet").type(.note).foregroundStyle(Ink.soft)
             Canvas { context, size in
                 let c = CGPoint(x: size.width / 2, y: size.height - 10), r = size.width / 2 - 10
                 func arc(_ to: Double) -> Path { Path { $0.addArc(center: c, radius: r, startAngle: .degrees(180), endAngle: .degrees(180 + 180 * to), clockwise: false) } }
                 func way(_ v: Double, _ far: Double) -> CGPoint { let a = (180 + 180 * v) * .pi / 180; return CGPoint(x: c.x + cos(a) * far, y: c.y + sin(a) * far) }
-                context.stroke(arc(1), with: .color(.white.opacity(0.14)), style: StrokeStyle(lineWidth: 16, lineCap: .round))
+                context.stroke(arc(1), with: .color(Ink.raised), style: StrokeStyle(lineWidth: 16, lineCap: .round))
                 context.stroke(arc(max(value * progress, 0.001)), with: .color(tint), style: StrokeStyle(lineWidth: 16, lineCap: .round))
-                for i in 0...20 { let v = Double(i) / 20; context.stroke(Path { $0.move(to: way(v, r - 13)); $0.addLine(to: way(v, r - (i % 5 == 0 ? 25 : 18))) }, with: .color(.white.opacity(0.45)), lineWidth: 1.5) }
+                for i in 0...20 { let v = Double(i) / 20; context.stroke(Path { $0.move(to: way(v, r - 13)); $0.addLine(to: way(v, r - (i % 5 == 0 ? 25 : 18))) }, with: .color(.white.opacity(0.48)), lineWidth: 1.5) }
                 context.stroke(Path { $0.move(to: way(value * progress, -12)); $0.addLine(to: way(value * progress, r - 28)) }, with: .color(.white), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                context.fill(Path(ellipseIn: CGRect(x: c.x - 7, y: c.y - 7, width: 14, height: 14)), with: .color(.white))
+                context.fill(Path(ellipseIn: CGRect(x: c.x - 7, y: c.y - 7, width: 16, height: 16)), with: .color(.white))
             }
-            .frame(width: 210, height: 120)
-            Text("Loud").font(.system(size: 12)).foregroundStyle(Ink.soft)
+            .frame(width: 208, height: 120)
+            Text("Loud").type(.note).foregroundStyle(Ink.soft)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore).accessibilityLabel("Strength \(Int(value * 100)) of 100")
@@ -242,14 +242,14 @@ private struct Tether: View {
         VStack(alignment: .leading, spacing: 8) {
             GeometryReader { geo in
                 let from = 26.0, unit = (geo.size.width - from - 24) / 28, y = geo.size.height / 2, x = from + min(degrees, 28) * unit * progress
-                Capsule().fill(Graha.sun.tint.opacity(0.22)).frame(width: limit * unit + 26, height: 52).position(x: from + (limit * unit - 26) / 2 + 13, y: y)
-                Path { p in p.move(to: CGPoint(x: from, y: y)); p.addLine(to: CGPoint(x: from + 28 * unit, y: y)) }.stroke(.white.opacity(0.25), style: StrokeStyle(lineWidth: 1.5, dash: [2, 5]))
+                Capsule().fill(Graha.sun.tint.opacity(0.22)).frame(width: limit * unit + 26, height: 56).position(x: from + (limit * unit - 26) / 2 + 13, y: y)
+                Path { p in p.move(to: CGPoint(x: from, y: y)); p.addLine(to: CGPoint(x: from + 28 * unit, y: y)) }.stroke(.white.opacity(0.24), style: StrokeStyle(lineWidth: 1.5, dash: [2, 5]))
                 Path { p in p.move(to: CGPoint(x: from, y: y)); p.addLine(to: CGPoint(x: x, y: y)) }.stroke(.white.opacity(0.8), lineWidth: 2)
-                SmallSphere(graha: .sun, size: 44).position(x: from, y: y)
-                SmallSphere(graha: .mercury, size: 26).position(x: x, y: y)
+                SmallSphere(graha: .sun, size: 48).position(x: from, y: y)
+                SmallSphere(graha: .mercury, size: 24).position(x: x, y: y)
             }
-            .frame(height: 58)
-            Text("\(Int(degrees.rounded()))° from the Sun. It never gets past 28°. Inside the glow, it can't be seen.").font(.system(size: 12)).foregroundStyle(Ink.soft)
+            .frame(height: 56)
+            Text("\(Int(degrees.rounded()))° from the Sun. It never gets past 28°. Inside the glow, it can't be seen.").type(.note).foregroundStyle(Ink.soft)
         }
     }
 }
@@ -270,14 +270,14 @@ private struct GiftFan: View {
                 }
                 for n in 1...12 {
                     let on = seen.contains(n) || n == house, s = on ? 11.0 : 7, p = spot(n)
-                    context.fill(Path(ellipseIn: CGRect(x: p.x - s, y: p.y - s, width: 2 * s, height: 2 * s)), with: .color(on ? Graha.jupiter.tint : Color(white: 0.2)))
-                    context.draw(Text("\(n)").font(.system(size: on ? 11 : 9, weight: .bold)).foregroundStyle(on ? .black : .white.opacity(0.6)), at: p)
+                    context.fill(Path(ellipseIn: CGRect(x: p.x - s, y: p.y - s, width: 2 * s, height: 2 * s)), with: .color(on ? Graha.jupiter.tint : Ink.raised))
+                    context.draw(Text("\(n)").font(.system(size: on ? 11 : 9, weight: .bold)).foregroundStyle(on ? .black : .white.opacity(0.64)), at: p)
                 }
             }
-            .frame(width: 150, height: 150)
-            VStack(alignment: .leading, spacing: 9) {
-                Text("From \(HouseName.all[house - 1].short.lowercased()), it helps").font(.system(size: 13)).foregroundStyle(Ink.soft)
-                ForEach(seen, id: \.self) { n in Label(HouseName.all[n - 1].title, systemImage: HouseName.all[n - 1].icon).font(.system(size: 14, weight: .semibold)) }
+            .frame(width: 152, height: 152)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("From \(HouseName.all[house - 1].short.lowercased()), it helps").type(.note).foregroundStyle(Ink.soft)
+                ForEach(seen, id: \.self) { n in Label(HouseName.all[n - 1].title, systemImage: HouseName.all[n - 1].icon).type(.body, .semibold) }
             }
         }
     }
@@ -289,18 +289,18 @@ private struct Ladder: View {
     let tint: Color
     private let rungs: [(Dignity, String)] = [(.debilitated, "Weakest"), (.enemy, "Rival's"), (.neutral, "Neutral"), (.friend, "Friend's"), (.own, "Own"), (.moolatrikona, "Best own"), (.exalted, "Highest")]
     var body: some View {
-        HStack(alignment: .bottom, spacing: 5) {
+        HStack(alignment: .bottom, spacing: 4) {
             ForEach(Array(rungs.enumerated()), id: \.offset) { i, rung in
                 let on = rung.0 == dignity
-                VStack(spacing: 6) {
-                    if on { SmallSphere(graha: .venus, size: 26) }
-                    RoundedRectangle(cornerRadius: 7, style: .continuous).fill(on ? tint : .white.opacity(0.13)).frame(height: 16 + CGFloat(i) * 11)
-                    Text(rung.1).font(.system(size: 10, weight: on ? .bold : .regular)).foregroundStyle(on ? Color.white : Ink.soft).lineLimit(1).minimumScaleFactor(0.8)
+                VStack(spacing: 8) {
+                    if on { SmallSphere(graha: .venus, size: 24) }
+                    RoundedRectangle(cornerRadius: 8, style: .continuous).fill(on ? tint : Ink.raised).frame(height: 16 + CGFloat(i) * 11)
+                    Text(rung.1).type(.caption, on ? .bold : .regular).foregroundStyle(on ? Color.white : Ink.soft).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 .frame(maxWidth: .infinity)
             }
         }
-        .frame(height: 132, alignment: .bottom)
+        .frame(height: 136, alignment: .bottom)
     }
 }
 
@@ -314,15 +314,15 @@ private struct SaturnLaps: View {
                 let c = CGPoint(x: size.width / 2, y: size.height / 2), full = size.width / 2 - 10
                 func spot(_ years: Double) -> CGPoint { let a = years / Self.lap * 2 * .pi - .pi / 2, r = full * (0.26 + 0.74 * years / (3 * Self.lap)); return CGPoint(x: c.x + cos(a) * r, y: c.y + sin(a) * r) }
                 func arc(_ to: Double) -> Path { Path { p in let n = max(2, Int(to * 2)); for i in 0...n { let q = spot(to * Double(i) / Double(n)); i == 0 ? p.move(to: q) : p.addLine(to: q) } } }
-                context.stroke(arc(3 * Self.lap), with: .color(.white.opacity(0.16)), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                context.stroke(arc(3 * Self.lap), with: .color(Ink.raised), style: StrokeStyle(lineWidth: 7, lineCap: .round))
                 context.stroke(arc(min(age, 3 * Self.lap) * progress), with: .color(Graha.saturn.tint), style: StrokeStyle(lineWidth: 7, lineCap: .round))
                 for k in 1...3 { let p = spot(Double(k) * Self.lap); context.fill(Path(ellipseIn: CGRect(x: p.x - 5, y: p.y - 5, width: 10, height: 10)), with: .color(.white)) }
             }
-            .frame(width: 140, height: 140)
+            .frame(width: 144, height: 144)
             VStack(alignment: .leading, spacing: 8) {
-                Text("Saturn comes back to where it was").font(.system(size: 13)).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
+                Text("Saturn comes back to where it was").type(.note).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
                 ForEach(1...3, id: \.self) { k in
-                    Text("At \(Int((Double(k) * Self.lap).rounded()))").font(.system(size: 15, weight: .semibold)).foregroundStyle(age > Double(k) * Self.lap ? Ink.soft : .white)
+                    Text("At \(Int((Double(k) * Self.lap).rounded()))").type(.body, .semibold).foregroundStyle(age > Double(k) * Self.lap ? Ink.soft : .white)
                 }
             }
         }
@@ -340,14 +340,14 @@ private struct Crossing: View {
                 Path { p in p.move(to: CGPoint(x: 0, y: h / 2)); p.addLine(to: CGPoint(x: w, y: h / 2)) }.stroke(Graha.sun.tint.opacity(0.8), lineWidth: 2)
                 Path { p in for i in 0...80 { let v = Double(i) / 80, q = CGPoint(x: v * w, y: h / 2 + sin((v - 0.25) * 2 * .pi) * -h * 0.38); i == 0 ? p.move(to: q) : p.addLine(to: q) } }
                     .trim(from: 0, to: progress).stroke(Ink.moon, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                SmallSphere(graha: .rahu, size: 34).position(x: w * 0.25, y: h / 2)
-                SmallSphere(graha: .ketu, size: 22).opacity(0.5).position(x: w * 0.75, y: h / 2)
+                SmallSphere(graha: .rahu, size: 32).position(x: w * 0.25, y: h / 2)
+                SmallSphere(graha: .ketu, size: 24).opacity(0.5).position(x: w * 0.75, y: h / 2)
             }
-            .frame(height: 100)
-            HStack(spacing: 18) {
+            .frame(height: 104)
+            HStack(spacing: 16) {
                 Label("The Sun's path", systemImage: "circle.fill").foregroundStyle(Graha.sun.tint); Label("The Moon's path", systemImage: "circle.fill").foregroundStyle(Ink.moon)
             }
-            .font(.system(size: 12)).imageScale(.small)
+            .type(.note).imageScale(.small)
         }
     }
 }
@@ -360,19 +360,19 @@ private struct Seesaw: View {
         VStack(spacing: 0) {
             HStack(alignment: .bottom) { end(.rahu, "Reach for", rahu); Spacer(); end(.ketu, "Let go of", ketu) }
             ZStack(alignment: .top) {
-                Capsule().fill(.white.opacity(0.7)).frame(height: 5)
-                Path { p in p.addLines([CGPoint(x: 18, y: 0), CGPoint(x: 36, y: 30), CGPoint(x: 0, y: 30)]); p.closeSubpath() }.fill(.white.opacity(0.28)).frame(width: 36, height: 30).offset(y: 5)
+                Capsule().fill(.white.opacity(0.64)).frame(height: 5)
+                Path { p in p.addLines([CGPoint(x: 18, y: 0), CGPoint(x: 36, y: 30), CGPoint(x: 0, y: 30)]); p.closeSubpath() }.fill(.white.opacity(0.24)).frame(width: 40, height: 32).offset(y: 5)
             }
         }
         .rotationEffect(.degrees(5 * (1 - progress) - 2.5)).padding(.vertical, 8)
     }
     private func end(_ graha: Graha, _ word: String, _ house: Int) -> some View {
-        VStack(spacing: 5) {
-            Text(word).font(.system(size: 12)).foregroundStyle(Ink.soft)
-            Text(HouseName.all[house - 1].short).font(.system(size: 17, weight: .bold))
-            SmallSphere(graha: graha, size: 34)
+        VStack(spacing: 4) {
+            Text(word).type(.note).foregroundStyle(Ink.soft)
+            Text(HouseName.all[house - 1].short).type(.lead, .bold)
+            SmallSphere(graha: graha, size: 32)
         }
-        .frame(width: 100)
+        .frame(width: 104)
     }
 }
 
@@ -381,8 +381,8 @@ private struct LookTally: View {
     let looks: [Anatomy.Look]
     let progress: Double
     var body: some View {
-        VStack(spacing: 5) {
-            HStack { Text("Looks at others").frame(maxWidth: .infinity, alignment: .trailing); Color.clear.frame(width: 28, height: 1); Text("Is looked at").frame(maxWidth: .infinity, alignment: .leading) }.font(.system(size: 12)).foregroundStyle(Ink.soft)
+        VStack(spacing: 4) {
+            HStack { Text("Looks at others").frame(maxWidth: .infinity, alignment: .trailing); Color.clear.frame(width: 32, height: 1); Text("Is looked at").frame(maxWidth: .infinity, alignment: .leading) }.type(.note).foregroundStyle(Ink.soft)
             ForEach(Graha.allCases, id: \.self) { g in
                 HStack(spacing: 8) {
                     dots(looks.filter { $0.from == g }.map(\.to), .trailing)
@@ -393,7 +393,7 @@ private struct LookTally: View {
         }
     }
     private func dots(_ others: [Graha], _ side: Alignment) -> some View {
-        HStack(spacing: 4) { ForEach(others, id: \.self) { Capsule().fill($0.tint).frame(width: 18 * progress, height: 9).help($0.english) } }.frame(maxWidth: .infinity, minHeight: 9, alignment: side)
+        HStack(spacing: 4) { ForEach(others, id: \.self) { Capsule().fill($0.tint).frame(width: 16 * progress, height: 8).help($0.english) } }.frame(maxWidth: .infinity, minHeight: 8, alignment: side)
     }
 }
 
@@ -405,15 +405,15 @@ private struct Lollipops: View {
         HStack(alignment: .bottom, spacing: 0) {
             ForEach(strength.sorted { ($0.value, $1.key.rawValue) > ($1.value, $0.key.rawValue) }, id: \.key) { g, v in
                 VStack(spacing: 0) {
-                    Text("\(Int((v * 100).rounded()))").font(.system(size: 12, weight: .semibold)).monospacedDigit().padding(.bottom, 4)
-                    SmallSphere(graha: g, size: 28)
+                    Text("\(Int((v * 100).rounded()))").type(.note, .semibold).monospacedDigit().padding(.bottom, 4)
+                    SmallSphere(graha: g, size: 32)
                     Capsule().fill(g.tint).frame(width: 4, height: 104 * v * progress)
-                    Text(g.english).font(.system(size: 11)).foregroundStyle(Ink.soft).padding(.top, 5)
+                    Text(g.english).type(.caption).foregroundStyle(Ink.soft).padding(.top, 4)
                 }
                 .frame(maxWidth: .infinity)
             }
         }
-        .frame(height: 172, alignment: .bottom)
+        .frame(height: 176, alignment: .bottom)
     }
 }
 
@@ -424,13 +424,13 @@ private struct SlideRule: View {
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width, inset = 12.0, unit = (w - 2 * inset) / 30
-            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.white.opacity(0.09))
-            Path { p in for i in 0...30 { let x = inset + Double(i) * unit; p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: i % 10 == 0 ? 22 : i % 5 == 0 ? 16 : 10)) } }.stroke(.white.opacity(0.5), lineWidth: 1)
-            ForEach([0, 10, 20, 30], id: \.self) { Text("\($0)°").font(.system(size: 11)).foregroundStyle(Ink.soft).position(x: min(max(inset + Double($0) * unit, 18), w - 18), y: 33) }
-            Text(Names.signsEnglish[sign]).font(.system(size: 17, weight: .bold)).position(x: w / 2, y: 56)
-            Capsule().fill(Color(nsColor: .systemOrange)).frame(width: 4, height: 84).position(x: inset + degrees * unit * progress, y: 38)
+            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Ink.wash)
+            Path { p in for i in 0...30 { let x = inset + Double(i) * unit; p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: i % 10 == 0 ? 22 : i % 5 == 0 ? 16 : 10)) } }.stroke(.white.opacity(0.48), lineWidth: 1)
+            ForEach([0, 10, 20, 30], id: \.self) { Text("\($0)°").type(.caption).foregroundStyle(Ink.soft).position(x: min(max(inset + Double($0) * unit, 18), w - 18), y: 33) }
+            Text(Names.signsEnglish[sign]).type(.lead, .bold).position(x: w / 2, y: 56)
+            Capsule().fill(Color(nsColor: .systemOrange)).frame(width: 4, height: 88).position(x: inset + degrees * unit * progress, y: 38)
         }
-        .frame(height: 76).padding(.vertical, 6)
+        .frame(height: 80).padding(.vertical, 8)
         .accessibilityElement(children: .ignore).accessibilityLabel("\(Int(degrees)) degrees of \(Names.signsEnglish[sign])")
     }
 }
@@ -439,14 +439,14 @@ private struct SlideRule: View {
 private struct StarStrip: View {
     let star, pada: Int
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 3) {
-                ForEach(0..<27, id: \.self) { i in RoundedRectangle(cornerRadius: 3, style: .continuous).fill(i == star ? Ink.moon : .white.opacity(0.15)).frame(height: i == star ? 52 : 28) }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 4) {
+                ForEach(0..<27, id: \.self) { i in RoundedRectangle(cornerRadius: 4, style: .continuous).fill(i == star ? Ink.moon : Ink.raised).frame(height: i == star ? 52 : 28) }
             }
-            .frame(height: 52)
-            HStack(spacing: 6) {
-                Text("Quarter").font(.system(size: 12)).foregroundStyle(Ink.soft)
-                ForEach(1...4, id: \.self) { q in Text("\(q)").font(.system(size: 13, weight: .bold)).frame(width: 30, height: 26).background(q == pada ? Ink.moon : .white.opacity(0.1), in: .rect(cornerRadius: 8)).foregroundStyle(q == pada ? .black : .white.opacity(0.5)) }
+            .frame(height: 56)
+            HStack(spacing: 8) {
+                Text("Quarter").type(.note).foregroundStyle(Ink.soft)
+                ForEach(1...4, id: \.self) { q in Text("\(q)").type(.note, .bold).frame(width: 32, height: 24).background(q == pada ? Ink.moon : Ink.wash, in: .rect(cornerRadius: 8)).foregroundStyle(q == pada ? .black : .white.opacity(0.48)) }
             }
         }
         .accessibilityElement(children: .ignore).accessibilityLabel("Star \(star + 1) of 27, quarter \(pada)")
@@ -460,15 +460,15 @@ private struct Rose: View {
     var body: some View {
         Canvas { context, size in
             let c = CGPoint(x: size.width / 2, y: size.height / 2), full = size.height / 2 - 18
-            for ring in [0.33, 0.66, 1.0] { let r = full * ring; context.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(.white.opacity(0.12)), lineWidth: 1) }
+            for ring in [0.33, 0.66, 1.0] { let r = full * ring; context.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(Ink.raised), lineWidth: 1) }
             for house in houses {
                 let a = -90 - Double(house.number - 1) * 30, r = full * house.fill * progress
                 let petal = Path { p in p.move(to: c); p.addArc(center: c, radius: max(r, 1), startAngle: .degrees(a - 13.5), endAngle: .degrees(a + 13.5), clockwise: false); p.closeSubpath() }
-                context.fill(petal, with: .color(([.care: Ink.mild, .mixed: Color(white: 0.45), .steady: Color(white: 0.75), .strong: Ink.good][house.level] ?? .white).opacity(0.9)))
-                context.draw(Text("\(house.number)").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.7)), at: CGPoint(x: c.x + cos(a * .pi / 180) * (full + 10), y: c.y + sin(a * .pi / 180) * (full + 10)))
+                context.fill(petal, with: .color(([.care: Ink.mild, .mixed: .white.opacity(0.48), .steady: .white.opacity(0.8), .strong: Ink.good][house.level] ?? .white).opacity(0.9)))
+                context.draw(Text("\(house.number)").type(.caption, .semibold).foregroundStyle(.white.opacity(0.64)), at: CGPoint(x: c.x + cos(a * .pi / 180) * (full + 10), y: c.y + sin(a * .pi / 180) * (full + 10)))
             }
         }
-        .frame(height: 210)
+        .frame(height: 208)
         .accessibilityElement(children: .ignore).accessibilityLabel(houses.map { "\(HouseName.all[$0.number - 1].short): \($0.level.label)" }.joined(separator: ", "))
     }
 }
@@ -483,15 +483,15 @@ private struct LifeStrip: View {
         GeometryReader { geo in
             ForEach(periods) { period in
                 let x = period.window.start.timeIntervalSince(start) / whole * geo.size.width, w = period.window.end.timeIntervalSince(period.window.start) / whole * geo.size.width, live = period.window.contains(now)
-                RoundedRectangle(cornerRadius: 7, style: .continuous).fill(period.lord.tint.opacity(live ? 1 : 0.38)).frame(width: max(w - 3, 2) * progress, height: 44).offset(x: x, y: 18)
-                if w > 26 { Text(period.lord.english.prefix(2)).font(.system(size: 12, weight: .bold)).foregroundStyle(.white.opacity(live ? 1 : 0.75)).position(x: x + w / 2 - 1, y: 40) }
-                if w > 26 { Text("\(Int(period.ageFrom))").font(.system(size: 11)).foregroundStyle(Ink.soft).position(x: x + 8, y: 74) }
+                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(period.lord.tint.opacity(live ? 1 : 0.38)).frame(width: max(w - 3, 2) * progress, height: 48).offset(x: x, y: 18)
+                if w > 26 { Text(period.lord.english.prefix(2)).type(.note, .bold).foregroundStyle(.white.opacity(live ? 1 : 0.75)).position(x: x + w / 2 - 1, y: 40) }
+                if w > 26 { Text("\(Int(period.ageFrom))").type(.caption).foregroundStyle(Ink.soft).position(x: x + 8, y: 74) }
             }
             let x = now.timeIntervalSince(start) / whole * geo.size.width
             Capsule().fill(.white).frame(width: 3, height: 56).position(x: x, y: 40)
-            Text("Now").font(.system(size: 11, weight: .bold)).position(x: min(max(x, 14), geo.size.width - 14), y: 4)
+            Text("Now").type(.caption, .bold).position(x: min(max(x, 14), geo.size.width - 14), y: 4)
         }
-        .frame(height: 84)
+        .frame(height: 88)
         .accessibilityElement(children: .ignore).accessibilityLabel(periods.map { "\($0.lord.english) from age \(Int($0.ageFrom))" }.joined(separator: ", "))
     }
 }
@@ -502,19 +502,19 @@ private struct Badges: View {
     let anatomy: Anatomy
     var body: some View {
         let chart = analysis.chart, best = analysis.houses.max { $0.fill < $1.fill }!, top = anatomy.strength.max { ($0.value, $1.key.rawValue) < ($1.value, $0.key.rawValue) }!.key
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-            badge("Rising", chart.lagnaSign.map { Names.signsEnglish[$0] } ?? "Unknown") { Image(systemName: "sunrise.fill").font(.system(size: 20)).foregroundStyle(Color(nsColor: .systemOrange)) }
-            badge("Star", Names.nakshatras[chart.nakshatra]) { SmallSphere(graha: .moon, elongation: (chart.longitudes[.moon]! - chart.longitudes[.sun]! + 360).truncatingRemainder(dividingBy: 360), size: 28) }
-            badge("Loudest", top.english) { SmallSphere(graha: top, size: 28) }
-            badge("Best supported", HouseName.all[best.number - 1].short) { Image(systemName: HouseName.all[best.number - 1].icon).font(.system(size: 18)).foregroundStyle(Ink.good) }
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+            badge("Rising", chart.lagnaSign.map { Names.signsEnglish[$0] } ?? "Unknown") { Image(systemName: "sunrise.fill").type(.heading).foregroundStyle(Color(nsColor: .systemOrange)) }
+            badge("Star", Names.nakshatras[chart.nakshatra]) { SmallSphere(graha: .moon, elongation: (chart.longitudes[.moon]! - chart.longitudes[.sun]! + 360).truncatingRemainder(dividingBy: 360), size: 32) }
+            badge("Loudest", top.english) { SmallSphere(graha: top, size: 32) }
+            badge("Best supported", HouseName.all[best.number - 1].short) { Image(systemName: HouseName.all[best.number - 1].icon).type(.lead).foregroundStyle(Ink.good) }
         }
     }
     private func badge(_ label: String, _ value: String, @ViewBuilder _ picture: () -> some View) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 16) {
             picture().frame(width: 32, height: 32)
-            VStack(alignment: .leading, spacing: 1) { Text(label).font(.system(size: 12)).foregroundStyle(Ink.soft); Text(value).font(.system(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7) }
+            VStack(alignment: .leading, spacing: 0) { Text(label).type(.note).foregroundStyle(Ink.soft); Text(value).type(.body, .semibold).lineLimit(1).minimumScaleFactor(0.7) }
             Spacer(minLength: 0)
         }
-        .panel(12)
+        .panel(16)
     }
 }

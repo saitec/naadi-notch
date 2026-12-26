@@ -48,9 +48,9 @@ func run() throws {
     defer { defaults.removePersistentDomain(forName: suite) }
     let store = NaadiStore(defaults: defaults, live: false)
     func notch(_ page: NaadiPage) -> some View {
-        // The app's open notch: 640 x 190, less the header row and padding.
+        // The app's open notch: 640 x 200, less the header row and padding.
         NaadiNotchView(store: store, page: page, openSettings: {})
-            .frame(width: 578, height: 138).padding(.horizontal, 31).padding(.top, 40).padding(.bottom, 12).background(.black)
+            .frame(width: 576, height: 136).padding(.horizontal, 32).padding(.top, 48).padding(.bottom, 16).background(.black)
     }
 
     try render(notch(.today), "0-setup", folder)
@@ -104,7 +104,7 @@ func run() throws {
     try render(NaadiClosedView(store: store, notchWidth: 116, height: 24, hasCamera: false).padding(.horizontal, 14).background(.black, in: Capsule()), "5-pill", folder)
     for graha in [Graha.saturn, .rahu] {
         try render(ChartPage(reading: store.reading!, now: store.now, looking: graha).foregroundStyle(.white)
-            .frame(width: 578, height: 138).padding(.horizontal, 31).padding(.top, 40).padding(.bottom, 12).background(.black), "4-close-\(graha)", folder)
+            .frame(width: 576, height: 136).padding(.horizontal, 32).padding(.top, 48).padding(.bottom, 16).background(.black), "4-close-\(graha)", folder)
     }
     store.refresh(force: true, at: at(25, 11, 30))
     try render(notch(.today), "6-today-rahu", folder)

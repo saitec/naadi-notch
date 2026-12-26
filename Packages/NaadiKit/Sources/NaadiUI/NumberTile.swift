@@ -18,7 +18,7 @@ struct NumberTile: View {
             TextField(label, text: $text, prompt: Text(""))
                 .textFieldStyle(.plain).labelsHidden().monospacedDigit()
                 .background(alignment: .leading) {
-                    if text.isEmpty { Text(prompt).foregroundStyle(.white.opacity(0.25)).allowsHitTesting(false).accessibilityHidden(true) }
+                    if text.isEmpty { Text(prompt).foregroundStyle(.white.opacity(0.24)).allowsHitTesting(false).accessibilityHidden(true) }
                 }
                 .onChange(of: text) { old, new in
                     let digits = String(new.filter { $0.isASCII && $0.isNumber }.prefix(prompt.count))
@@ -43,11 +43,11 @@ struct Tile<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.system(size: 12, weight: .medium)).foregroundStyle(Ink.soft)
-            content.font(.system(size: 28, weight: .bold))
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).type(.note, .medium).foregroundStyle(Ink.soft)
+            content.type(.title, .bold)
         }
-        .padding(.horizontal, 16).frame(maxWidth: .infinity, alignment: .leading).frame(height: 78)
-        .background(Ink.card, in: .rect(cornerRadius: 20, style: .continuous))
+        .padding(.horizontal, 16).frame(maxWidth: .infinity, alignment: .leading).frame(height: 80)
+        .background(Ink.card, in: .rect(cornerRadius: 24, style: .continuous))
     }
 }

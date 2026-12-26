@@ -7,33 +7,55 @@
 
 import SwiftUI
 
+/// How heavy a piece of glass is. Larger glass is thicker and darker, so there is always something to read on.
+public enum GlassWeight {
+    /// A button or a row of tabs. A pane that holds other things. A bar with the page passing under it. A sheet over everything.
+    case control, pane, bar, sheet
+
+    /// Darkness added to Apple's glass.
+    var tint: Color? { self == .control ? nil : .black.opacity(self == .sheet ? 0.64 : 0.40) }
+    /// The same, over the frosted material that stands in for it before macOS 26.
+    var frost: Double { [.control: 0.16, .pane: 0.64, .bar: 0.64, .sheet: 0.80][self]! }
+}
+
 extension View {
-    public func glass(_ shape: some Shape, tint: Color? = nil, interactive: Bool = false) -> some View {
-        modifier(Pane(shape: shape, tint: tint, interactive: interactive))
+    public func glass(_ shape: some InsettableShape, _ weight: GlassWeight = .control, tint: Color? = nil, interactive: Bool = false) -> some View {
+        modifier(Pane(shape: shape, weight: weight, tint: tint, interactive: interactive))
     }
 }
 
-private struct Pane<Edge: Shape>: ViewModifier {
+private struct Pane<Edge: InsettableShape>: ViewModifier {
     let shape: Edge
+    let weight: GlassWeight
     let tint: Color?
     let interactive: Bool
     /// A picture taken inside the process can't hold tinted glass and comes out empty, so it gets the frosted kind.
     @Environment(\.naadiStill) private var still
+    @Environment(\.accessibilityReduceTransparency) private var solid
+    @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
+        surface(content).overlay { if contrast == .increased { shape.strokeBorder(.white.opacity(0.64), lineWidth: 1).allowsHitTesting(false) } }
+    }
+
+    @ViewBuilder private func surface(_ content: Content) -> some View {
         #if compiler(>=6.2)
-        if #available(macOS 26.0, *), !still {
-            content.glassEffect(.regular.tint(tint).interactive(interactive), in: shape)
-        } else {
-            frosted(content)
-        }
+        if #available(macOS 26.0, *), !still, !solid {
+            content.glassEffect(.regular.tint(tint ?? weight.tint).interactive(interactive), in: shape)
+        } else { frosted(content) }
         #else
         frosted(content)
         #endif
     }
 
+    /// Before macOS 26: frost, and a rim lit from the Moon's side.
     private func frosted(_ content: Content) -> some View {
-        content.background { shape.fill(.white.opacity(0.12)).overlay(shape.fill(tint ?? .clear)).overlay(shape.stroke(.white.opacity(0.18), lineWidth: 1)) }
+        content.background {
+            if !still, !solid { shape.fill(.ultraThinMaterial) }
+            if weight == .control, !solid { shape.fill(Ink.raised) } else { shape.fill(Ink.slab.opacity(solid ? 1 : still ? (weight == .sheet ? 1 : max(weight.frost, 0.80)) : weight.frost)) }
+            if let tint { shape.fill(tint) }
+            shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.32), .white.opacity(0.08)], startPoint: .topTrailing, endPoint: .bottomLeading), lineWidth: 1)
+        }
     }
 }
 
@@ -82,14 +104,6 @@ extension View {
         #endif
     }
 
-    @ViewBuilder
-    func plainGlassButton() -> some View {
-        #if compiler(>=6.2)
-        if #available(macOS 26.0, *) { buttonStyle(.glass) } else { buttonStyle(.bordered) }
-        #else
-        buttonStyle(.bordered)
-        #endif
-    }
 }
 
 /// The main button: tinted Liquid Glass. The system's prominent style loses its
@@ -102,11 +116,11 @@ public struct BigButton: ButtonStyle {
 
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 15, weight: .semibold)).lineLimit(1).padding(.horizontal, 24).frame(minHeight: 40)
-            .foregroundStyle(isEnabled ? Color.white : .white.opacity(0.4))
-            .glass(Capsule(), tint: isEnabled ? Ink.accent : nil, interactive: isEnabled)
-            .contentShape(Capsule())
-            .scaleEffect(configuration.isPressed ? 0.97 : 1).animation(.spring(response: 0.3, dampingFraction: 1), value: configuration.isPressed)
+            .type(.body, .semibold).lineLimit(1).padding(.horizontal, 24).frame(minHeight: 40)
+            .foregroundStyle(isEnabled ? Color.white : .white.opacity(0.32))
+            .glass(Capsule(style: .circular), tint: isEnabled ? Ink.accent : nil, interactive: isEnabled)
+            .contentShape(Capsule(style: .circular))
+            .scaleEffect(configuration.isPressed ? 0.97 : 1).animation(Glide.quick, value: configuration.isPressed)
     }
 }
 
@@ -115,13 +129,13 @@ public struct RoundButton: ButtonStyle {
     let isOn: Bool
     let size: CGFloat
 
-    public init(isOn: Bool = false, size: CGFloat = 28) { (self.isOn, self.size) = (isOn, size) }
+    public init(isOn: Bool = false, size: CGFloat = 24) { (self.isOn, self.size) = (isOn, size) }
 
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .labelStyle(.iconOnly).font(.system(size: size * 0.45, weight: .medium)).foregroundStyle(.white)
+            .labelStyle(.iconOnly).type(size > 32 ? .body : .note, .medium).foregroundStyle(.white)
             .frame(width: size, height: size).glass(Circle(), tint: isOn ? Ink.accent : nil, interactive: true).contentShape(Circle())
-            .scaleEffect(configuration.isPressed ? 0.94 : 1).animation(.spring(response: 0.3, dampingFraction: 1), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1).animation(Glide.quick, value: configuration.isPressed)
     }
 }
 
@@ -135,7 +149,7 @@ public struct GlassTabs<Value: Hashable, Item: View>: View {
     let item: (Value) -> Item
     @Namespace private var space
 
-    public init(_ values: [Value], picked: Binding<Value>, height: CGFloat = 28, @ViewBuilder item: @escaping (Value) -> Item) {
+    public init(_ values: [Value], picked: Binding<Value>, height: CGFloat = 24, @ViewBuilder item: @escaping (Value) -> Item) {
         (self.values, self.height, self.item) = (values, height, item)
         _picked = picked
     }
@@ -144,15 +158,15 @@ public struct GlassTabs<Value: Hashable, Item: View>: View {
         HStack(spacing: 0) {
             ForEach(values, id: \.self) { value in
                 let on = value == picked
-                Button { withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) { picked = value } } label: {
-                    item(value).font(.system(size: height * 0.45, weight: .semibold)).foregroundStyle(on ? Color.white : Ink.soft)
-                        .padding(.horizontal, height * 0.42).frame(minWidth: height * 1.3).frame(height: height - 4)
-                        .background { if on { Capsule().fill(.white.opacity(0.2)).matchedGeometryEffect(id: "lens", in: space) } }
-                        .contentShape(Capsule())
+                Button { withAnimation(Glide.quick) { picked = value } } label: {
+                    item(value).type(height > 24 ? .body : .note, .semibold).foregroundStyle(on ? Color.white : Ink.soft)
+                        .padding(.horizontal, height > 24 ? 16 : 8).frame(minWidth: 40).frame(height: height - 4)
+                        .background { if on { Capsule(style: .circular).fill(.white.opacity(0.24)).matchedGeometryEffect(id: "lens", in: space) } }
+                        .contentShape(Capsule(style: .circular))
                 }
                 .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(2).glass(Capsule()).fixedSize()
+        .padding(2).glass(Capsule(style: .circular)).fixedSize()
     }
 }

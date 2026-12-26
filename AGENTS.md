@@ -37,6 +37,10 @@ swift run --package-path Packages/NaadiKit naadi-snapshots places pune   # try t
 
 ## Look
 
+- **The scale** is in `Scale.swift`. Gaps, insets and sizes are multiples of 8, with 4 inside a control. Words use `.type(.body, .semibold)` (ten sizes, tracking built in). Corners are 8, 16, 24 and 32: a control, a tile, a pane, a sheet. Shadows are `.lifts()` and `.floats()`.
+- `python3 scripts/check-design.py` fails when a screen leaves the scale, and GitHub runs it on every push. Planets, medals and charts are drawn in their own units and left out. End a line with `// drawn` only when it really is part of a picture.
+- **Surfaces.** `.glass(shape, weight)` is the only glass, in four weights: `.control`, `.pane`, `.bar` and `.sheet`. Solid surfaces are `Ink.wash` (a panel in the report), `Ink.raised` (something to press, or a track) and `Ink.card` (when it must hide what's behind).
+- Panels side by side go in a `Level`, so they end on the same line.
 - Plain English by default. Only the name நாடி stays in Tamil. Other scripts appear only when chosen in Settings.
 - Apple's system colours, from `Ink.swift`. No made-up greys or gradients.
 - System controls first (`Form`, `Toggle`, `Picker`), and glass from `Glass.swift` for what floats. Never glass on glass.
@@ -59,4 +63,4 @@ swift run --package-path Packages/NaadiKit naadi-snapshots places pune   # try t
 
 ## Done means
 
-`naadi-check` passes, the app builds and opens, and you looked at the snapshots of every page you touched.
+`naadi-check` and `scripts/check-design.py` pass, the app builds and opens, and you looked at the snapshots of every page you touched.

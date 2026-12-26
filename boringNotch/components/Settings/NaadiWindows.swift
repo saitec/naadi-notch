@@ -61,7 +61,7 @@ final class SettingsWindowController: NaadiWindowController {
     static let shared = SettingsWindowController()
 
     private init() {
-        super.init(title: "Naadi Notch Settings", size: NSSize(width: 980, height: 760), smallest: NSSize(width: 860, height: 560)) {
+        super.init(title: "Naadi Notch Settings", size: NSSize(width: 984, height: 760), smallest: NSSize(width: 864, height: 560)) {
             NSView()
         }
         window?.dressForSettings(SettingsRoot())
@@ -74,7 +74,7 @@ final class ReportWindowController: NaadiWindowController {
     static let shared = ReportWindowController()
 
     private init() {
-        super.init(title: "In-depth report", size: NSSize(width: 1100, height: 820), smallest: NSSize(width: 900, height: 600)) {
+        super.init(title: "In-depth report", size: NSSize(width: 1104, height: 824), smallest: NSSize(width: 904, height: 600)) {
             NSHostingView(rootView: ReportView(openSetup: { NotificationCenter.default.post(name: .showNaadiSetup, object: nil) }))
         }
     }
@@ -199,11 +199,11 @@ struct SettingsRoot: View {
     private func sheet(_ panel: Panel) -> some View {
         VStack(spacing: 0) {
             HStack {
-                Text(panel.rawValue).font(.system(size: 20, weight: .bold))
+                Text(panel.rawValue).font(.title2.bold())
                 Spacer()
                 Button("Done") { self.panel = nil }.mainGlassButton().keyboardShortcut(.defaultAction).controlSize(.large)
             }
-            .padding(20)
+            .padding(24)
             NavigationStack {
                 switch panel {
                 case .music: Media()

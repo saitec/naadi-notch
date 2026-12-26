@@ -26,15 +26,15 @@ struct MusicControllerSelectionView: View {
     @State private var selectedMediaController: MediaControllerType = Defaults[.mediaController]
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Music").font(.system(size: 26, weight: .bold))
-                Text("Where should it play from?").font(.system(size: 13.5)).foregroundStyle(.secondary)
+                Text("Music").font(.largeTitle.bold())
+                Text("Where should it play from?").font(.title3).foregroundStyle(.secondary)
             }
-            .padding(.horizontal, 44).padding(.top, 52)
+            .padding(.horizontal, 48).padding(.top, 56)
 
             ScrollView {
-                VStack(spacing: 12) {
+                VStack(spacing: 8) {
                     ForEach(availableMediaControllers) { controller in
                         ControllerOptionView(
                             controller: controller,
@@ -45,7 +45,7 @@ struct MusicControllerSelectionView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 44)
+                .padding(.horizontal, 48)
             }
             //Disable scroll if there are 4 or fewer to avoid unnecessary scroll behavior
             .scrollDisabled(availableMediaControllers.count <= 4)
@@ -62,7 +62,7 @@ struct MusicControllerSelectionView: View {
             })
                 .buttonStyle(BigButton())
                 .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.horizontal, 44).padding(.bottom, 30)
+                .padding(.horizontal, 48).padding(.bottom, 32)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
@@ -80,7 +80,7 @@ struct ControllerOptionView: View {
             Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                 .font(.title2)
                 .foregroundColor(isSelected ? .effectiveAccent : .secondary.opacity(0.5))
-                .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isSelected)
+                .animation(.default, value: isSelected)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(controller.rawValue)
@@ -94,16 +94,16 @@ struct ControllerOptionView: View {
                 if controller == .youtubeMusic, let url = URL(string: "https://github.com/pear-devs/pear-desktop") {
                     Link("View on GitHub: pear-devs/pear-desktop", destination: url)
                         .font(.subheadline)
-                        .padding(.top, 2)
+                        .padding(.top, 4)
                 }
             }
             
             Spacer()
         }
-        .padding()
+        .padding(16)
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(isSelected ? Color.primary.opacity(0.1) : Color.primary.opacity(0.055))
+                .fill(isSelected ? Color.primary.opacity(0.16) : Color.primary.opacity(0.08))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)

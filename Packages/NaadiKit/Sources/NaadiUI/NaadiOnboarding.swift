@@ -112,31 +112,30 @@ public struct NaadiOnboarding: View {
                         .id(step)
                         HStack {
                             Button { move(-1) } label: {
-                                Label("Back", systemImage: "chevron.left").font(.system(size: 17, weight: .medium)).padding(.vertical, 8).padding(.trailing, 12).contentShape(.rect)
+                                Label("Back", systemImage: "chevron.left").type(.lead, .medium).padding(.vertical, 8).padding(.trailing, 16).contentShape(.rect)
                             }
                             .buttonStyle(.plain).foregroundStyle(step == .place ? Ink.words : Ink.soft)
                             Spacer()
                             forward
                         }
-                        .padding(.top, 30)
+                        .padding(.top, 32)
                     }
-                    .padding(step == .place ? 28 : 0)
-                    .background { if step == .place { RoundedRectangle(cornerRadius: 36, style: .continuous).fill(Color.black.opacity(0.62)).transition(.opacity) } }
-                    .frame(width: 560, height: min(space.size.height - 150, step == .date || step == .time ? 440 : step == .star ? 480 : 640))
-                    .padding(.leading, max(56, space.size.width * 0.075) - (step == .place ? 28 : 0))
+                    .padding(step == .place ? 32 : 0)
+                    .background { if step == .place { Color.clear.glass(RoundedRectangle.corner(Corner.sheet), .sheet).transition(.opacity) } }
+                    .frame(width: 560, height: min(space.size.height - 152, step == .date || step == .time ? 440 : step == .star ? 480 : 640))
+                    .padding(.leading, max(56, space.size.width * 0.075) - (step == .place ? 32 : 0))
                 }
                 VStack {
                     ZStack {
                         if step != .hello { StepTicks(step: step).transition(.opacity) }
                         HStack {
                             Spacer()
-                            Button(action: onClose) { Image(systemName: "xmark").font(.system(size: 14, weight: .semibold)).frame(width: 36, height: 36).background(.black.opacity(0.35), in: Circle()).contentShape(Circle()) }
-                                .buttonStyle(.plain).foregroundStyle(Ink.soft).help("Close").accessibilityLabel("Close")
+                            Button("Close", systemImage: "xmark", action: onClose).buttonStyle(RoundButton(size: 40)).help("Close")
                         }
                     }
                     Spacer()
                 }
-                .padding(.horizontal, 36).padding(.top, 46)
+                .padding(.horizontal, 40).padding(.top, 48)
             }
             .frame(width: space.size.width, height: space.size.height)
             .onContinuousHover { phase in
@@ -178,28 +177,28 @@ public struct NaadiOnboarding: View {
                 } else {
                     VStack(spacing: 0) {
                         Text("நாடி").font(.display(large, .tamil)).lineLimit(1).fixedSize().padding(.vertical, -large * 0.14).accessibilityHidden(true).modifier(Reveal(line: 0))
-                        Text("Naadi").font(.system(size: 34, weight: .bold)).accessibilityAddTraits(.isHeader).modifier(Reveal(line: 1))
-                        Text("Your sky, every day, in your notch.").font(.system(size: 19)).foregroundStyle(Ink.soft).padding(.top, 6).modifier(Reveal(line: 2))
-                        forward.padding(.top, 30).modifier(Reveal(line: 4))
+                        Text("Naadi").type(.large, .bold).accessibilityAddTraits(.isHeader).modifier(Reveal(line: 1))
+                        Text("Your sky, every day, in your notch.").type(.heading).foregroundStyle(Ink.soft).padding(.top, 8).modifier(Reveal(line: 2))
+                        forward.padding(.top, 32).modifier(Reveal(line: 4))
                     }
                     .transition(.blurReplace)
                 }
             }
-            .padding(.bottom, max(36, size.height * 0.055))
+            .padding(.bottom, max(40, size.height * 0.055))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task {
             guard !known, (try? await Task.sleep(for: .seconds(2))) != nil else { return }
-            withAnimation(.smooth(duration: 0.7)) { greeted = true }
+            withAnimation(Glide.turn) { greeted = true }
         }
         .contentShape(Rectangle())
-        .onTapGesture { withAnimation(.smooth(duration: 0.4)) { greeted = true } }
+        .onTapGesture { withAnimation(Glide.turn) { greeted = true } }
     }
 
     private var tour: some View {
         VStack(alignment: .leading, spacing: 0) {
             title(tamil ? "தினமும்" : "हर दिन", "Every day, in your notch", 64)
-            NotchTour().padding(.top, 14)
+            NotchTour().padding(.top, 16)
         }
     }
 
@@ -208,7 +207,7 @@ public struct NaadiOnboarding: View {
             title(tamil ? "பிறந்த நாள்" : "जन्म", "Your birthday", note: birthday == nil ? "It finds the Moon you were born under." : "Your Moon that day.")
             Spacer()
             HStack(spacing: 8) {
-                NumberTile(label: "Day", prompt: "12", text: $day, range: 1...31).frame(width: 92).focused($focus, equals: .day)
+                NumberTile(label: "Day", prompt: "12", text: $day, range: 1...31).frame(width: 96).focused($focus, equals: .day)
                 Tile(label: "Month") {
                     Menu {
                         Picker("Month", selection: $month) {
@@ -216,11 +215,11 @@ public struct NaadiOnboarding: View {
                         }
                         .pickerStyle(.inline).labelsHidden()
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 8) {
                             Text(month.map { Self.calendar.standaloneMonthSymbols[$0 - 1] } ?? "January")
-                                .foregroundStyle(month == nil ? .white.opacity(0.25) : Ink.words).lineLimit(1).minimumScaleFactor(0.6)
+                                .foregroundStyle(month == nil ? .white.opacity(0.24) : Ink.words).lineLimit(1).minimumScaleFactor(0.6)
                             Spacer(minLength: 0)
-                            Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(Ink.soft)
+                            Image(systemName: "chevron.down").type(.note, .bold).foregroundStyle(Ink.soft)
                         }
                         .contentShape(.rect)
                     }
@@ -243,7 +242,7 @@ public struct NaadiOnboarding: View {
                 NumberTile(label: "Minute", prompt: "00", text: $minute, range: 0...59).focused($focus, equals: .minute)
                 if Self.is12 {
                     HStack(spacing: 4) { half("AM", false); half("PM", true) }
-                        .padding(6).frame(width: 140, height: 78).background(Ink.card, in: .rect(cornerRadius: 20, style: .continuous))
+                        .padding(8).frame(width: 144, height: 80).background(Ink.card, in: .rect(cornerRadius: 24, style: .continuous))
                 }
             }
             .disabled(!timeKnown).opacity(timeKnown ? 1 : 0.35)
@@ -254,16 +253,16 @@ public struct NaadiOnboarding: View {
 
     private func half(_ name: String, _ pm: Bool) -> some View {
         Button(name) { isPM = pm }
-            .buttonStyle(.plain).font(.system(size: 17, weight: .semibold)).foregroundStyle(isPM == pm ? Ink.words : Ink.soft)
+            .buttonStyle(.plain).type(.lead, .semibold).foregroundStyle(isPM == pm ? Ink.words : Ink.soft)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(isPM == pm ? .white.opacity(0.14) : .clear, in: .rect(cornerRadius: 14, style: .continuous))
+            .background(isPM == pm ? Ink.raised : .clear, in: .rect(cornerRadius: 16, style: .continuous))
             .contentShape(.rect).onTapGesture { isPM = pm }
             .accessibilityAddTraits(isPM == pm ? .isSelected : [])
     }
 
     private func row(_ name: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) { Text(name).frame(maxWidth: .infinity, alignment: .leading) }
-            .toggleStyle(.switch).font(.system(size: 15, weight: .medium))
+            .toggleStyle(.switch).type(.body, .medium)
             .padding(.horizontal, 16).frame(height: 48).background(Ink.card, in: .rect(cornerRadius: 16, style: .continuous))
             .padding(.top, 8)
     }
@@ -289,7 +288,7 @@ public struct NaadiOnboarding: View {
                 row("Send my day at sunrise", isOn: Binding(get: { store.morningNote }, set: { on in Task { noteRefused = await !store.setMorningNote(on) } }))
                     .padding(.top, 8)
                 if noteRefused {
-                    Text("Turn on notifications for Naadi Notch in System Settings.").font(.system(size: 12)).foregroundStyle(Ink.mild).padding(.top, 6)
+                    Text("Turn on notifications for Naadi Notch in System Settings.").type(.note).foregroundStyle(Ink.mild).padding(.top, 8)
                 }
             }
         } else {
@@ -304,8 +303,8 @@ public struct NaadiOnboarding: View {
                     .padding(.top, -size * 0.16).padding(.bottom, -size * 0.05)
                     .accessibilityHidden(true).modifier(Reveal(line: 0))
             }
-            Text(english).font(.system(size: store.tradition.isPlain ? 44 : 34, weight: .bold)).tracking(-0.6).fixedSize(horizontal: false, vertical: true).modifier(Reveal(line: 1))
-            if let note { Text(note).font(.system(size: 18)).foregroundStyle(Ink.soft).padding(.top, 6).modifier(Reveal(line: 2)) }
+            Text(english).type(store.tradition.isPlain ? .hero : .large, .bold).fixedSize(horizontal: false, vertical: true).modifier(Reveal(line: 1))
+            if let note { Text(note).type(.lead).foregroundStyle(Ink.soft).padding(.top, 8).modifier(Reveal(line: 2)) }
         }
         .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
     }
@@ -326,7 +325,7 @@ public struct NaadiOnboarding: View {
 
     private func move(_ by: Int) {
         guard let next = Step(rawValue: step.rawValue + by) else { return }
-        withAnimation(.smooth(duration: 0.6)) { step = next }
+        withAnimation(Glide.turn) { step = next }
     }
 }
 
@@ -338,7 +337,7 @@ private struct Reveal: ViewModifier {
 
     func body(content: Content) -> some View {
         content.opacity(shown ? 1 : 0).blur(radius: shown || still ? 0 : 8).offset(y: shown || still ? 0 : 22)
-            .onAppear { withAnimation(.smooth(duration: 0.5).delay(0.06 * line)) { shown = true } }
+            .onAppear { withAnimation(Glide.turn.delay(0.06 * line)) { shown = true } }
     }
 }
 
@@ -346,9 +345,9 @@ private struct StepTicks: View {
     let step: NaadiOnboarding.Step
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             ForEach(NaadiOnboarding.Step.allCases, id: \.self) { item in
-                Capsule().fill(item == step ? Ink.accent : .white.opacity(item.rawValue < step.rawValue ? 0.45 : 0.16))
+                Capsule().fill(item == step ? Ink.accent : .white.opacity(item.rawValue < step.rawValue ? 0.48 : 0.16))
                     .frame(width: item == step ? 22 : 7, height: 5)
             }
         }
