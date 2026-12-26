@@ -313,6 +313,12 @@ func run() throws {
                 guard let event = NSEvent.mouseEvent(with: .mouseMoved, location: window.pointer, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0) else { return }
                 func tell(_ view: NSView) { view.mouseMoved(with: event); view.subviews.forEach(tell) }
                 if let content = window.contentView { tell(content) }
+                // On GitHub's Mac nobody is holding the mouse, so the real pointer can go there.
+                if ProcessInfo.processInfo.environment["CI"] != nil, let screen = window.screen {
+                    let spot = CGPoint(x: window.frame.minX + x, y: screen.frame.height - window.frame.maxY + y)
+                    CGWarpMouseCursorPosition(spot)
+                    CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: spot, mouseButton: .left)?.post(tap: .cghidEventTap)
+                }
                 RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.4))
                 shoot(window, name)
             }
