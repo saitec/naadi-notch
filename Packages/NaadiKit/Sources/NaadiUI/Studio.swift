@@ -148,11 +148,11 @@ enum Room: Equatable {
     }
 }
 
-struct Opening: Equatable, Identifiable {
+struct Unfolding: Equatable, Identifiable {
     let id = UUID()
     let room: Room
     let from: CGRect
-    static func == (a: Opening, b: Opening) -> Bool { a.id == b.id }
+    static func == (a: Unfolding, b: Unfolding) -> Bool { a.id == b.id }
 }
 
 private struct OpenRoomKey: EnvironmentKey { static let defaultValue: (Room, CGRect) -> Void = { _, _ in } }
@@ -186,7 +186,7 @@ struct Studio<Page: View, Sheet: View>: View {
     var shown: Room?
     @ViewBuilder let page: Page
     @ViewBuilder let sheet: (Room, @escaping () -> Void) -> Sheet
-    @State private var opening: Opening?
+    @State private var opening: Unfolding?
     @State private var grown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -195,7 +195,7 @@ struct Studio<Page: View, Sheet: View>: View {
             ZStack {
                 page
                     .environment(\.openRoom) { room, from in
-                        opening = Opening(room: room, from: from)
+                        opening = Unfolding(room: room, from: from)
                         grown = false
                     }
                     .scaleEffect(grown && !reduceMotion ? 0.965 : 1)
@@ -216,7 +216,7 @@ struct Studio<Page: View, Sheet: View>: View {
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .coordinateSpace(.named(Self.space))
-        .onAppear { if let shown, opening == nil { (opening, grown) = (Opening(room: shown, from: .zero), true) } }
+        .onAppear { if let shown, opening == nil { (opening, grown) = (Unfolding(room: shown, from: .zero), true) } }
     }
 
     private func place(_ room: Room, in window: CGSize) -> CGRect {

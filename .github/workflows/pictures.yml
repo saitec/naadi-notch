@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   draw:
-    runs-on: macos-26
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - name: Draw
