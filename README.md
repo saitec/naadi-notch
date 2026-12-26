@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="128" alt="">
+
 # Naadi Notch
 
 Your day from the Hindu panchang, in the MacBook notch. Add your birth date, time and place once. At every sunrise you get a new reading: what the day is like, your colours and numbers, what to keep out for, and the exact timings.
@@ -24,9 +26,9 @@ This builds the app, puts it in `~/Applications` and opens it. With full Xcode, 
 scripts/make-dmg.sh
 ```
 
-This makes `build/Naadi Notch.dmg`. Open it and drag the app down into Applications.
+This makes `build/Naadi Notch.dmg`. Open it and drag the app into Applications.
 
-<img src="docs/installer.jpg" width="300" alt="The installer window">
+<img src="docs/installer.jpg" width="640" alt="The installer window">
 
 If you send the file to someone, their Mac will block the app the first time, because it isn't signed with an Apple developer account. They can allow it in System Settings, under Privacy & Security, with **Open Anyway**. It needs an Apple silicon Mac.
 
@@ -122,6 +124,7 @@ Birth details stay on your Mac. The only thing sent is the place you type or pin
 
 - **The words.** Edit `Phrases` in `DayReading.swift`. The report's lines are in `Resources/library`.
 - **The look.** The pages are in `NaadiNotchView.swift`, the planets in `Shaders.swift`.
+- **The icon.** It is a 3D scene in `design/clay.py`: a crescent holding a dot, the chandrabindu.
 - **Setup, settings, report.** Start with `NaadiOnboarding.swift`, `SettingsPages.swift` and `ReportView.swift`.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the steps, and a table for when something goes wrong. To see every page as a picture without opening the app:

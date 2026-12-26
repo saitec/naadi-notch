@@ -33,19 +33,6 @@ func render(_ view: some View, _ name: String, _ folder: URL, wait: Double = 0.4
     print(name)
 }
 
-/// The app icon, 1024 points square on Apple's macOS grid.
-struct IconView: View {
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 185, style: .continuous).fill(Color(red: 0.996, green: 0.8, blue: 0.082))
-            Circle().fill(Color(red: 0.04, green: 0.04, blue: 0.04)).padding(118)
-            Sphere(elongation: 78).environment(\.naadiStill, true).padding(110).rotationEffect(.degrees(-18))
-        }
-        .frame(width: 824, height: 824)
-        .frame(width: 1024, height: 1024)
-    }
-}
-
 @MainActor
 func places(_ text: String) async {
     do { for place in try await PlaceFinder.find(text) { print("  \(place.name)  \(place.latitude), \(place.longitude)  \(place.timeZoneID)") } } catch { print("  \(error.localizedDescription)") }
@@ -55,9 +42,6 @@ func places(_ text: String) async {
 func run() throws {
     let folder = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "snapshots")
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    let icon = ImageRenderer(content: IconView())
-    try NSBitmapImageRep(cgImage: icon.cgImage!).representation(using: .png, properties: [:])!
-        .write(to: folder.appendingPathComponent("icon.png"))
     let suite = "naadi.snapshots"
     let defaults = UserDefaults(suiteName: suite)!
     defaults.removePersistentDomain(forName: suite)

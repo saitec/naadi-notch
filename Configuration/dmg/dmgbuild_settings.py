@@ -29,18 +29,18 @@ background = BACKGROUND
 
 
 # Window rectangle: ((left, top), (right, bottom))
-# The backdrop is 380 by 540; the rest is the title bar.
-window_rect = ((400, 160), (380, 568))
+# The backdrop is 720 by 460; the rest is the title bar.
+window_rect = ((360, 200), (720, 488))
 
 # Icon size (points)
-icon_size = 104
+icon_size = 128
 text_size = 13
 
 # Icon locations: map filename (or bundle name) -> (x, y) in window coords
 app_basename = os.path.basename(APP_PATH) if APP_PATH else 'Boring Notch.app'
 icon_locations = {
-    app_basename: (190, 172),
-    'Applications': (190, 408),
+    app_basename: (200, 256),
+    'Applications': (560, 256),
 }
 
 # Misc Finder options
