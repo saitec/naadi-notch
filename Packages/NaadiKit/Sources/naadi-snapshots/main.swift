@@ -162,6 +162,66 @@ func touch(_ view: some View, _ what: String, at: UnitPoint, drag: CGSize = .zer
     return good ? 0 : 1
 }
 
+/// Measures what the pointer does to real glass, on GitHub's Mac: how much lighter it gets, and whether what shows through
+/// is still as soft. `parts` are where to point and the patch to measure, from the top left.
+@MainActor
+func glass(_ view: some View, _ parts: [(String, NSPoint, CGRect)], _ folder: URL) -> Int {
+    let host = NSHostingView(rootView: view.environment(\.colorScheme, .dark))
+    host.appearance = NSAppearance(named: .darkAqua)
+    host.frame = NSRect(origin: .zero, size: host.fittingSize)
+    let window = PretendWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.acceptsMouseMovedEvents = true
+    window.contentView = host
+    window.setFrameOrigin(NSPoint(x: 20, y: 20))
+    window.makeKeyAndOrderFront(nil)
+    defer { window.contentView = nil; window.close() }
+    func rest(_ seconds: Double) { RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds)) }
+    rest(4)
+    welcome(host)
+    func point(_ at: NSPoint) {
+        guard let event = NSEvent.mouseEvent(with: .mouseMoved, location: host.convert(at, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0) else { return }
+        window.pointer = event.locationInWindow
+        host.mouseMoved(with: event)
+        rest(0.6)
+    }
+    /// Brightness of each point in the patch, 0 to 255, row by row.
+    func look(_ patch: CGRect) -> [[Double]] {
+        let file = folder.appendingPathComponent("glass.png"), camera = Process()
+        camera.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        camera.arguments = ["-x", "-o", "-l\(window.windowNumber)", file.path]
+        try? camera.run()
+        camera.waitUntilExit()
+        guard let data = try? Data(contentsOf: file), let map = NSBitmapImageRep(data: data) else { return [] }
+        let scale = Double(map.pixelsWide) / host.bounds.width
+        return stride(from: patch.minY, to: patch.maxY, by: 1).map { y in
+            stride(from: patch.minX, to: patch.maxX, by: 1).map { x in
+                guard let c = map.colorAt(x: Int(x * scale), y: Int(y * scale))?.usingColorSpace(.deviceRGB) else { return 0 }
+                return 255 * (0.299 * c.redComponent + 0.587 * c.greenComponent + 0.114 * c.blueComponent)
+            }
+        }
+    }
+    func mean(_ all: [Double]) -> Double { all.reduce(0, +) / Double(max(all.count, 1)) }
+    /// How sharp it is: the average step from one point to the next.
+    func grain(_ rows: [[Double]]) -> Double { mean(rows.flatMap { row in zip(row, row.dropFirst()).map { abs($0 - $1) } }) }
+    var bad = 0
+    for (name, at, patch) in parts {
+        point(NSPoint(x: 1, y: 1))
+        let first = look(patch), calm = look(patch)
+        point(at)
+        let over = look(patch)
+        guard !calm.isEmpty, !over.isEmpty else { print("  QUIET \(name): no picture"); bad += 1; continue }
+        let drift = mean(calm.joined().map { $0 }) - mean(first.joined().map { $0 }), lift = mean(over.joined().map { $0 }) - mean(calm.joined().map { $0 })
+        let good = lift > 6 && lift < 48 && grain(over) < grain(calm) * 1.35 + 0.3 && grain(over) > grain(calm) * 0.6 - 0.3
+        if !good { bad += 1 }
+        print(String(format: "  %@ glass %@: brightness %.1f to %.1f, by itself %.1f, sharpness %.2f to %.2f", good ? "ok   " : "QUIET", name, mean(calm.joined().map { $0 }), mean(over.joined().map { $0 }), drift, grain(calm), grain(over)))
+        for (what, rows) in [("off", calm), ("on ", over)] {
+            for y in 0..<4 { print("    \(what)", (0..<10).map { x in String(format: "%3.0f", rows[(2 * y + 1) * rows.count / 8][(2 * x + 1) * rows[0].count / 20]) }.joined(separator: " ")) }
+        }
+    }
+    return bad
+}
+
 @MainActor
 func places(_ text: String) async {
     do { for place in try await PlaceFinder.find(text) { print("  \(place.name)  \(place.latitude), \(place.longitude)  \(place.timeZoneID)") } } catch { print("  \(error.localizedDescription)") }
@@ -256,6 +316,18 @@ func run() throws {
     let offer = Offer("sample", icon: "sparkles", title: "A sample offer", line: "Only in this picture. The app has none.", points: [("heart.fill", "One thing you would get"), ("calendar", "And another")], price: "Sample price", button: "Sample", act: {})
     func settings(_ store: NaadiStore, _ page: SettingsPage, offers: [Offer] = []) -> SettingsPages {
         SettingsPages(store: store, page: page, notch: options, extras: extras, offers: offers, version: "1.0", openReport: {}, quit: {})
+    }
+    if CommandLine.arguments.last == "glass" {
+        setvbuf(stdout, nil, _IOLBF, 0)
+        NSApplication.shared.setActivationPolicy(.regular)
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        print("reduce transparency \(NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)")
+        var bad = glass(settings(store, .awards).frame(width: 980, height: 700),
+                        [("card over the Moon", NSPoint(x: 800, y: 560), CGRect(x: 730, y: 508, width: 176, height: 80)), ("card", NSPoint(x: 600, y: 560), CGRect(x: 504, y: 508, width: 176, height: 80)),
+                         ("bar", NSPoint(x: 280, y: 628), CGRect(x: 248, y: 608, width: 64, height: 40))], folder)
+        bad += glass(settings(store, .discover).frame(width: 980, height: 700), [("round button", NSPoint(x: 936, y: 250), CGRect(x: 924, y: 238, width: 24, height: 24))], folder)
+        print("glass that went wrong: \(bad)")
+        return
     }
     if CommandLine.arguments.contains("feel") {
         setvbuf(stdout, nil, _IOLBF, 0)
