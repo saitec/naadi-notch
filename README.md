@@ -64,7 +64,9 @@ Everything is in plain English to begin with. In Settings you can switch the nam
 
 Press **In-depth report** on the chart page, in Settings or in the menu bar. It opens in its own window as one long scroll. Your birth Moon fills the page, then moves off to its place in the sky you were born under.
 
-Below it are 15 chapters, most of them drawn: three facts about you, sixteen divided charts, the day you were born, nine planets with a strength shape each, points for every house, who gets on with whom, a wheel of houses, named combinations, three common worries checked calmly, a map of your life periods, this year, the sky today and six years ahead, Lal Kitab, numbers and stones, and the sources. Lines taken from a book name it.
+Next, your chart comes apart. It lifts into five plates on four posts as you scroll, and each planet is picked out in turn: where it stood, what the old books say, and what that means in your life. "Why we say this" opens the source.
+
+After that come 15 more chapters, most of them drawn: three facts about you, sixteen divided charts, the day you were born, nine planets with a strength shape each, points for every house, who gets on with whom, a wheel of houses, named combinations, three common worries checked calmly, a map of your life periods, this year, the sky today and six years ahead, Lal Kitab, numbers and stones, and the sources. Lines taken from a book name it.
 
 ![The report](docs/report.jpg)
 
@@ -79,15 +81,20 @@ The first launch is a full-screen hello. It shows what you get, then asks for yo
 
 ![Settings](docs/settings.jpg)
 
-Settings is part of the app, not a list beside it. Five places share one sky, and the Moon in it is today's real Moon.
+Settings is part of the app, not a list beside it. Six places share one sky, and the Moon in it is today's real Moon. A bar of glass at the foot moves you between them.
 
-- **Home:** your day in a sentence, what the clock says right now, the next seven days, and the way into your report.
-- **Discover:** a guided tour with seven stops. Turn a planet, open the notch, add an extra to a sample one.
+- **Home:** your day in a sentence and as three rings: its strength, the clear daylight left, and how full the Moon is. Then your medals, the week ahead and the twelve parts of your life.
+- **Explore:** one large picture at a time, a shelf of report chapters to start from, and a guided tour with seven stops.
+- **Awards:** about 30 medals in metal and enamel. Pick one up and turn it over.
 - **The notch:** a Mac you can try. Point at its notch and it opens the way yours will. Several screens? Choose one or all. No notch? A floating pill, a drawn notch, or hidden until you point at the top edge.
 - **Extras:** music, speakers and AirPlay, volume and brightness, battery, calendar, shelf and AirDrop, mirror, stay awake. All off until you press one.
 - **You:** birth details, your city, the calendar the notch speaks, how your chart is drawn, a note at sunrise.
 
-Under Discover, "Why this exists" has the astronomy that holds up, the tests astrology failed, and why a daily pause may still help.
+![Awards](docs/awards.jpg)
+
+The medals are worked out from your chart and your dates, never from how much you use the app. Some mark chapters of life you came through, like Saturn's seven slow years. Some are what you were born with, some are happening now, and some count real Moons and sunrises. Each one shows its rule and its source. If your chart doesn't have one, it isn't shown as missing.
+
+Under Explore, "Why this exists" has the astronomy that holds up, the tests astrology failed, and why a daily pause may still help.
 
 The controls are native SwiftUI with Liquid Glass on macOS 26, and frosted material before that. The Moon is a small Metal shader that stops drawing when it stops moving.
 

@@ -43,7 +43,9 @@ swift run --package-path Packages/NaadiKit naadi-snapshots places pune   # try t
 - Settings has three layers, all in `Studio.swift`: the sky, panes (`.pane()`), and one sheet that grows out of the pane pressed (`Door` and `Room`). On a pane or a sheet, buttons are solid (`Quiet`).
 - Show what a preference changes instead of describing it. A new one is a `SwitchTile` or a `Pick`, not a row in a list.
 - Motion comes from `Glide`. Switches and pages are near instant; only sheets, the tour and the Moon take their time. Everything has a Reduce Motion version.
-- An `Offer` appears on Discover only, with its price in full. The app has none today. Never add a made-up one.
+- An `Offer` appears on Explore only, with its price in full. The app has none today. Never add a made-up one.
+- A medal is an `Award` (`NaadiKit/Awards.swift`) with a rule and a source, drawn by `MedalDesign` in `Medal.swift`. A new look is an outline and wires; every gap becomes enamel. Never award using the app, and never show what a chart lacks.
+- To open the report at a chapter, set `store.chapter`, then open it. In Settings, `read(_:)` does both.
 - The report is one scroll. A new chapter is a case in `ReportChapter` and a view in `ReportChapters.swift`; charts go in `ReportCharts.swift`.
 
 ## Things that behave oddly

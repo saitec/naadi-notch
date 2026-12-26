@@ -27,6 +27,9 @@ struct MedalDesign: Hashable {
     let isDark: Bool
     let back: String
 
+    /// One for show, before there is a chart to strike it from.
+    init(_ pattern: Pattern, _ metal: Metal, _ graha: Graha, _ mark: Award.Mark) { (self.pattern, self.metal, self.graha, self.mark, isDark, back) = (pattern, metal, graha, mark, false, "") }
+
     init(_ award: Award) {
         (graha, mark, isDark) = (award.graha, award.mark, !award.isEarned)
         metal = award.id.hasPrefix("years") || award.id.hasPrefix("saturn") ? .silver : award.id.hasPrefix("moons") || award.id.hasPrefix("home") || award.id == "elements" ? .copper : award.graha == .moon ? .silver : .gold
@@ -331,13 +334,15 @@ actor Mint {
 
 /// A medal in a grid or on a card.
 struct SmallMedal: View {
-    let award: Award
+    let design: MedalDesign
     let size: CGFloat
     @State private var picture: CGImage?
     @Environment(\.naadiStill) private var still
 
+    init(award: Award, size: CGFloat) { self.init(design: MedalDesign(award), size: size) }
+    init(design: MedalDesign, size: CGFloat) { (self.design, self.size) = (design, size) }
+
     var body: some View {
-        let design = MedalDesign(award)
         ZStack {
             Circle().fill(.white.opacity(picture == nil ? 0.05 : 0)).padding(size * 0.1)
             if let picture { Image(decorative: picture, scale: 1).resizable().interpolation(.high).transition(.opacity) }
@@ -375,11 +380,11 @@ struct LargeMedal: View {
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 1)
                 .onChanged { drag in
-                    if held == nil { held = (live.angle, drag.location.x) }
+                    if held == nil { held = (angle: live.angle, x: Double(drag.location.x)) }
                     var quick = Transaction(animation: nil)
                     quick.disablesAnimations = true
                     withTransaction(quick) {
-                        angle = held!.angle + (drag.location.x - held!.x) / 110
+                        angle = held!.angle + (Double(drag.location.x) - held!.x) / 110
                         tilt = max(-0.5, min(0.5, drag.translation.height / 260))
                     }
                 }

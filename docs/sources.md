@@ -55,6 +55,14 @@ Publishers' own pages could not be opened, so these were read through open proje
 - **The yearly chart.** The Sun's return, the muntha and the year's split among the nine planets follow common Tajika practice.
 - **The number square.** It is the Chinese Lo Shu square, used in modern numerology. The birth and destiny numbers are modern too.
 
+## The medals
+
+- **Chapters of life.** The nine planet periods, from Brihat Parashara Hora Shastra. Saturn beside the Moon is Phaladeepika 26.22 to 26.23, and Saturn in the eighth from the Moon is 26.2-8.
+- **What you were born with.** The same house, dignity and combination rules as the report, each with its verse. The friendly names, like "The comeback", are ours. The old name is in the text.
+- **Planets coming home.** Worked out from Swiss Ephemeris positions. A visit counts when the planet is back in its birth sign, with its steps backwards joined into one.
+- **Moons and sunrises.** Counted from the birth date, using the average month of 29.53 days, so a round number can be a day out.
+- **Best of the month.** The highest score this app gave a day so far this month. It is our score, not a verse.
+
 ## Left out on purpose
 
 Lines about death, lifespan, illness, caste, sex, crime and a partner's character. Where part of a verse was dropped, the report says "part left out".

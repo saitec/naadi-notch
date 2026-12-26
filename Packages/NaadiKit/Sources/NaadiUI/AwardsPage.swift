@@ -57,9 +57,16 @@ struct AwardsPage: View {
                 }
             } else {
                 PageTitle(title: "Awards", line: store.birth == nil ? "Medals for the life you're living. Add your birthday and they're struck from your own chart." : "Striking your medals.")
-                if store.birth == nil { Door(room: .birth) { Text("Add your birthday") }.buttonStyle(BigButton()) } else { ProgressView().controlSize(.large).frame(maxWidth: .infinity, minHeight: 300) }
+                if store.birth == nil {
+                    Door(room: .birth) { Text("Add your birthday") }.buttonStyle(BigButton())
+                    HStack(spacing: 0) {
+                        ForEach([MedalDesign(.rings, .silver, .saturn, .graha(.saturn)), MedalDesign(.petals(6), .gold, .jupiter, .graha(.jupiter)), MedalDesign(.dial(8), .copper, .moon, .number(100)), MedalDesign(.star(5), .silver, .mars, .graha(.mars)), MedalDesign(.petals(8), .gold, .mercury, .graha(.mercury))], id: \.self) { SmallMedal(design: $0, size: 170).frame(maxWidth: .infinity) }
+                    }
+                    .padding(.top, 20).settles(1)
+                } else { ProgressView().controlSize(.large).frame(maxWidth: .infinity, minHeight: 300) }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func lead(_ award: Award) -> some View {
