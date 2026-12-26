@@ -79,10 +79,15 @@ The first launch is a full-screen hello. It shows what you get, then asks for yo
 
 ![Settings](docs/settings.jpg)
 
-- **Several screens?** Choose which one gets the notch, or put it on all of them.
-- **No notch?** On a screen without one it can be a floating pill, a drawn notch, or hidden until you point at the top edge.
-- **Extras:** music, speakers and AirPlay, volume and brightness, battery, calendar, shelf and AirDrop, mirror, stay awake.
-- **Why this exists:** the astronomy that holds up, the tests astrology failed, and why a daily pause may still help.
+Settings is part of the app, not a list beside it. Five places share one sky, and the Moon in it is today's real Moon.
+
+- **Home:** your day in a sentence, what the clock says right now, the next seven days, and the way into your report.
+- **Discover:** a guided tour with seven stops. Turn a planet, open the notch, add an extra to a sample one.
+- **The notch:** a Mac you can try. Point at its notch and it opens the way yours will. Several screens? Choose one or all. No notch? A floating pill, a drawn notch, or hidden until you point at the top edge.
+- **Extras:** music, speakers and AirPlay, volume and brightness, battery, calendar, shelf and AirDrop, mirror, stay awake. All off until you press one.
+- **You:** birth details, your city, the calendar the notch speaks, how your chart is drawn, a note at sunrise.
+
+Under Discover, "Why this exists" has the astronomy that holds up, the tests astrology failed, and why a daily pause may still help.
 
 The controls are native SwiftUI with Liquid Glass on macOS 26, and frosted material before that. The Moon is a small Metal shader that stops drawing when it stops moving.
 

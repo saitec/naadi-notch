@@ -39,7 +39,11 @@ swift run --package-path Packages/NaadiKit naadi-snapshots places pune   # try t
 
 - Plain English by default. Only the name நாடி stays in Tamil. Other scripts appear only when chosen in Settings.
 - Apple's system colours, from `Ink.swift`. No made-up greys or gradients.
-- System controls first (`Form`, `NavigationSplitView`, `Toggle`, `Picker`), and glass from `Glass.swift` for what floats. Never glass on glass.
+- System controls first (`Form`, `Toggle`, `Picker`), and glass from `Glass.swift` for what floats. Never glass on glass.
+- Settings has three layers, all in `Studio.swift`: the sky, panes (`.pane()`), and one sheet that grows out of the pane pressed (`Door` and `Room`). On a pane or a sheet, buttons are solid (`Quiet`).
+- Show what a preference changes instead of describing it. A new one is a `SwitchTile` or a `Pick`, not a row in a list.
+- Motion comes from `Glide`. Switches and pages are near instant; only sheets, the tour and the Moon take their time. Everything has a Reduce Motion version.
+- An `Offer` appears on Discover only, with its price in full. The app has none today. Never add a made-up one.
 - The report is one scroll. A new chapter is a case in `ReportChapter` and a view in `ReportChapters.swift`; charts go in `ReportCharts.swift`.
 
 ## Things that behave oddly

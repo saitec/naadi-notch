@@ -276,6 +276,30 @@ public struct ChartPage: View {
 
 // MARK: - Tactical
 
+/// Go, wait or clear: what the clock says right now, and until when.
+struct Moment {
+    /// The window running now. One to avoid comes before one to use.
+    let running: Muhurta?
+    /// The next one to avoid.
+    let next: Muhurta?
+    let until: Date
+    /// How much of it is left, 1 to 0.
+    let left: Double
+
+    init(_ reading: DayReading, at now: Date) {
+        let key = reading.panchang.muhurtas.filter(\.kind.isOnDial), active = key.filter { $0.window.contains(now) }
+        running = active.first { !$0.kind.isGood } ?? active.first
+        next = key.filter { !$0.kind.isGood && $0.window.start > now }.min { $0.window.start < $1.window.start }
+        until = running?.window.end ?? next?.window.start ?? reading.panchang.nextSunrise
+        let from = running?.window.start ?? key.filter { $0.window.end <= now }.map(\.window.end).max() ?? reading.panchang.sunrise
+        left = until.timeIntervalSince(now) / max(until.timeIntervalSince(from), 1)
+    }
+
+    var word: String { running.map { $0.kind.isGood ? "Go" : "Wait" } ?? "Clear" }
+    var colour: Color { running.map { $0.kind.isGood ? Ink.good : Ink.bad } ?? Ink.good }
+    var advice: String { running?.kind.advice ?? next.map { "Free until \($0.kind.name)" } ?? "Free until sunrise" }
+}
+
 struct TacticalPage: View {
     let reading: DayReading
     let now: Date
@@ -334,19 +358,14 @@ struct TacticalPage: View {
     }
 
     private var status: some View {
-        let active = key.filter { $0.window.contains(now) }
-        let current = active.first { !$0.kind.isGood } ?? active.first
-        let next = key.filter { !$0.kind.isGood && $0.window.start > now }.min { $0.window.start < $1.window.start }
-        let colour = current.map { $0.kind.isGood ? Ink.good : Ink.bad } ?? Ink.good
-        let until = current?.window.end ?? next?.window.start ?? reading.panchang.nextSunrise
-        let from = current?.window.start ?? key.filter { $0.window.end <= now }.map(\.window.end).max() ?? reading.panchang.sunrise
-        return RingGauge(value: until.timeIntervalSince(now) / max(until.timeIntervalSince(from), 1), colour: colour, size: NotchGrid.picture) {
+        let moment = Moment(reading, at: now), clock = Clock(reading.panchang)
+        return RingGauge(value: moment.left, colour: moment.colour, size: NotchGrid.picture) {
             VStack(spacing: 0) {
-                Text(current.map { $0.kind.isGood ? "Go" : "Wait" } ?? "Clear").font(.system(size: 22, weight: .bold))
-                Text(Self.span(until.timeIntervalSince(now))).font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.soft).monospacedDigit()
+                Text(moment.word).font(.system(size: 22, weight: .bold))
+                Text(Self.span(moment.until.timeIntervalSince(now))).font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.soft).monospacedDigit()
             }
         }
-        .help(current.map { "\($0.kind.name) until \(Clock(reading.panchang).time($0.window.end)). \($0.kind.advice)." } ?? next.map { "Clear until \($0.kind.name)" } ?? "Clear until sunrise")
+        .help(moment.running.map { "\($0.kind.name) until \(clock.time($0.window.end)). \($0.kind.advice)." } ?? moment.next.map { "Clear until \($0.kind.name)" } ?? "Clear until sunrise")
     }
 
     static func span(_ seconds: TimeInterval) -> String {

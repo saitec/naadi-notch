@@ -194,15 +194,16 @@ private struct Opening: View {
         let gap = (chart.longitudes[.moon]! - chart.longitudes[.sun]! + 360).truncatingRemainder(dividingBy: 360)
         // The Moon shrinks where it is, then goes to its own place among the others.
         let own = spot(.moon, chart.longitudes, start, ring), small = ring * 0.072 / (moon * 0.8), middling = 0.34
+        let size: CGFloat = (1 - (1 - middling) * back) * (1 - home) + small * home, wheelSize: CGFloat = 1.5 - 0.5 * out, below: CGFloat = own.y + ring * 0.052
         return ZStack {
             // The wheel stands a little above the middle, clear of the words under it.
             ZStack {
-                wheel(ring).opacity(out).scaleEffect(1.5 - 0.5 * out)
+                wheel(ring).opacity(out).scaleEffect(wheelSize)
                 VStack(spacing: 5) { Circle().fill(.white).frame(width: 7, height: 7); Text("You").font(.system(size: 13, weight: .semibold)) }.offset(y: 11).opacity(home)
                 ForEach(Graha.allCases.filter { $0 != .moon }, id: \.self) { planet($0, chart.longitudes, start, ring, out) }
-                Text("Moon").font(.system(size: 11, weight: .medium)).foregroundStyle(Ink.soft).offset(x: own.x, y: own.y + ring * 0.052).opacity(done)
+                Text("Moon").font(.system(size: 11, weight: .medium)).foregroundStyle(Ink.soft).offset(x: own.x, y: below).opacity(done)
                 Sphere(elongation: gap, arrives: true).frame(width: moon, height: moon)
-                    .scaleEffect((1 - (1 - middling) * back) * (1 - home) + small * home).offset(x: own.x * home, y: own.y * home)
+                    .scaleEffect(size).offset(x: own.x * home, y: own.y * home)
             }
             .offset(y: -height * 0.07)
             VStack(spacing: 8) {

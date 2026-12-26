@@ -149,7 +149,7 @@ struct Cosmos: View {
 }
 
 /// Fixed points of light, the same every time.
-private struct Stars: View {
+struct Stars: View {
     let seed: UInt64
     let count: Int
     let size: CGFloat

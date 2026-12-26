@@ -193,10 +193,7 @@ struct PointsGrid: View {
                 GridRow {
                     HStack(spacing: 8) { SmallSphere(graha: graha, size: 20); Text(graha.english).font(.system(size: 13, weight: .medium)); Spacer(minLength: 0) }.frame(width: 92)
                     ForEach(0..<12, id: \.self) { house in
-                        let n = depth.points[graha]![(first + house) % 12]
-                        RoundedRectangle(cornerRadius: 8, style: .continuous).fill(graha.tint.opacity(progress * (0.06 + 0.94 * pow(Double(n) / 8, 1.5))))
-                            .overlay { Text("\(n)").font(.system(size: 13, weight: .semibold)).monospacedDigit().foregroundStyle(n >= 7 || (graha == .moon && n > 5) ? Color.black.opacity(0.8) : Ink.words) }
-                            .frame(height: 36).help("\(graha.english) has \(n) of 8 points in your \((house + 1).ordinal) house")
+                        cell(graha, house)
                     }
                 }
             }
@@ -207,6 +204,14 @@ struct PointsGrid: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Points of the seven planets in the twelve houses")
+    }
+
+    private func cell(_ graha: Graha, _ house: Int) -> some View {
+        let n = depth.points[graha]![(first + house) % 12]
+        let light: Double = progress * (0.06 + 0.94 * pow(Double(n) / 8, 1.5)), dark = n >= 7 || (graha == .moon && n > 5)
+        return RoundedRectangle(cornerRadius: 8, style: .continuous).fill(graha.tint.opacity(light))
+            .overlay { Text("\(n)").font(.system(size: 13, weight: .semibold)).monospacedDigit().foregroundStyle(dark ? Color.black.opacity(0.8) : Ink.words) }
+            .frame(height: 36).help("\(graha.english) has \(n) of 8 points in your \((house + 1).ordinal) house")
     }
 }
 

@@ -121,8 +121,20 @@ func run() throws {
                   Extra("speakers", icon: "airplayaudio", title: "Speakers and AirPlay", line: "Switch where the sound goes, from the notch.", isOn: .constant(true)),
                   Extra("levels", icon: "speaker.wave.2.fill", title: "Volume and brightness", line: "Shows them in the notch, not over your work.", asks: "Asks for Accessibility", isOn: .constant(false)),
                   Extra("battery", icon: "battery.75percent", title: "Battery", line: "Your charge, and a word when you plug in.", isOn: .constant(false))]
-    for (page, height) in [(SettingsPage.you, 1250.0), (.notch, 1500), (.extras, 1000), (.sky, 900), (.about, 6900)] {
-        try render(SettingsPages(store: store, page: page, notch: options, extras: extras, version: "1.0", openReport: {}, quit: {}).frame(width: 980, height: height).background(Color(nsColor: .windowBackgroundColor)), "settings-\(page)", folder, wait: 1)
+    let offer = Offer("sample", icon: "sparkles", title: "A sample offer", line: "Only in this picture. The app has none.", points: [("heart.fill", "One thing you would get"), ("calendar", "And another")], price: "Sample price", button: "Sample", act: {})
+    func settings(_ store: NaadiStore, _ page: SettingsPage, offers: [Offer] = []) -> SettingsPages {
+        SettingsPages(store: store, page: page, notch: options, extras: extras, offers: offers, version: "1.0", openReport: {}, quit: {})
+    }
+    for (page, height) in [(SettingsPage.home, 1180.0), (.discover, 1420), (.notch, 1180), (.extras, 840), (.you, 1260)] {
+        try render(settings(store, page).frame(width: 980, height: height).background(.black), "settings-\(page)", folder, wait: 1.5)
+    }
+    try render(settings(store, .home).frame(width: 860, height: 560).background(.black), "settings-small", folder, wait: 1.5)
+    try render(settings(store, .discover, offers: [offer]).frame(width: 980, height: 1620).background(.black), "settings-offer", folder, wait: 1.5)
+    let nobody = NaadiStore(defaults: UserDefaults(suiteName: suite + ".empty")!, live: false)
+    try render(settings(nobody, .home).frame(width: 980, height: 760).background(.black), "settings-empty", folder, wait: 1.5)
+    try render(settings(nobody, .you).frame(width: 980, height: 1200).background(.black), "settings-empty-you", folder, wait: 1.5)
+    for name in ["birth", "stars", "science", "sample"] + (0..<7).map({ "tour-\($0)" }) {
+        try render(settings(store, .discover, offers: [offer]).showing(name).frame(width: 980, height: 760).background(.black), "settings-sheet-\(name)", folder, wait: 1.5)
     }
     // The real settings window, title bar and all, off the edge of the screen.
     if CommandLine.arguments.count < 3 || CommandLine.arguments.dropFirst(2).contains(where: { "window-settings".hasPrefix($0) }) {
@@ -139,6 +151,72 @@ func run() throws {
         try bitmap.representation(using: .png, properties: [:])!.write(to: folder.appendingPathComponent("window-settings.png"))
         print("window-settings \(window.title) \(window.frame.size) toolbar items: \(window.toolbar?.items.count ?? -1)")
         window.close()
+    }
+    // Only when asked for by name: the window on a real screen, with real glass, pressed and photographed.
+    if CommandLine.arguments.dropFirst(2).contains("live") {
+        func shoot(_ window: NSWindow, _ name: String) {
+            let camera = Process()
+            camera.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            camera.arguments = ["-x", "-o", "-l\(window.windowNumber)", folder.appendingPathComponent(name + ".png").path]
+            try? camera.run()
+            camera.waitUntilExit()
+            print(name, camera.terminationStatus)
+        }
+        func press(_ window: NSWindow, _ x: CGFloat, _ y: CGFloat) {
+            let at = NSPoint(x: x, y: window.frame.height - y)
+            for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                window.sendEvent(NSEvent.mouseEvent(with: kind, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.03))
+            }
+        }
+        /// Pictures while something moves: the camera is slower than the motion, so several go off at once.
+        func burst(_ window: NSWindow, _ name: String) {
+            var cameras: [Process] = []
+            for i in 0..<8 {
+                let camera = Process()
+                camera.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+                camera.arguments = ["-x", "-o", "-l\(window.windowNumber)", folder.appendingPathComponent("\(name)-\(i).png").path]
+                try? camera.run()
+                cameras.append(camera)
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+            }
+            while cameras.contains(where: \.isRunning) { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05)) }
+        }
+        let screen = NSWorkspace.shared
+        print("reduce transparency \(screen.accessibilityDisplayShouldReduceTransparency), reduce motion \(screen.accessibilityDisplayShouldReduceMotion)")
+        NSApplication.shared.setActivationPolicy(.regular)
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        for page in SettingsPage.allCases {
+            let window = NSWindow(contentRect: NSRect(x: 20, y: 20, width: 980, height: 700), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.appearance = NSAppearance(named: .darkAqua)
+            window.title = "Settings"
+            window.dressForSettings(settings(store, page))
+            window.makeKeyAndOrderFront(nil)
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 2.5))
+            shoot(window, "live-\(page)")
+            if page == .discover {
+                press(window, 300, 300)
+                burst(window, "live-opening")
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 2))
+                shoot(window, "live-tour")
+                window.sendEvent(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53)!)
+                burst(window, "live-closing")
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 1))
+                shoot(window, "live-closed")
+            }
+            if page == .notch {
+                press(window, 490, 210)
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 1))
+                shoot(window, "live-notch-open")
+            }
+            if page == .home, let turn = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -260, wheel2: 0, wheel3: 0), let event = NSEvent(cgEvent: turn) {
+                window.contentView?.hitTest(NSPoint(x: 490, y: 300))?.scrollWheel(with: event)
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 1))
+                shoot(window, "live-home-scrolled")
+            }
+            window.close()
+        }
     }
     try render(HStack(spacing: 0) { ForEach(Graha.allCases, id: \.self) { Sphere($0, elongation: 110).frame(width: 220, height: 220) } }.background(.black), "planets", folder)
     // Longest text the pages have to hold, on a Chandrashtama night.
