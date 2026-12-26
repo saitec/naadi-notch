@@ -1,0 +1,109 @@
+planet|house|verse|flags|text
+sun|1|8.1|o|Sparse hair, a tall lean build and a proud, quick temper. The person is brave but impatient, and slow to start work.
+sun|2|8.2||Learning, modesty and money come with difficulty, and speech may stumble.
+sun|3|8.2||Strength, courage, wealth and an open hand, though relations with one's own family can turn hostile.
+sun|4|8.2||Home comforts, land, friends and family support run short. The person serves the state and spends the family inheritance.
+sun|5|8.3|o|Intelligent and drawn to forests and wild places, though happiness and money come less easily.
+sun|6|8.3||One of the Sun's best seats: fame, good qualities, wealth and victory over rivals, with the standing of a ruler.
+sun|7|8.3|o|Friction with those in authority, a wandering life and moments of humiliation are what this placement warns of.
+sun|8|8.3|o|Money and friends can slip away here, so the placement is read as a call for care with both.
+sun|9|8.4|o|Family and children around, with deep respect for the gods and for the learned.
+sun|10|8.4||Children, vehicles, praise, intelligence, wealth, strength and fame. The person rises to a ruler's standing.
+sun|11|8.4|o|Great wealth, high rank and a life without much sorrow.
+sun|12|8.4|o|Relations with the father are strained, and money is hard to hold on to.
+moon|1|8.5|o|With a waxing Moon: a strong body, courage, influence and wealth. With a waning Moon, the verse says the results turn the other way.
+moon|2|8.5|o|Wealth, wide learning and gentle speech, with a love of life's pleasures.
+moon|3|8.5|o|Brothers and sisters, strength and influence, but also a very tight hand with money.
+moon|4|8.6||Happy, generous and well known, with good friends, vehicles and a taste for comfort.
+moon|5|8.6||A sharp mind, a gentle way of walking, good children and a rise to a minister's post.
+moon|6|8.6|o|Learning is hard won here, and the person has to live through some humiliation.
+moon|7|8.6||Pleasant to look at, graceful, and loved by an attractive partner.
+moon|8|8.7|uo|The eighth house turns the Moon's feelings inward, towards private and hidden matters.
+moon|9|8.7||Prosperity, virtue, children and victory. Undertakings succeed right from the start.
+moon|10|8.7||Does good work, helps good people and finds success in what is begun.
+moon|11|8.7|o|High-minded, with wealth, children and people to help with the work.
+moon|12|8.7||Others may turn unfriendly. The verse warns of sorrow, insult and a strong pull towards laziness.
+mars|1|8.8|o|Adventurous and daring, with a hard edge that can come across as cruel.
+mars|2|8.8|o|Learning and wealth are slow to come, and the person may end up leaning on the wrong company.
+mars|3|8.8|o|Good qualities, wealth, courage and happiness. Nobody finds this person easy to defeat.
+mars|4|8.8|o|Friends, land, home, vehicles and everyday happiness are harder to secure with Mars here.
+mars|5|8.9|o|Many ups and downs, some unhappiness, and a habit of speaking behind others' backs.
+mars|6|8.9||Wealth, fame and victory over opponents, with the power of a ruler and strong passions.
+mars|7|8.9|o|Restless travel on the road and a pull towards acts that are not quite proper.
+mars|8|8.9|o|Money runs short and public opinion can turn harsh, so patience matters here.
+mars|9|8.10|o|Friendly with those in power, yet disliked by others around.
+mars|10|8.10||A commanding figure: tough, generous, and praised by important people.
+mars|11|8.10||Riches, happiness, courage and good character, with very little sorrow.
+mars|12|8.10|o|The verse warns of a harsh streak and of speaking ill of others.
+mercury|1|8.11|o|Speaks sweetly and cleverly, has a sharp wit, and knows many branches of learning.
+mercury|2|8.11||Earns wealth through personal talent. A poet, sincere and charming in speech, who eats well.
+mercury|3|8.11|o|Brave, with good brothers and sisters, though tiredness and low spirits come along too.
+mercury|4|8.11||Learned and witty, with friends, land, grain, wealth and plenty to enjoy.
+mercury|5|8.12||Learned, happy and courageous, with several children and a knowledge of mantras.
+mercury|6|8.12||Arguments bring out anger and harsh words, and laziness creeps in, yet rivals lose their power.
+mercury|7|8.12||Learned, beautifully dressed and dignified, and marries into wealth.
+mercury|8|8.12|o|Widely famous. Supports the family, and holds the place of a lord or commander.
+mercury|9|8.13||Learned, wealthy, well behaved and religious. Speaks very well and knows a little of everything.
+mercury|10|8.13||Succeeds in whatever is started. Learned, strong, clever, happy, truthful and given to good deeds.
+mercury|11|8.13|o|Truthful, very rich and happy, with helpers to call on.
+mercury|12|8.13||The verse warns of sorrow, little learning, humiliation and a lack of drive.
+jupiter|1|8.14|o|Handsome, fortunate and fearless, and blessed with children.
+jupiter|2|8.14||Speaks well, knows good food, and has a lovely face, wealth and learning.
+jupiter|3|8.14||Tight with money, treated with little respect and prone to doing wrong, but with a well-known brother.
+jupiter|4|8.14||Lives happily with mother, friends, family and helpers around, and the house well stocked.
+jupiter|5|8.15||Very intelligent, and an adviser to rulers, though children bring some worry.
+jupiter|6|8.15||Slow to act and sometimes slighted, yet defeats rivals and is clever with mantras.
+jupiter|7|8.15||A good marriage and children. Warm by nature and even more generous than the father.
+jupiter|8|8.15|o|Money is tight, and the person earns a living by serving others.
+jupiter|9|8.16||A famous minister with wealth and children, always keen to do something virtuous.
+jupiter|10|8.16||Walks the right path, is known for good qualities, grows very rich and has a ruler's friendship.
+jupiter|11|8.16|o|Wealthy and fearless, with vehicles and a small number of children.
+jupiter|12|8.16|o|The verse warns of being disliked, of harsh words, idleness and working under others.
+venus|1|8.17|o|A healthy, beautiful body and a happy nature.
+venus|2|8.17||A poet, with riches of many different kinds.
+venus|3|8.17|o|Little happiness or popularity, tight money, and a habit of holding on to what there is.
+venus|4|8.17||Good vehicles, a fine house, jewels, clothes, perfumes and the rest of life's comforts.
+venus|5|8.18||Immense wealth, real wisdom and children, and a readiness to protect other people.
+venus|6|8.18|o|No enemies to speak of, but no riches either, and some sadness.
+venus|7|8.18|o|Marriage and wealth both feature strongly in this placement.
+venus|8|8.18|o|Riches and authority over land, which is a kind result for the eighth house.
+venus|9|8.19||A loving family, friends and children, and prosperity that comes through the favour of those in power.
+venus|10|8.19||Widely known, with good friends, high position and work that brings happiness.
+venus|11|8.19|o|Rich, with many comforts and an enjoyment of good company.
+venus|12|8.19|o|Pleasure, wealth and splendour, an unusually good result for the twelfth house.
+saturn|1|8.20||In its exalted or own sign, equal to a king or the head of a city. In other signs, early hardship, poverty and sluggishness.
+saturn|2|8.21|o|Money is short at first, but later life in another country brings vehicles, wealth and other comforts.
+saturn|3|8.21||Very intelligent, generous and happily married, though inactive and at times weighed down by sorrow.
+saturn|4|8.22|o|Happiness, home and vehicles are hard to come by while young.
+saturn|5|8.22|o|Wandering, confusion and lost wealth. The verse also warns of holding ill will.
+saturn|6|8.22||Eats heartily, has wealth and self-respect, and can be very stubborn. Rivals may get the upper hand.
+saturn|7|8.22|o|Tight money, wandering and distress, with marriage needing extra care.
+saturn|8|8.23|o|Money is scarce, the temper is hard, and friends may look down on the person.
+saturn|9|8.24|o|Luck, wealth and religious merit are thin, and good conduct takes effort.
+saturn|10|8.24||A ruler or a ruler's minister, tied to farming, brave, rich and famous.
+saturn|11|8.24|o|Wealth that lasts, a good steady income, and real courage.
+saturn|12|8.24|o|The verse warns of rudeness, poverty and dull judgement, and of being pushed out by rivals.
+rahu|1|8.25|o|Wealth and personal strength come with this placement, says the verse.
+rahu|2|8.25|o|Speech can be evasive, but the heart is tender. Quick to anger, happy, and gains wealth through those in power.
+rahu|3|8.25|o|Proud, strong-willed and wealthy, but at odds with brothers and sisters.
+rahu|4|8.25|o|Foolish choices cause sorrow. There are friends, and happiness that comes only now and then.
+rahu|5|8.26|o|A hard heart is the main warning attached to this placement.
+rahu|6|8.26|o|Wealthy, though troubled by rivals or by difficult planetary influences.
+rahu|7|8.26|o|Money slips away, partners may be apart, and the person grows headstrong and foolish.
+rahu|8|8.26|o|Actions that are not quite clean are the warning given for this placement.
+rahu|9|8.27||Likes to contradict. Leads a clan, village or town, but does not always act rightly.
+rahu|10|8.27||Famous and fearless, busy with other people's affairs, but doing few good deeds.
+rahu|11|8.27|o|Prosperous, with only a small number of children.
+rahu|12|8.27|o|Spends a lot, and is drawn to doing wrong in secret.
+ketu|1|8.28|o|Unhappy and ungrateful by turns, given to gossip, losing position and mixing with the wrong people.
+ketu|2|8.28|o|Learning and money fall short, speech is rough, and the person depends on food from others.
+ketu|3|8.29|o|Strength, wealth and fame, with a happy home life and good food.
+ketu|4|8.29|o|Land, vehicles and comfort are lost. The person leaves home and lives abroad on someone else's kindness.
+ketu|5|8.30|o|The mind turns to unkind thoughts, and inner fears cause trouble.
+ketu|6|8.30||Generous, with the best qualities. Lasting fame, firmness, high authority, defeated rivals and wishes fulfilled.
+ketu|7|8.31|o|Disrespect from others is the main warning attached to this placement.
+ketu|8|8.31|o|Separation from close friends, quarrels, and disappointment in what is attempted.
+ketu|9|8.32|o|Luck and money are weak, good people get criticised, and the right path is easily lost.
+ketu|10|8.32|o|Obstacles stand in the way of good work, yet the person is energetic, bold and widely famous.
+ketu|11|8.33||Saves money, has many good qualities, enjoys life, finds good things easily and gets what is needed.
+ketu|12|8.33|o|Wealth goes on unworthy things, and wrongs are done quietly.

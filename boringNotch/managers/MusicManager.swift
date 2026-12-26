@@ -73,11 +73,24 @@ class MusicManager: ObservableObject {
         // Listen for changes to the default controller preference
         NotificationCenter.default.publisher(for: Notification.Name.mediaControllerChanged)
             .sink { [weak self] _ in
-                self?.setActiveControllerBasedOnPreference()
+                if Defaults[.musicExtra] { self?.setActiveControllerBasedOnPreference() }
             }
             .store(in: &cancellables)
 
-        // Initialize deprecation check asynchronously
+        // Music is an extra: nothing below runs until it is turned on.
+        Defaults.publisher(.musicExtra)
+            .map(\.newValue).removeDuplicates().receive(on: DispatchQueue.main)
+            .sink { [weak self] on in on ? self?.start() : self?.stop() }
+            .store(in: &cancellables)
+    }
+
+    private func stop() {
+        controllerCancellables.removeAll()
+        activeController = nil
+        (isPlaying, isPlayerIdle) = (false, true)
+    }
+
+    private func start() {
         Task { @MainActor in
             do {
                 self.isNowPlayingDeprecated = try await self.mediaChecker.checkDeprecationStatus()
@@ -88,6 +101,7 @@ class MusicManager: ObservableObject {
             }
             
             // Initialize the active controller after deprecation check
+            guard Defaults[.musicExtra] else { return }
             self.setActiveControllerBasedOnPreference()
         }
     }

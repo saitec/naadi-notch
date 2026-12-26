@@ -1,0 +1,28 @@
+index|deity|symbol|gana|yoni|nadi|verse|flags|text
+0|Ashvini Kumaras|Horse's head|Deva|Horse|Adi|16.1||Fond of ornaments, good-looking and well liked. Clever at work and intelligent.
+1|Yama|Yoni (womb)|Manushya|Elephant|Madhya|16.1|o|Finishes what is started. Truthful, capable and happy, with little sorrow.
+2|Agni|Razor or flame|Rakshasa|Sheep|Antya|16.2|o|A hearty eater, bright in appearance and widely famous.
+3|Prajapati (Brahma)|Cart|Manushya|Serpent|Antya|16.2||Truthful, clean and sweet in speech, with steady views and a lovely appearance.
+4|Soma (Moon)|Deer's head|Deva|Serpent|Madhya|16.3|o|Changeable and a little timid, but sharp, well spoken, hard-working and wealthy.
+5|Rudra|Teardrop|Manushya|Dog|Adi|16.3||Proud and hot-tempered. The verse warns of insincerity, ingratitude and making mischief.
+6|Aditi|Quiver of arrows|Deva|Cat|Adi|16.4|o|Self-controlled, happy and good-natured. Easily contented, though sometimes slow to understand.
+7|Brihaspati|Cow's udder|Deva|Sheep|Madhya|16.5||Calm and popular, with learning and wealth, and drawn to good works.
+8|Sarpa (serpents)|Coiled serpent|Rakshasa|Cat|Antya|16.5||Keeps things close. The verse warns of insincerity, ingratitude and deceiving others.
+9|Pitris (ancestors)|Throne|Rakshasa|Rat|Antya|16.6||Wealthy, with many helpers. Enjoys life, honours gods and ancestors, and works very hard.
+10|Bhaga|Front legs of a bed|Manushya|Rat|Madhya|16.6||Speaks sweetly, gives freely and looks radiant. Loves to wander, and is loyal to the ruler.
+11|Aryaman|Back legs of a bed|Manushya|Cow|Adi|16.7||Popular with everyone. Earns through learning, and lives in comfort and happiness.
+12|Savitar|Hand|Deva|Buffalo|Adi|16.7|o|Active and full of ideas, but bold to the point of shamelessness, and not very merciful.
+13|Tvashtar|Bright jewel|Rakshasa|Tiger|Madhya|16.8||Wears colourful clothes and flowers, and has beautiful eyes and limbs.
+14|Vayu|Young shoot in the wind|Deva|Buffalo|Antya|16.8||Modest and mild, kind to others and pleasant to talk to. Clever in trade, and given to charity.
+15|Indra and Agni|Decorated gateway|Rakshasa|Tiger|Antya|16.9||Bright-looking, a clever talker and good at earning, but prone to envy, greed and quarrels.
+16|Mitra|Lotus|Deva|Deer|Madhya|16.9||Wealthy, living in foreign lands and often on the move. Cannot bear hunger.
+17|Indra|Round amulet|Rakshasa|Deer|Adi|16.10||Has only a few friends, but is contented and virtuous. The temper is quick.
+18|Nirriti|Bunch of roots|Rakshasa|Dog|Adi|16.10||Proud, wealthy and happy, gentle towards others and firm in mind. Lives in some luxury.
+19|Apas (waters)|Hand fan|Manushya|Monkey|Madhya|16.11|o|Proud, and a firm and loyal friend. The verse also promises a pleasant marriage.
+20|Vishvedevas|Elephant's tusk|Manushya|Mongoose|Antya|16.11||Well behaved and righteous, with many friends. Grateful, and returns favours. Liked by all.
+21|Vishnu|Ear|Deva|Monkey|Antya|16.12|o|Learned, prosperous and wealthy, with a name that travels far.
+22|Vasus|Drum|Rakshasa|Lion|Madhya|16.12||Generous, wealthy and brave, and fond of music, though greedy for more.
+23|Varuna|Empty circle|Rakshasa|Horse|Adi|16.13||Truthful and daring, independent and hard to win over. Defeats rivals, but knows some misfortune.
+24|Aja Ekapada|Front legs of a cot|Manushya|Lion|Adi|16.13|o|Knows some sorrow. Clever at earning and clear in speech, wealthy but tight-fisted.
+25|Ahir Budhnya|Back legs of a cot|Manushya|Cow|Madhya|16.14||A capable speaker, happy and virtuous, with children. Overcomes rivals.
+26|Pushan|Fish|Deva|Elephant|Antya|16.14||Well-formed and liked by all. Brave, clean in habits, learned and wealthy.

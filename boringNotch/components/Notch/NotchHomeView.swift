@@ -441,11 +441,16 @@ struct NotchHomeView: View {
 
     private var mainContent: some View {
         HStack(alignment: .top, spacing: (shouldShowCamera && Defaults[.showCalendar]) ? 10 : 15) {
-            MusicPlayerView(albumArtNamespace: albumArtNamespace)
+            if Defaults[.musicExtra] {
+                MusicPlayerView(albumArtNamespace: albumArtNamespace)
+            } else if !Defaults[.showCalendar], !shouldShowCamera {
+                Button { vm.toggleCameraPreview() } label: { Label("Open the mirror", systemImage: "web.camera").font(.system(size: 17, weight: .semibold)) }
+                    .buttonStyle(.plain).frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
 
             if Defaults[.showCalendar] {
                 CalendarView()
-                    .frame(width: shouldShowCamera ? 170 : 215)
+                    .frame(maxWidth: Defaults[.musicExtra] ? (shouldShowCamera ? 170 : 215) : .infinity)
                     .onHover { isHovering in
                         vm.isHoveringCalendar = isHovering
                     }

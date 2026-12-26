@@ -16,7 +16,11 @@ import UserNotifications
 public final class NaadiStore: ObservableObject {
     public static let shared = NaadiStore()
 
-    @Published public private(set) var reading: DayReading?
+    @Published public private(set) var reading: DayReading? {
+        didSet { if reading?.chart.longitudes != analysis?.chart.longitudes { analysis = reading.map { ChartAnalysis($0.chart) } } }
+    }
+    /// The birth chart read whole, for the report.
+    public private(set) var analysis: ChartAnalysis?
     @Published public private(set) var errorText: String?
     /// Ticks twice a minute while the app runs, so "now" markers move.
     @Published public private(set) var now = Date()
@@ -25,6 +29,10 @@ public final class NaadiStore: ObservableObject {
     /// Where the person is today. Sunrise, and so the whole day, depends on it.
     @Published public var place: Place? { didSet { save(place, "naadi.place"); refresh(force: true) } }
     @Published public var ayanamsa: Ayanamsa { didSet { save(ayanamsa, "naadi.ayanamsa"); refresh(force: true) } }
+    /// Tamil or Hindi: names, script and calendar.
+    @Published public var tradition: Tradition { didSet { save(tradition, "naadi.tradition") } }
+    /// Drawn the southern or the northern way. Follows the tradition until picked.
+    @Published public var chartStyle: ChartStyle { didSet { save(chartStyle, "naadi.chartStyle") } }
     @Published public var isDefaultTab: Bool { didSet { defaults.set(isDefaultTab, forKey: "naadi.defaultTab") } }
     @Published public var showWhenClosed: Bool { didSet { defaults.set(showWhenClosed, forKey: "naadi.closed") } }
     @Published public private(set) var morningNote: Bool { didSet { defaults.set(morningNote, forKey: "naadi.morningNote") } }
@@ -41,6 +49,9 @@ public final class NaadiStore: ObservableObject {
         birth = load("naadi.birth")
         place = load("naadi.place")
         ayanamsa = load("naadi.ayanamsa") ?? .lahiri
+        let tradition = load("naadi.tradition") ?? Tradition.tamil
+        self.tradition = tradition
+        chartStyle = load("naadi.chartStyle") ?? tradition.chart
         isDefaultTab = defaults.object(forKey: "naadi.defaultTab") as? Bool ?? true
         showWhenClosed = defaults.object(forKey: "naadi.closed") as? Bool ?? true
         morningNote = defaults.bool(forKey: "naadi.morningNote")
@@ -60,6 +71,12 @@ public final class NaadiStore: ObservableObject {
 
     private func save<T: Encodable>(_ value: T?, _ key: String) {
         defaults.set(value.flatMap { try? JSONEncoder().encode($0) }, forKey: key)
+    }
+
+    /// Changes the words and the calendar, and the chart with them.
+    public func use(_ tradition: Tradition) {
+        self.tradition = tradition
+        chartStyle = tradition.chart
     }
 
     public var todayPlace: Place? { place ?? birth?.place }

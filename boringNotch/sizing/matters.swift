@@ -12,6 +12,8 @@ import SwiftUI
 let downloadSneakSize: CGSize = .init(width: 65, height: 1)
 let batterySneakSize: CGSize = .init(width: 160, height: 1)
 
+/// Air between a pill and the top of the screen.
+let pillGap: (closed: CGFloat, open: CGFloat) = (closed: 2, open: 6)
 let shadowPadding: CGFloat = 20
 let openNotchSize: CGSize = .init(width: 640, height: 190)
 let windowSize: CGSize = .init(width: openNotchSize.width, height: openNotchSize.height + shadowPadding)
@@ -69,7 +71,13 @@ enum MusicPlayerImageSizes {
             // This is a display WITHOUT a notch - use non-notch height settings
             notchHeight = Defaults[.nonNotchHeight]
             if Defaults[.nonNotchHeightMode] == .matchMenuBar {
-                notchHeight = screen.frame.maxY - screen.visibleFrame.maxY
+                // Nothing to match when the menu bar hides itself.
+                notchHeight = max(24, screen.frame.maxY - screen.visibleFrame.maxY)
+            }
+            switch Defaults[.noNotchLook] {
+            case .pill: (notchWidth, notchHeight) = (116, notchHeight - pillGap.closed)
+            case .notch: break
+            case .hidden: notchHeight = 0
             }
         }
     }

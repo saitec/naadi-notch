@@ -1,0 +1,109 @@
+planet|house|flags|text|remedy
+sun|1|o|Fond of building places of worship and wells for the public; steady income, often from government, and money earned honestly keeps growing.|Provide a hand pump for water at the ancestral home.
+sun|2|o|Self-reliant, skilled with the hands and helpful to parents and relatives; generosity quiets rivals, while disputes over money and property do damage.|Avoid disputes over wealth and property.
+sun|3|o|Self-made prosperity, gains through intellectual work, and an interest in astrology and mathematics.|Keep your mother happy and seek her blessing.
+sun|4|o|Wise, kind and a good administrator with steady income; if the Sun is poorly placed, greed becomes the weakness to watch.|Give alms and food to people in need.
+sun|5|o|Progress and prosperity of family and children are supported, and official recognition is likely.|
+sun|6|o|Lucky but quick to anger; gains through government, and family progress depends on respecting ancestral customs.|Keep Ganga water in your home.
+sun|7|o|With supporting planets this can bring high office and steady income; otherwise it warns of obstacles from the government.|Look after a black cow.
+sun|8|o|Truthful, saintly and dignified, with official favour from the twenty-second year; short temper and impatience are the risk.|Avoid keeping a white cloth in the house.
+sun|9||Lucky, good-natured and always helping others, with a good family life; if weak, trouble with brothers and loss of reputation.|Avoid both extreme anger and extreme softness.
+sun|10|o|Favour from government, financial strength and the comfort of vehicles, along with a habit of being suspicious of others.|Avoid wearing blue or black clothes.
+sun|11|o|A vegetarian way of life is said to bring headship of the household and benefits from government.|Keep almonds near your bed, then offer them at a temple next day.
+sun|12|o|Business and steady income do well with supporting planets; otherwise losses through machinery and restless sleep.|Always forgive your enemies.
+moon|1|o|Soft-hearted and like the mother in nature; rises and prospers while keeping her happy and receiving her blessing.|Water the roots of a banyan tree when you can.
+moon|2|o|A strong Moon: good education that adds to fortune, a fair share of family property, and perhaps a respected teacher.|Seek the blessings of your mother and elderly women.
+moon|3|o|Very helpful for wealth; education bears good fruit, though the father's finances may tighten as learning advances.|Offer milk and water freely to guests.
+moon|4|o|Honoured, soft-hearted and brave in facing problems; spending seems to bring in more income, and good education is assured.|Keep a container filled with milk at home before starting new work.
+moon|5|o|Earns by just means and works for others' welfare; may not suit business, and does best when plans stay private.|Control your tongue and never use abusive language.
+moon|6|o|Education comes with obstacles, and a hard struggle is needed before learning pays off.|Serve milk to your father with your own hands.
+moon|7|o|Education helps in earning, cash is usually at hand, and there is talent for poetry or astrology.|Always keep your mother happy.
+moon|8|o|Education can be disturbed and inherited property may slip away; Jupiter and Saturn in the second house soften this.|Seek the blessings of elders and children.
+moon|9|o|Good conduct, a soft heart, a religious turn of mind and a love of good deeds and pilgrimage.|Serve milk to labourers.
+moon|10|o|Money flows when the second and fourth houses are empty; work linked with Saturn proves useful.|Visit places of worship.
+moon|11|o|The Moon is weakened here by Saturn and Ketu, and trades linked with Mercury may prove harmful.|Give milk generously to others.
+moon|12|o|Brings a general fear of unforeseen trouble that disturbs sleep and peace of mind, but helps matters linked with Mars.|Visit places of worship.
+mars|1|o|Good-natured and truthful, richer from the twenty-eighth year; gains through iron, wood or machinery and wins over rivals without much effort.|Avoid telling lies.
+mars|2|o|Often the eldest child or treated as one; wealth may come through the in-laws, and behaving like a humble younger sibling helps.|Ask your in-laws to arrange drinking water for the public.
+mars|3|o|Others benefit greatly from this person, who gets less in return; humility brings rewards.|Be soft-hearted, avoid arrogance and be good to your brothers.
+mars|4|o|Mars disturbs the Moon's house: peace of mind suffers, and anger and jealousy become the main obstacles.|Always keep a square piece of silver with you.
+mars|5|o|Very good results: children bring wealth and fame, and prosperity keeps growing with age.|Keep water by your bed overnight and pour it into a flower pot.
+mars|6||Courageous, adventurous and a lover of justice; gains in Mercury's trades, and the pen proves stronger than the sword.|Worship Lord Ganesha.
+mars|7||Ambitions are fulfilled, and wealth, property and family grow, unless Mercury shares the house.|Offer sweets to daughters, sisters, sisters-in-law and widows.
+mars|8||Keeps commitments without counting profit or loss, though younger brothers may face difficulty.|Offer rice, jaggery and gram at a place of worship.
+mars|9||Good in every way through the help and blessing of elders; living with brothers adds happiness, and high administrative office is possible.|Listen to your elder brother.
+mars|10||The best place for Mars: bold and capable of setting standards in society, with family fortunes rising after birth.|When boiling milk, do not let it spill onto the fire.
+mars|11||Good results: courageous and just, and usually a trader.|Keep honey in an earthen pot.
+mars|12||Mars and Jupiter both give good results here, and Rahu is said to cause no trouble.|Offer sweets to another person.
+mercury|1|o|Kind, humorous and diplomatic with administrative skill; favoured by government, with many sources of income and a gift for influencing others.|Keep away from green things.
+mercury|2||Intelligent, prosperous and able to defeat rivals and cheats, though rather self-centred.|Abstain from alcohol.
+mercury|3||Not considered good: gains may come from a brother, but little is given back, and the father's income may suffer.|Feed birds.
+mercury|4|o|Fortunate, very dear to the mother, a good trader and favoured by the government.|Wear a silver chain for peace of mind.
+mercury|5||Happy, wealthy and wise; words spoken spontaneously are said to come true.|Look after cows.
+mercury|6||Exalted: a self-made person who gains from farmland, stationery, printing or trade, and whose words carry weight.|Start important work with flowers in your hand.
+mercury|7|o|Very helpful to those they wish well; the pen is stronger than the sword, and the spouse's sister proves supportive.|Avoid speculation.
+mercury|8|o|A hard placement: effort is heavy, income may drop around ages thirty-two to thirty-four, and business losses are possible.|Keep a container of rainwater on the roof.
+mercury|9||Restless in mind and open to loss of reputation, because Mercury stands in Jupiter's house.|Avoid using the colour green.
+mercury|10||Government favour, good sources of livelihood and a knack for getting work done.|Offer rice and milk at a place of worship.
+mercury|11||Hard work may go unrewarded and a foolish decision is likely near thirty-four, yet children are well educated.|Wear a copper coin on a white thread.
+mercury|12|o|Sleep and peace of mind are disturbed; stubborn once an idea takes hold, and speculation in business proves harmful.|Take another person's advice before starting important work.
+jupiter|1|o|Prosperity comes even without much formal education; unafraid of rivals, rising through personal effort and helpful friends.|Look after cows.
+jupiter|2|o|Honour, wealth and inheritance from the father are likely, but trading in gold or jewellery works against this placement.|Fill any pits in the road in front of your house.
+jupiter|3|o|Learned and well off, with steady income from the government.|Avoid flatterers.
+jupiter|4||Exalted: influence over others' fortunes, property and official favour, with unexpected help in a crisis and prosperity growing with age.|Serve your elders.
+jupiter|5||Prosperity rises after children arrive; honesty and hard work bring out Jupiter's good results.|Offer your services to priests and holy people.
+jupiter|6|o|Pious by nature, receiving much without asking; gifts made in the name of elders prove beneficial.|Offer clothes to a priest.
+jupiter|7|o|Luck rises after marriage, with interest in religious work; a weak Jupiter brings little support from brothers or government.|Worship Lord Shiva.
+jupiter|8|o|Worldly comforts and help in times of distress; religious practice increases luck.|Offer ghee, potatoes and camphor at a temple.
+jupiter|9|o|Famous, prosperous and true to their word; a weak Jupiter takes these qualities away.|Go to the temple every day.
+jupiter|10|o|In Saturn's house, success calls for shrewdness; money matters go well with friendly planets in houses two, four and six.|Offer almonds at a place of worship.
+jupiter|11||Comfortable while living in a joint family with the father, but prone to debt.|Water a peepal tree.
+jupiter|12||Good conduct, goodwill to all and religious practice bring happiness, restful sleep, wealth and influence.|Never give false evidence in any matter.
+venus|1|o|Attractive, sweet-spoken and popular; leads people of the same age, and earns well from the cloth trade.|Listen to the advice of others.
+venus|2|o|Wealth keeps growing up to about sixty; farming, animals and earthen goods suit better than gold and jewellery.|Offer cow's ghee at a temple.
+venus|3|o|A charming personality, liked by nearly everyone, with a brave, supportive and helpful spouse.|Respect your spouse and never insult them.
+venus|4|o|Makes this person prosperous; trades linked with Mars help, while those linked with Mercury may not.|Keep the roof of the house clean and well maintained.
+venus|5|o|Learned and able to overcome rivals; steady character carries this person through hardship to promotion and wealth.|Look after cows and be of service to motherly women.
+venus|6||Venus is weak here; money grows when a partner is kept happy and comfortable, and work should never be left midway.|Make sure your spouse does not go barefoot.
+venus|7|o|Very good results in Venus's own house; wedding-related businesses such as tent hire or beauty parlours suit well.|Look after red cows.
+venus|8|o|A difficult house for Venus: self-pity is a weakness, and standing guarantor for others proves disastrous.|Bow your head in temples and places of worship.
+venus|9|o|Income comes only after hard labour, and effort is not always properly rewarded.|Wear silver bangles marked with red colour.
+venus|10||Interested in handicrafts, though greedy and suspicious; guided by the spouse, with gains through Saturn's trades.|Abstain from alcohol.
+venus|11|o|The spouse, through their brothers, proves very beneficial.|Give oil on Saturdays.
+venus|12|o|Exalted: a protective spouse, help from women, official favour and strong spiritual growth.|Offer love, respect and honour to your spouse.
+saturn|1|o|Good only when houses three, seven and ten hold no enemy of Saturn; a weak Saturn here brings money trouble.|Offer sweet milk to the roots of a banyan tree.
+saturn|2|o|Wise, kind, just and religious by temperament, and able to enjoy wealth.|Put a tilak of milk or curd on your forehead.
+saturn|3|o|Good results: wise and very intuitive, doing best when abstaining from alcohol and meat.|Look after three dogs.
+saturn|4|o|Mixed results in the Moon's house: devoted to the parents and loving by nature.|Offer rice to crows.
+saturn|5|o|Pride is the weakness here, and building a house before forty-eight is discouraged.|Offer almonds at a temple and bring half back home.
+saturn|6||Saturn's work done at night is favoured; with Ketu well placed come wealth, useful journeys and happiness from children.|Feed and look after a black dog.
+saturn|7|o|Very good: work with machinery or iron pays well, and a good relationship with the spouse brings prosperity.|Look after a black cow.
+saturn|8|o|No planet is thought auspicious in this house, and brothers may turn into opponents.|Keep a square piece of silver.
+saturn|9|o|Successful in travel business or civil engineering, may own three houses, and does well by helping others.|Be helpful to others.
+saturn|10||Saturn's own house: ambitious, prosperous and favoured by government, best served by shrewd work done from one place.|Offer food to ten blind people.
+saturn|11||Fortune is decided around forty-eight; money comes through shrewdness, and results depend on Rahu and Ketu.|Abstain from alcohol and keep good conduct.
+saturn|12||Good results: free of enemies, with several houses and a growing family and business, unless alcohol becomes a habit.|Keep twelve almonds in black cloth, in an iron pot, somewhere dark.
+rahu|1|o|May reach a position higher than qualifications suggest, with good results from government.|Wear silver around your neck.
+rahu|2|o|When favourable, money and prestige; when not, saving is difficult and family life is strained.|Keep a warm relationship with your mother.
+rahu|3|o|Fearless, a loyal friend and prosperous, winning over rivals; when weak, relatives waste money and loans go unreturned.|Never keep ivory in the house.
+rahu|4||Intelligent and prosperous, spending on good things; pilgrimage helps, and in-laws may prosper after marriage.|Wear silver.
+rahu|5|o|Prosperous and wise with good income and progress, and devout or philosophical by nature.|Keep an elephant made of silver.
+rahu|6|o|Exalted: free of most worries, intelligent and victorious, and likely to spend on clothes.|Never harm your brothers or sisters.
+rahu|7|o|Prosperous, victorious over rivals and on good terms with government, but electrical businesses bring losses.|
+rahu|8||Money may be wasted on court cases and family life strained, though a well-placed Mars brings wealth.|Keep a square piece of silver.
+rahu|9|o|Good relations with brothers and sisters make this fruitful, and professions linked with Saturn are profitable.|Keep good relations with your in-laws.
+rahu|10|o|Depends on Saturn: when it is strong, this person is brave, prosperous and respected on all sides.|Offer food to blind people.
+rahu|11|o|Prosperous while the father is there to support; poor company is the danger, and keeping Jupiter's things helps.|Drink water from a silver glass.
+rahu|12|o|Mental worry, poor sleep and heavy spending; lying and deceiving others make things worse.|Take your meals in the kitchen.
+ketu|1|o|Hard-working, prosperous and happy, though often worried about children; feared transfers tend to be postponed.|Donate a black and white blanket to a temple.
+ketu|2|o|Family property and much fruitful travel; when weak, income may be good but spending matches it.|Apply turmeric or saffron as a tilak.
+ketu|3|o|God-fearing and gentle, with work that involves long journeys; finding it hard to say no brings worry.|Apply saffron as a tilak.
+ketu|4|o|God-fearing, a good adviser and lucky for father and teacher; leaves decisions to God and is not short of money.|Keep a dog.
+ketu|5|o|Ketu turns helpful after twenty-four, and finances are excellent with Jupiter, Sun or Moon well placed.|Donate milk and sugar.
+ketu|6|o|A good adviser; much depends on Jupiter, and a weak Ketu brings pointless travel and rivals for no reason.|Keep a dog.
+ketu|7|o|Early wealth and strength against rivals when favourable; false promises are the weakness when it is not.|Never make a false promise, and do not be proud or abusive.
+ketu|8|o|Mars, an enemy of Ketu, owns this house; character and conduct are said to shape family life.|Worship Lord Ganesha.
+ketu|9|o|Exalted: obedient and lucky, earning wealth through personal effort, and spending much of life abroad.|Respect your elders, especially your father-in-law.
+ketu|10|o|Lucky and quick to use an opportunity; forgiving brothers' mistakes brings steady progress.|Keep a silver pot full of honey at home.
+ketu|11|o|Very good for wealth, often earning more than was inherited, but worrying about the future causes trouble.|Keep a black dog.
+ketu|12|o|Exalted: prosperous, reaches a high position, enjoys comforts and spends on good works.|Worship Lord Ganesha.

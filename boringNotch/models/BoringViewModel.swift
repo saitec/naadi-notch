@@ -37,7 +37,8 @@ class BoringViewModel: NSObject, ObservableObject {
     @Published var notchSize: CGSize = getClosedNotchSize()
     @Published var closedNotchSize: CGSize = getClosedNotchSize()
     
-    let webcamManager = WebcamManager.shared
+    /// Looking for cameras is slow, so not before the mirror is asked for.
+    lazy var webcamManager = WebcamManager.shared
     @Published var isCameraExpanded: Bool = false
     @Published var isRequestingAuthorization: Bool = false
     
@@ -102,6 +103,12 @@ class BoringViewModel: NSObject, ObservableObject {
             .store(in: &cancellables)
     }
 
+    /// The camera housing: real on some Macs, missing on most screens.
+    var hasCamera: Bool { screenUUID.flatMap { NSScreen.screen(withUUID: $0) }?.safeAreaInsets.top ?? 0 > 0 }
+
+    /// Floats free of the edge, like the Dynamic Island.
+    var isPill: Bool { Defaults[.noNotchLook] == .pill && !hasCamera }
+
     // Computed property for effective notch height
     var effectiveClosedNotchHeight: CGFloat {
         let currentScreen = screenUUID.flatMap { NSScreen.screen(withUUID: $0) }
@@ -123,6 +130,7 @@ class BoringViewModel: NSObject, ObservableObject {
         let menuBarHeight = currentScreen.frame.maxY - currentScreen.visibleFrame.maxY
         let currentHeight = effectiveClosedNotchHeight
 
+        if isPill { return 0 }
         if currentHeight == 0 { return 0 }
 
         return max(0, menuBarHeight - currentHeight)
@@ -215,15 +223,6 @@ class BoringViewModel: NSObject, ObservableObject {
             coordinator.currentView = .shelf
         } else if !coordinator.openLastTabByDefault {
             coordinator.currentView = coordinator.restingView
-        }
-    }
-
-    func closeHello() {
-        Task { @MainActor in
-            withAnimation(animationLibrary.animation) {
-                coordinator.helloAnimationRunning = false
-                close()
-            }
         }
     }
 }

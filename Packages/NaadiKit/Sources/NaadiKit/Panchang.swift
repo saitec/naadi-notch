@@ -99,6 +99,8 @@ public struct Panchang: Sendable {
     public let moonSigns: [Span]
     public let sunSign: Int
     public let lunar: LunarDate
+    /// The Tamil solar date.
+    public let tamil: TamilDate?
     public let muhurtas: [Muhurta]
     public let choghadiyas: [Choghadiya]
     public let horas: [Hora]
@@ -153,6 +155,7 @@ public struct Panchang: Sendable {
         moonSigns = try eph.spans(.moonSign, from: rise, to: nextRise)
         sunSign = Int(try eph.longitude(.sun, rise) / 30)
         lunar = try Self.lunarDate(at: rise, tithi: tithis[0], place, eph)
+        tamil = try? TamilDate(sun, eph)
 
         let dayLength = set.timeIntervalSince(rise)
         let nightLength = nextRise.timeIntervalSince(set)

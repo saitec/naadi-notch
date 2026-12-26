@@ -1,0 +1,35 @@
+id|name|book|verse|flags|text
+ruchaka|Ruchaka|P|6.1-2||Brave and powerful. Gains wealth through daring deeds, defeats rivals, leads armies and becomes well known, with some arrogance.
+bhadra|Bhadra|P|6.1-2|o|A keen mind and clean habits. Praised by the learned, very rich, a leader who speaks cleverly before a gathering.
+hamsa|Hamsa|P|6.1, 6.3||A ruler praised by good people, with a beautiful body, fine food and a righteous nature.
+malavya|Malavya|P|6.1, 6.3||Strong and steady. Wealthy, learned and famous, with family, good food, good vehicles and calm senses.
+sasa|Sasa|P|6.1, 6.4|o|Praised by all, strong, with good helpers. Leads a village or rules, and is happy, though the nature can be hard.
+gajakesari|Gajakesari (Kesari)|P|6.14, 6.16|o|Overcomes rivals like a lion, speaks nobly in a gathering, and is highly intelligent and widely famous.
+sunapha|Sunapha|P|6.5-6||A ruler or the equal of one, with self-made property and a name for wisdom and wealth.
+anapha|Anapha|P|6.5-6|o|Powerful and pleasant in manner, famous, comfortable, well dressed, contented and happy.
+durudhura|Durudhura|P|6.5, 6.7||Enjoys life as it comes, with plenty of wealth and vehicles. Generous, and served by loyal helpers.
+kemadruma|Kemadruma|P|6.5, 6.7||Even someone from a royal family may face obscurity, sorrow, lack of money and work under others.
+kemadruma_bhanga|Kemadruma cancelled|P|6.5||Some teachers hold that Kemadruma does not arise at all when planets join the Moon or stand in its angles.
+adhi|Chandra Adhi|P|6.42-43|o|A commander, a minister or a ruler, according to strength. Famous, prosperous and high-souled.
+lagnadhi|Lagna Adhi|B|36.37||A great person, learned in the sacred books, happy, wealthy and well known.
+amala|Amala|B|36.5-6||Lasting fame, wealth and prudence. Honoured by rulers, charitable, virtuous and helpful to others.
+vesi|Vesi|B|38.1-4||Balanced in outlook, truthful and happy, though a little lazy and with only modest wealth.
+vasi|Vasi (Vosi)|B|38.1-4||Skilful and charitable, with fame, learning and strength.
+ubhayachari|Ubhayachari|B|38.1-4||A ruler or the equal of one, and happy.
+subhakartari|Subhakartari|P|6.8, 6.11|o|Fearless, happy and rich, and free from enemies.
+shakata|Shakata|P|6.14, 6.17||Luck is often lost, and may be found again. An ordinary life in the world, with worries that cannot be avoided.
+lakshmi|Lakshmi|P|6.21, 6.24|o|Wealthy and brilliant, protective of others, generous, and blessed by the goddess of wealth.
+saraswati|Saraswati|P|6.26-27||Highly intelligent, and gifted in drama, prose, verse and mathematics. Famous everywhere, very wealthy, and respected by rulers.
+neecha_bhanga|Neecha Bhanga Raja|P|7.26-29||A just and famous ruler, virtuous and wealthy, and respected by other rulers.
+raja_kendra_trikona|Raja yoga (kendra and trikona lords)|B|34.11-12, 34.15||Such a person becomes a ruler and is famous.
+dharma_karmadhipati|Raja yoga of the 9th and 10th lords|P|6.37-38||Travels with royal honours, is praised in public, and is sought out by important people bearing gifts.
+dhana|Dhana (wealth from the 5th and 11th)|B|41.2-8||Great riches come to a person born with any one of these combinations.
+harsha|Harsha (Vipareeta)|P|6.57, 6.63||Happy, fortunate and strong. Defeats rivals, avoids wrongdoing, and has wealth, fame, children and distinguished friends.
+sarala|Sarala (Vipareeta)|P|6.57, 6.65|o|Firm, fearless and prosperous, with learning, children and riches. Succeeds in undertakings and is widely known.
+vimala|Vimala (Vipareeta)|P|6.57, 6.69||Spends little and saves much. Good to everyone, happy, independent, respected in work and known for good qualities.
+maha_parivartana|Maha Parivartana|P|6.32, 6.34||Blessed by the goddess Shri. Wealthy and finely dressed, with honours from rulers, vehicles and children.
+khala_parivartana|Khala Parivartana|P|6.32-33||Changeable fortune: sometimes gentle and prosperous, at other times off the path and facing hardship.
+dainya_parivartana|Dainya Parivartana|P|6.32-33|o|Work keeps getting interrupted, rivals trouble the person, and the mind is unsteady and the speech sharp.
+budha_aditya|Budha-Aditya|J|14.1||Clever, skilled in work, intelligent, famous and happy.
+chandra_mangala|Chandra-Mangala|P|18.2|o|Earns through trade in tools, pots and similar goods, and has some friction with the mother.
+kala_sarpa|Kala Sarpa|||u|A modern yoga. The old books read for this report do not describe it, so no classical result is given.

@@ -256,4 +256,9 @@ public enum MoonPhase {
         guard let moon = try? sky.longitude(.moon, date), let sun = try? sky.longitude(.sun, date) else { return 0 }
         return wrap(moon - sun, 360)
     }
+
+    /// Where the Moon stands among the stars, 0 to 360 degrees.
+    public static func place(at date: Date, _ ayanamsa: Ayanamsa) -> Double {
+        (try? Ephemeris(ayanamsa: ayanamsa).longitude(.moon, date)) ?? 0
+    }
 }

@@ -9,28 +9,18 @@ import AVFoundation
 import Combine
 import Defaults
 import KeyboardShortcuts
-import Sparkle
+import NaadiUI
 import SwiftUI
 
 @main
 struct DynamicNotchApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @Default(.menubarIcon) var showMenuBarIcon
-    @Environment(\.openWindow) var openWindow
-
-    let updaterController: SPUStandardUpdaterController
-
-    init() {
-        // Never started: upstream's feed would replace this app with Boring Notch.
-        updaterController = SPUStandardUpdaterController(
-            startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil)
-
-        // Initialize the settings window controller with the updater controller
-        SettingsWindowController.shared.setUpdaterController(updaterController)
-    }
-
     var body: some Scene {
         MenuBarExtra("Naadi Notch", systemImage: "moon.stars", isInserted: $showMenuBarIcon) {
+            Button("In-depth report") {
+                DispatchQueue.main.async { ReportWindowController.shared.showWindow() }
+            }
             Button("Settings") {
                 DispatchQueue.main.async {
                     SettingsWindowController.shared.showWindow()
@@ -62,6 +52,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var closeNotchTask: Task<Void, Never>?
     private var previousScreens: [NSScreen]?
     private var onboardingWindowController: NSWindowController?
+    private var hello: HelloWindow?
     private var screenLockedObserver: Any?
     private var screenUnlockedObserver: Any?
     private var isScreenLocked: Bool = false
@@ -82,7 +73,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             DistributedNotificationCenter.default().removeObserver(observer)
             screenUnlockedObserver = nil
         }
-        MusicManager.shared.destroy()
+        if Defaults[.musicExtra] { MusicManager.shared.destroy() }
         cleanupDragDetectors()
         cleanupWindows()
         XPCHelperClient.shared.stopMonitoringAccessibilityAuthorization()
@@ -175,7 +166,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupDragDetectors() {
         cleanupDragDetectors()
 
-        guard Defaults[.expandedDragDetection] else { return }
+        guard Defaults[.expandedDragDetection], Defaults[.boringShelf] else { return }
 
         if Defaults[.showOnAllDisplays] {
             for screen in NSScreen.screens {
@@ -410,18 +401,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        if !Defaults[.showOnAllDisplays] {
-            let viewModel = self.vm
-            let window = createBoringNotchWindow(
-                for: NSScreen.main ?? NSScreen.screens.first!, with: viewModel)
-            self.window = window
-            adjustWindowPosition(changeAlpha: true)
-        } else {
-            adjustWindowPosition(changeAlpha: true)
-        }
-
-        setupDragDetectors()
-
         NotificationCenter.default.addObserver(forName: .showNaadiSetup, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
                 // A window closed halfway is still here, on the question it was left at.
@@ -430,19 +409,23 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         if coordinator.firstLaunch {
-            DispatchQueue.main.async {
-                self.showOnboardingWindow()
-            }
+            // Only the hello. The notch comes in, closed, once it is over.
+            DispatchQueue.main.async { self.showOnboardingWindow() }
             playWelcomeSound()
-        } else if MusicManager.shared.isNowPlayingDeprecated
-            && Defaults[.mediaController] == .nowPlaying
-        {
-            DispatchQueue.main.async {
-                self.showOnboardingWindow(step: .musicPermission)
+        } else {
+            startNotch()
+            if Defaults[.musicExtra], MusicManager.shared.isNowPlayingDeprecated, Defaults[.mediaController] == .nowPlaying {
+                DispatchQueue.main.async { self.showOnboardingWindow(step: .musicPermission) }
             }
         }
 
         previousScreens = NSScreen.screens
+    }
+
+    private func startNotch() {
+        adjustWindowPosition(changeAlpha: true)
+        setupDragDetectors()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Warmup.run() }
     }
 
     func playWelcomeSound() {
@@ -482,6 +465,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func adjustWindowPosition(changeAlpha: Bool = false) {
+        if coordinator.firstLaunch { return }
         if Defaults[.showOnAllDisplays] {
             let currentScreenUUIDs = Set(NSScreen.screens.compactMap { $0.displayUUID })
 
@@ -566,50 +550,49 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func showOnboardingWindow(step: OnboardingStep = .naadi) {
+        guard step == .naadi else { return showMusicWindow() }
+        // Left halfway, it is still here, on the question it was left at.
+        if hello == nil {
+            let screen = NSScreen.screen(withUUID: coordinator.preferredScreenUUID ?? "") ?? NSScreen.main ?? NSScreen.screens[0]
+            hello = HelloWindow(on: screen, content: NSHostingView(rootView: NaadiOnboarding(
+                onClose: { [weak self] in self?.endHello(keep: true) },
+                onDone: { [weak self] in self?.endHello(keep: false) })))
+        }
+        for window in Array(windows.values) + [window].compactMap({ $0 }) { window.alphaValue = 0 }
+        hello?.appear()
+    }
+
+    /// Finished or closed early, the notch works from here on and offers setup itself.
+    private func endHello(keep: Bool) {
+        hello?.leave { [weak self] in
+            guard let self else { return }
+            if !keep { self.hello = nil }
+            self.coordinator.firstLaunch = false
+            self.startNotch()
+        }
+    }
+
+    private func showMusicWindow() {
         if onboardingWindowController == nil {
-            let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 520, height: 680),
-                styleMask: [.titled, .closable, .fullSizeContentView],
-                backing: .buffered,
-                defer: false
-            )
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 680), styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
             window.center()
             window.isReleasedWhenClosed = false
-            window.title = "Set up Naadi Notch"
+            window.isRestorable = false
+            window.title = "Music"
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
-            window.contentView = NSHostingView(
-                rootView: OnboardingView(
-                    step: step,
-                    onFinish: { [weak self] in
-                        window.close()
-                        self?.onboardingWindowController = nil
-                        NSApp.deactivate()
-                        // The last button says "Show me today", so open the real notch on it.
-                        BoringViewCoordinator.shared.currentView = .naadi
-                        NotificationCenter.default.post(name: .openNaadiNotch, object: nil)
-                    },
-                    onClose: { window.close() }
-                ))
-            window.isRestorable = false
-            window.identifier = NSUserInterfaceItemIdentifier("OnboardingWindow")
-            // Closed early or not, the notch works from here on and offers setup itself.
-            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in
-                MainActor.assumeIsolated { BoringViewCoordinator.shared.firstLaunch = false }
-            }
-
+            window.contentView = NSHostingView(rootView: MusicControllerSelectionView(onContinue: { [weak self] in
+                window.close()
+                self?.onboardingWindowController = nil
+            }).frame(width: 520, height: 680))
             onboardingWindowController = NSWindowController(window: window)
         }
-
-//        NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         onboardingWindowController?.window?.makeKeyAndOrderFront(nil)
-        onboardingWindowController?.window?.orderFrontRegardless()
     }
 }
 
 extension Notification.Name {
-    static let openNaadiNotch = Notification.Name("openNaadiNotch")
     static let showNaadiSetup = Notification.Name("showNaadiSetup")
     static let selectedScreenChanged = Notification.Name("SelectedScreenChanged")
     static let notchHeightChanged = Notification.Name("NotchHeightChanged")

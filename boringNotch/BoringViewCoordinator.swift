@@ -52,10 +52,12 @@ class BoringViewCoordinator: ObservableObject {
     static let shared = BoringViewCoordinator()
 
     /// The tab the notch goes back to when it closes.
-    var restingView: NotchViews { NaadiStore.shared.isDefaultTab ? .naadi : .home }
+    var restingView: NotchViews { NaadiStore.shared.isDefaultTab || !hasHome ? .naadi : .home }
 
-    @Published var currentView: NotchViews = NaadiStore.shared.isDefaultTab ? .naadi : .home
-    @Published var helloAnimationRunning: Bool = false
+    /// The page the media extras share. Without any of them there is no such page.
+    var hasHome: Bool { Defaults[.musicExtra] || Defaults[.showCalendar] || Defaults[.showMirror] }
+
+    @Published var currentView: NotchViews = .naadi
     private var sneakPeekDispatch: DispatchWorkItem?
     private var expandingViewDispatch: DispatchWorkItem?
     private var hudEnableTask: Task<Void, Never>?
@@ -166,8 +168,6 @@ class BoringViewCoordinator: ObservableObject {
             }
 
         Task { @MainActor in
-            helloAnimationRunning = firstLaunch
-
             if Defaults[.hudReplacement] {
                 let authorized = await XPCHelperClient.shared.isAccessibilityAuthorized()
                 if !authorized {

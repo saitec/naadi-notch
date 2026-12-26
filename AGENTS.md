@@ -15,8 +15,10 @@ swift run --package-path Packages/NaadiKit naadi-snapshots places pune   # try t
 ## Where things are
 
 - `Packages/NaadiKit/Sources/NaadiKit`: the engine. No UI. Panchang, birth chart, daily reading, all wording.
-- `Packages/NaadiKit/Sources/NaadiUI`: the notch pages, setup, settings and planet shaders.
+- `Packages/NaadiKit/Sources/NaadiKit/Resources/library`: the report's lines, each with its book and verse.
+- `Packages/NaadiKit/Sources/NaadiUI`: the notch pages, setup, settings, report and planet shaders.
 - `Packages/NaadiKit/Sources/CSwissEph`: Swiss Ephemeris. Third-party, do not edit.
+- `boringNotch/components/Settings/NaadiWindows.swift`: the settings, report and hello windows, and the list of extras.
 - `boringNotch/`: the host app. Keep edits here small so upstream changes still merge.
 
 ## Never
@@ -25,6 +27,9 @@ swift run --package-path Packages/NaadiKit naadi-snapshots places pune   # try t
 - Never let AI, or anything random, write a reading. Every line comes from a fixed rule, and its hover text names the rule.
 - Never send birth details anywhere. Only the place someone looks up goes to Apple Maps.
 - Never add gradients, stock icons or paragraphs to the notch. Shapes first, a few words, and the detail on hover.
+- Never add a line to the report without its source. Update `docs/sources.md` too.
+- Never turn an extra on by default, or let one do work while it is off.
+- Never write the name Naadi in any script but Tamil: நாடி.
 - Never commit real people's birth details. The samples are a made-up person and India's 1947 chart.
 
 ## Things that behave oddly
@@ -32,6 +37,8 @@ swift run --package-path Packages/NaadiKit naadi-snapshots places pune   # try t
 - The build must work with only the Command Line Tools, so no `#Preview` and no `.metal` files. Shaders are a string in `Shaders.swift`, compiled when the app starts. A mistake there shows as flat circles and a "shaders failed" line in the log.
 - A Hindu day runs from sunrise to sunrise, in the time zone of the place, not of the Mac.
 - `naadi-snapshots` cannot draw glass or the globe behind the birthplace screen. Check those in the app.
+- A new file in `boringNotch/` must also be in `boringNotch.xcodeproj`, or the build script leaves it out.
+- On a screen with no camera housing the notch is a pill, a drawn notch or hidden (`noNotchLook`). Check all three.
 - "Missing inputs" after adding or removing a file: delete `scripts/clt/.build/release.yaml` and build again.
 
 ## Done means

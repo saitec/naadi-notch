@@ -4,6 +4,7 @@
 //  Created by JeanLouis on 08/22/24.
 
 import AppKit
+import Defaults
 
 final class BrightnessManager: ObservableObject {
 	static let shared = BrightnessManager()
@@ -15,7 +16,7 @@ final class BrightnessManager: ObservableObject {
 	private let visibleDuration: TimeInterval = 1.2
 	private let client = XPCHelperClient.shared
 
-	private init() { refresh() }
+	private init() { if Defaults[.hudReplacement] { refresh() } }
 
 	var shouldShowOverlay: Bool { Date().timeIntervalSince(lastChangeAt) < visibleDuration }
 
@@ -76,7 +77,7 @@ final class KeyboardBacklightManager: ObservableObject {
 	private let visibleDuration: TimeInterval = 1.2
 	private let client = XPCHelperClient.shared
 
-	private init() { refresh() }
+	private init() { if Defaults[.hudReplacement] { refresh() } }
 
 	var shouldShowOverlay: Bool { Date().timeIntervalSince(lastChangeAt) < visibleDuration }
 

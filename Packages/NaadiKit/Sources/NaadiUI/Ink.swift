@@ -3,46 +3,84 @@
 //  NaadiUI
 //
 
+import AppKit
 import NaadiKit
 import SwiftUI
 
-/// The same quiet set as Gibbon: white on black at three strengths, one wash for
-/// every surface, the Mac's own accent for what to press, and its red, orange and
-/// green for how things are going. Colour otherwise belongs to the planets.
+/// White on black at three strengths, one wash for every surface, one moonlit
+/// accent, and three dusty marks for how things are going. Nothing is saturated:
+/// colour sits low and gives off a little light instead.
 public enum Ink {
-    static let words = Color.white.opacity(0.92)
-    static let soft = Color.white.opacity(0.55)
-    static let line = Color.white.opacity(0.22)
-    static let wash = Color.white.opacity(0.08)
+    public static let words = Color.white.opacity(0.92)
+    public static let soft = Color.white.opacity(0.58)
+    public static let line = Color.white.opacity(0.22)
+    public static let wash = Color.white.opacity(0.07)
     /// The wash made solid, for cards with something behind them.
-    static let card = Color(red: 0.135, green: 0.135, blue: 0.15).opacity(0.92)
+    static let card = Color(red: 0.115, green: 0.115, blue: 0.13).opacity(0.94)
     static let panel = Color(red: 0.118, green: 0.118, blue: 0.118)
-    static let accent = Color(nsColor: .controlAccentColor)
-    static let good = Color(nsColor: .systemGreen)
-    static let mild = Color(nsColor: .systemOrange)
-    static let bad = Color(nsColor: .systemRed)
+    public static let page = Color(red: 0.027, green: 0.027, blue: 0.035)
+    public static let accent = Color(red: 0.93, green: 0.88, blue: 0.77)
+    public static let good = Color(red: 0.56, green: 0.75, blue: 0.64)
+    public static let mild = Color(red: 0.87, green: 0.74, blue: 0.54)
+    public static let bad = Color(red: 0.80, green: 0.52, blue: 0.48)
+}
+
+extension View {
+    /// A lit thing: its own colour spilling softly onto the black around it.
+    public func bloom(_ colour: Color, _ size: CGFloat = 8, _ strength: Double = 1) -> some View {
+        shadow(color: colour.opacity(0.50 * strength), radius: size * 0.5).shadow(color: colour.opacity(0.28 * strength), radius: size * 1.8)
+    }
 }
 
 extension Font {
-    /// Rozha One (SIL OFL): a high-contrast Devanagari display face with a
-    /// matching Latin. Used for every large word.
-    static func display(_ size: CGFloat) -> Font {
+    /// The large words. Tamil is set in Noto Serif Tamil Black, Hindi in Rozha One.
+    /// Both are SIL OFL, and each keeps to its own script.
+    static func display(_ size: CGFloat, _ tradition: Tradition) -> Font {
         _ = DisplayFace.registered
-        return .custom("RozhaOne-Regular", fixedSize: size)
+        return .custom(tradition == .tamil ? "NaadiTamilDisplay" : "RozhaOne-Regular", fixedSize: tradition == .tamil ? size * 0.74 : size)
+    }
+}
+
+/// A large word in Tamil or Hindi. Tamil letters are wide, so it squeezes before it cuts.
+public struct Word: View {
+    let text: String
+    let size: CGFloat
+    @Environment(\.tradition) private var tradition
+
+    public init(_ text: String, _ size: CGFloat) { (self.text, self.size) = (text, size) }
+
+    public var body: some View {
+        Text(text).font(.display(size, tradition)).lineLimit(1).minimumScaleFactor(0.4)
+    }
+}
+
+private struct TraditionKey: EnvironmentKey { static let defaultValue = Tradition.tamil }
+extension EnvironmentValues {
+    public var tradition: Tradition {
+        get { self[TraditionKey.self] }
+        set { self[TraditionKey.self] = newValue }
     }
 }
 
 private enum DisplayFace {
     static let registered: Bool = {
-        let file = "RozhaOne-Regular.ttf", bundle = "NaadiKit_NaadiUI.bundle"
-        // Same lookup as the ephemeris files: `Bundle.module` misses
-        // Contents/Resources in a hand-assembled app and then traps.
-        let roots = [Bundle.main.resourceURL, Bundle.main.bundleURL].compactMap { $0?.appendingPathComponent(bundle) }
-        let found = roots.flatMap { [$0.appendingPathComponent(file), $0.appendingPathComponent("Contents/Resources/" + file)] }
-            .first { FileManager.default.fileExists(atPath: $0.path) }
-        guard let url = found ?? Bundle.module.url(forResource: "RozhaOne-Regular", withExtension: "ttf") else { return false }
-        return CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        for name in ["RozhaOne-Regular", "NaadiTamilDisplay"] {
+            guard let url = Files.url(name, "ttf") else { continue }
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
+        return true
     }()
+}
+
+enum Files {
+    /// Same lookup as the ephemeris files: `Bundle.module` misses
+    /// Contents/Resources in a hand-assembled app and then traps.
+    static func url(_ name: String, _ type: String) -> URL? {
+        let file = name + "." + type, bundle = "NaadiKit_NaadiUI.bundle"
+        let roots = [Bundle.main.resourceURL, Bundle.main.bundleURL].compactMap { $0?.appendingPathComponent(bundle) }
+        return roots.flatMap { [$0.appendingPathComponent(file), $0.appendingPathComponent("Contents/Resources/" + file)] }
+            .first { FileManager.default.fileExists(atPath: $0.path) } ?? Bundle.module.url(forResource: name, withExtension: type)
+    }
 }
 
 extension Color {

@@ -74,7 +74,7 @@ public enum Names {
                                "Tula", "Vrishchika", "Dhanu", "Makara", "Kumbha", "Meena"]
     public static let signsEnglish = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
                                       "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"]
-    static let signLords: [Graha] = [.mars, .venus, .mercury, .moon, .sun, .mercury,
+    public static let signLords: [Graha] = [.mars, .venus, .mercury, .moon, .sun, .mercury,
                                      .venus, .mars, .jupiter, .saturn, .saturn, .jupiter]
 
     public static let months = ["Chaitra", "Vaishakha", "Jyeshtha", "Ashadha", "Shravana", "Bhadrapada",
@@ -95,7 +95,7 @@ public enum Names {
     static let amritGhati = [42, 48, 54, 52, 38, 35, 54, 44, 56, 54, 44, 42, 45, 44, 38, 38, 34, 38, 44, 48, 44, 34, 34, 42, 40, 48, 54]
 
     /// Vimshottari order, repeating three times across the 27 nakshatras.
-    static let dashaOrder: [Graha] = [.ketu, .venus, .sun, .moon, .mars, .rahu, .jupiter, .saturn, .mercury]
+    public static let dashaOrder: [Graha] = [.ketu, .venus, .sun, .moon, .mars, .rahu, .jupiter, .saturn, .mercury]
     public static func nakshatraLord(_ index: Int) -> Graha { dashaOrder[index % 9] }
 
     public static let taras = ["Janma", "Sampat", "Vipat", "Kshema", "Pratyari", "Sadhaka", "Naidhana", "Mitra", "Parama Mitra"]
@@ -103,7 +103,7 @@ public enum Names {
 
 public struct DayColour: Hashable, Sendable {
     public let name: String
-    /// 0xRRGGBB, tuned to be visible on the black notch.
+    /// 0xRRGGBB. Dusty versions, so they glow on black without shouting.
     public let hex: UInt32
 }
 
@@ -117,11 +117,11 @@ extension Graha {
     public var number: Int { [1, 2, 9, 5, 3, 6, 8, 4, 7][rawValue] }
     public var colour: DayColour {
         [
-            DayColour(name: "Saffron", hex: 0xF28C28), DayColour(name: "White", hex: 0xF1EDE2),
-            DayColour(name: "Red", hex: 0xD6402F), DayColour(name: "Green", hex: 0x3F9B57),
-            DayColour(name: "Yellow", hex: 0xF2C230), DayColour(name: "Pink", hex: 0xEBA6B4),
-            DayColour(name: "Blue", hex: 0x3A55B4), DayColour(name: "Grey", hex: 0x8D8F98),
-            DayColour(name: "Brown", hex: 0x9A6A43),
+            DayColour(name: "Saffron", hex: 0xE0A469), DayColour(name: "White", hex: 0xF1EDE2),
+            DayColour(name: "Red", hex: 0xC87D72), DayColour(name: "Green", hex: 0x86B093),
+            DayColour(name: "Yellow", hex: 0xE0C680), DayColour(name: "Pink", hex: 0xDDB2BA),
+            DayColour(name: "Blue", hex: 0x8297C9), DayColour(name: "Grey", hex: 0x9C9EA8),
+            DayColour(name: "Brown", hex: 0xAD8C70),
         ][rawValue]
     }
 

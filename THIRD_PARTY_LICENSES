@@ -450,3 +450,10 @@ Source:    https://github.com/aloistr/swisseph at commit
 
 SIL Open Font License 1.1
 Full text: Packages/NaadiKit/Sources/NaadiUI/Resources/RozhaOne-OFL.txt
+
+-----------------------------------------------------------------------------
+        - Noto Serif Tamil, The Noto Project Authors, cut down and renamed "Naadi Tamil Display"
+          (Packages/NaadiKit/Sources/NaadiUI/Resources/NaadiTamilDisplay.ttf)
+
+SIL Open Font License 1.1
+Full text: Packages/NaadiKit/Sources/NaadiUI/Resources/NotoSerifTamil-OFL.txt

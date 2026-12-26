@@ -1,0 +1,145 @@
+lord|house|verse|flags|text
+1|1|24.1|o|Physical wellbeing, strength and intelligence, with a mind that changes quickly.
+1|2|24.2|o|Gains, learning, happiness, good qualities, religious feeling and honour.
+1|3|24.3|o|The courage of a lion, every kind of wealth, honour, intelligence and happiness.
+1|4|24.4|o|Happiness through both father and mother, many brothers, virtue and charm.
+1|5|24.5|o|Honour and the friendship of rulers, a quick temper, and only middling happiness through children.
+1|6|24.6||With a harsh planet and no kind aspect, bodily ease is missing and rivals cause trouble.
+1|7|24.7|o|With a gentle planet, wandering, thin money and low spirits. If the planet is strong, a king instead.
+1|8|24.8|o|An accomplished scholar, but with a strong temper and a weakness for risk.
+1|9|24.9||Fortunate, well liked, devoted to Vishnu, skilful and a fine speaker, with family and wealth.
+1|10|24.10||Happiness through the father, honour from rulers, fame, and wealth earned by one's own effort.
+1|11|24.11|o|Gains that never quite stop, along with good qualities and fame.
+1|12|24.12||Without a kind planet's help, little physical ease, wasted spending and much anger.
+2|1|24.13|o|Wealth and children, but friction with family, a hard heart, and work done for others.
+2|2|24.14|o|Wealth comes easily here, and a good deal of pride comes with it.
+2|3|24.15|o|Brave, wise and virtuous but careful with money, if a kind planet joins. With a harsh one, against accepted belief.
+2|4|24.16||Wealth of every kind. If this lord is exalted and with Jupiter, equal to a king.
+2|5|24.17||Wealthy, and the children too set their minds on earning.
+2|6|24.18|o|With a kind planet, wealth comes through rivals. With a harsh one, rivals cause losses.
+2|7|24.19|o|The person may become a doctor or work as a healer.
+2|8|24.20||Plenty of land and money, but limited happiness in marriage and through the elder brother.
+2|9|24.21|o|Wealthy, hard-working and skilful. Later life is happy, with pilgrimages and religious observance.
+2|10|24.22|o|Honoured, learned and wealthy, though happiness through children is less.
+2|11|24.23||All kinds of wealth, constant effort, honour and fame.
+2|12|24.24||Adventurous but short of money, with an eye on other people's wealth and some distance from the eldest child.
+3|1|24.25||Wealth made by one's own hands, a love of worship, courage and natural intelligence, even without formal learning.
+3|2|24.26|o|Little drive or courage, little happiness, and a wish for what belongs to others.
+3|3|24.27||Happiness through brothers and sisters, wealth, children, cheerfulness and great contentment.
+3|4|24.28|o|A happy placement that brings wealth and a good mind.
+3|5|24.29|o|Children bring blessings, and the person lives a virtuous life.
+3|6|24.30||At odds with brothers and sisters and with the mother's brother, but well off and close to the mother's sister.
+3|7|24.31||Drawn to serving rulers. Childhood is not so happy, but the end of life is.
+3|8|24.32|o|Earns a living by working in the service of others.
+3|9|24.33||Not much happiness through the father, but fortune through marriage, and joy through children and other pleasures.
+3|10|24.34|o|Happiness of every kind, and wealth made by one's own effort.
+3|11|24.35||Always gains in trade. Intelligent without much schooling, adventurous, and works for others.
+3|12|24.36|o|Spends on the wrong things, but good fortune arrives with the help of a woman.
+4|1|24.37||Learning, virtue, ornaments, land, vehicles and happiness through the mother.
+4|2|24.38||Pleasures, wealth of all kinds, family life, honour and adventure, with a cunning streak.
+4|3|24.39|o|Brave, generous, virtuous and charitable, with helpers and self-earned wealth.
+4|4|24.40||A minister with every kind of wealth: skilful, virtuous, honoured, learned, happy and kind to the spouse.
+4|5|24.41||Happy and liked by everyone, devoted to Vishnu, virtuous and honoured, with self-earned wealth.
+4|6|24.42|o|Little happiness through the mother, a strong temper, and a habit of acting alone.
+4|7|24.43||Highly educated, ready to give up the family inheritance, but tongue-tied in a gathering.
+4|8|24.44|o|Home comforts are missing, and happiness through the parents is limited.
+4|9|24.45||Dear to everyone, devoted to God, virtuous, honoured, and happy in every way.
+4|10|24.46||Honours from rulers, skill in alchemy, great contentment, pleasures, and mastery over the five senses.
+4|11|24.47|o|Generous, virtuous, charitable and helpful to other people.
+4|12|24.48||Home and other comforts are missing. The verse also warns of bad habits, foolishness and laziness.
+5|1|24.49|o|Scholarly, and happy through children, but tight with money and not always straightforward.
+5|2|24.50||Many children and much wealth, head of a household, honoured, attached to the spouse and famous.
+5|3|24.51||Attached to brothers and sisters, a carrier of tales, tight with money, and always busy with personal work.
+5|4|24.52||Happiness, a loving mother, wealth and intelligence. Rises to rule, to advise rulers, or to teach.
+5|5|24.53|o|Virtuous and dear to friends, with children if a kind planet is involved.
+5|6|24.54|o|Children and parent may find themselves on opposite sides, or an adopted child joins the family.
+5|7|24.55||Honoured, very religious and helpful to others, with happiness through children.
+5|8|24.56|o|Limited happiness through children, a quick temper and little contentment.
+5|9|24.57||A prince or the equal of one, an author of books, famous, and the light of the family.
+5|10|24.58||A royal combination, with many pleasures and great fame.
+5|11|24.59||Learned, well liked, an author and very skilful, with many children and wealth.
+5|12|24.60||Little joy from one's own children. The person may raise an adopted child.
+6|1|24.61|o|Famous, rich, honoured, adventurous and virtuous, yet at odds with one's own people.
+6|2|24.62||Adventurous, famous at home though living abroad, happy, a skilful speaker, and devoted to personal work.
+6|3|24.63||Quick to anger, short of courage, at odds with brothers and sisters, and served by helpers who do not listen.
+6|4|24.64||Intelligent and very rich, but with little happiness through the mother, and prone to gossip, jealousy and ill will.
+6|5|24.65||Money goes up and down, and children and friends can become opponents. Happy, kind and a little selfish.
+6|6|24.66||At odds with relatives but friendly with outsiders, and moderately happy with money and the like.
+6|7|24.67||Little happiness through marriage, but famous, virtuous, honoured, adventurous and wealthy.
+6|8|24.68|o|Hostile feelings, and a longing for wealth that belongs to other people.
+6|9|24.69||Trades in wood and stone, and sees work go up and down.
+6|10|24.70||Well known among one's own people, cool towards the father, happy abroad, and a gifted speaker.
+6|11|24.71||Wealth through rivals, virtue and adventure, but less happiness through children.
+6|12|24.72|o|Always spending on bad habits, and hostile to learned people.
+7|1|24.73|o|Skilful at things, but short of courage when it matters.
+7|2|24.74|o|Wealth comes through marriage, and the person tends to put things off.
+7|3|24.75|uo|The marriage lord here links partnership with effort, courage and brothers and sisters.
+7|4|24.76|o|Loves the truth, and is intelligent and religious.
+7|5|24.77||Honoured, rich in every good quality, always cheerful, and with wealth of all kinds.
+7|6|24.78|o|Anger comes easily and happiness is thin, with tension inside the marriage.
+7|7|24.79|o|Happiness through marriage, along with courage, skill and intelligence.
+7|8|24.80|o|Happiness in marriage is hard to come by here.
+7|9|24.81|o|Kind to the spouse, and busy with many undertakings.
+7|10|24.82|o|A religious nature, along with wealth, children and other blessings.
+7|11|24.83||Wealth through marriage, daughters, and somewhat less happiness from sons.
+7|12|24.84|o|Money runs low and the person holds on tightly to it. The livelihood has to do with clothes.
+8|1|24.85|o|Little bodily ease, and a hostile attitude to the gods and to priests.
+8|2|24.86||Little bodily vigour and only a little wealth. What is lost does not come back.
+8|3|24.87||Little happiness through brothers, laziness, and a lack of strength and of helpers.
+8|4|24.88|o|House, land and happiness are lacking, and friends can be let down.
+8|5|24.89|o|Slow to learn and with few children, but wealthy.
+8|6|24.90|o|The person comes out ahead of rivals and opponents.
+8|7|24.91|o|If a harsh planet joins, business takes a fall.
+8|8|24.92|o|If this lord is weak, the person earns blame and passes it on to others.
+8|9|24.93|o|Turns away from the family religion and towards unorthodox beliefs.
+8|10|24.94||Little happiness through the father, gossip, and no steady livelihood, unless a kind planet's aspect cancels it.
+8|11|24.95|o|With a harsh planet, no wealth and a hard childhood, but happiness later on.
+8|12|24.96|o|Money tends to be spent on causes that do not deserve it.
+9|1|24.97||Fortunate, honoured by rulers and the public alike, virtuous, charming and learned.
+9|2|24.98||A scholar, dear to everyone and wealthy, happy through spouse and children, and fond of pleasure.
+9|3|24.99||Happiness through brothers and sisters, wealth, virtue and charm.
+9|4|24.100||Enjoys houses, vehicles, comfort and riches of many sorts, and is devoted to the mother.
+9|5|24.101||Children and prosperity, devotion to elders, boldness, charity and learning.
+9|6|24.102||Little prosperity, little happiness from the mother's family, and constant trouble from rivals.
+9|7|24.103||Happiness arrives after marriage, along with virtue and fame.
+9|8|24.104||Prosperity is limited, and so is happiness through the elder brother.
+9|9|24.105||Abundant luck, virtue and beauty, and much happiness through brothers and sisters.
+9|10|24.106||Rises to the top as a ruler, adviser or commander, and is virtuous and much loved.
+9|11|24.107||Money comes in day after day. Devoted to elders, virtuous and full of good works.
+9|12|24.108||Luck leaks away. Money goes on auspicious deeds and on welcoming guests, even to the point of poverty.
+10|1|24.109|o|Scholarly, famous and a poet. Happiness comes later in life, and wealth grows day by day.
+10|2|24.110||Wealthy, virtuous, honoured by rulers and charitable, with happiness through the father and others.
+10|3|24.111||Happiness through brothers and helpers. Brave, virtuous, truthful and a fine speaker.
+10|4|24.112||Happy and always caring for the mother. Owns vehicles, land and houses, and is virtuous and wealthy.
+10|5|24.113||Learned in every subject, always cheerful, wealthy and blessed with children.
+10|6|24.114||Little happiness through the father. Skilful, but short of money and troubled by rivals.
+10|7|24.115||Happiness through marriage. Intelligent, virtuous, truthful, religious and well spoken.
+10|8|24.116|o|Little real work gets done, and there is a habit of blaming others.
+10|9|24.117||Wealth and happiness through children. One born royal becomes a king, and anyone else becomes like one.
+10|10|24.118||Skilful at every kind of work, brave, truthful and devoted to elders.
+10|11|24.119||Wealth, happiness and children. Virtuous, truthful and always cheerful.
+10|12|24.120||Skilful, yet worried. Money goes out through rulers, and rivals cause fear.
+11|1|24.121||Sincere, rich and happy, fair to everyone, a poet and fine speaker who keeps on gaining.
+11|2|24.122||All kinds of wealth and accomplishment. Charitable, religious and always happy.
+11|3|24.123|o|Skilful at every task and wealthy, with happiness through brothers and sisters.
+11|4|24.124||Gains through the mother's family, pilgrimages, and the happiness of house and land.
+11|5|24.125||Well educated, religious and good at heart, and happy with it.
+11|6|24.126|o|A cruel streak, life in foreign places, and trouble from rivals.
+11|7|24.127|o|Always gains through the spouse's family. Generous, virtuous, and quick to follow the spouse's wishes.
+11|8|24.128|o|Undertakings can turn around and go the wrong way.
+11|9|24.129||Fortunate, skilful, truthful, honoured by rulers and wealthy.
+11|10|24.130||Honoured by rulers, virtuous, true to one's faith, intelligent, truthful and in control of the senses.
+11|11|24.131||Gains in everything attempted, while learning and happiness grow day by day.
+11|12|24.132|o|Always relies on good deeds, enjoys pleasure, and makes friends with outsiders.
+12|1|24.133|o|Spends too freely, and is short of both money and learning.
+12|2|24.134||Spends on unlucky things, yet is religious, sweet of speech, virtuous and happy.
+12|3|24.135||Little happiness through brothers, dislike of others, and attention mostly on oneself.
+12|4|24.136||Little happiness through the mother, and daily losses over land, vehicles and houses.
+12|5|24.137|o|Learning is lacking. The person spends money and visits shrines hoping for a child.
+12|6|24.138|o|At odds with one's own people, given to anger, wrongdoing and unhappiness.
+12|7|24.139||Spends on account of the spouse, finds little married happiness, and lacks learning and strength.
+12|8|24.140|o|Always gains, speaks pleasantly, and has every good quality.
+12|9|24.141||Fails to respect elders, falls out even with friends, and is set on personal goals.
+12|10|24.142||Money goes out through rulers, and happiness through the father is only moderate.
+12|11|24.143||Losses, being raised by others, and now and then a gain through other people.
+12|12|24.144||Heavy spending, little bodily ease, and an irritable, resentful mood.

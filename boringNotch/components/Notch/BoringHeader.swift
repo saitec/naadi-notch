@@ -6,6 +6,7 @@
 //
 
 import Defaults
+import NaadiUI
 import SwiftUI
 
 struct BoringHeader: View {
@@ -13,6 +14,9 @@ struct BoringHeader: View {
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @StateObject var tvm = ShelfStateViewModel.shared
+    @ObservedObject private var awake = Awake.shared
+    @Default(.speakersExtra) private var speakers
+    @Default(.awakeExtra) private var awakeExtra
     var body: some View {
         HStack(spacing: 0) {
             HStack {
@@ -36,7 +40,7 @@ struct BoringHeader: View {
                     }
             }
 
-            HStack(spacing: 4) {
+            HStack(spacing: 3) {
                 if vm.notchState == .open {
                     if isHUDType(coordinator.sneakPeek.type) && coordinator.sneakPeek.show && Defaults[.showOpenNotchHUD] {
                         OpenNotchHUD(type: $coordinator.sneakPeek.type, value: $coordinator.sneakPeek.value, icon: $coordinator.sneakPeek.icon)
@@ -44,11 +48,12 @@ struct BoringHeader: View {
                     } else {
                         if Defaults[.showMirror] {
                             Button(action: {
+                                withAnimation(.smooth) { coordinator.currentView = .home }
                                 vm.toggleCameraPreview()
                             }) {
                                 Capsule()
                                     .fill(.white.opacity(0.08))
-                                    .frame(width: 30, height: 30)
+                                    .frame(width: 28, height: 28)
                                     .overlay {
                                         Image(systemName: "web.camera")
                                             .foregroundColor(.white)
@@ -57,6 +62,17 @@ struct BoringHeader: View {
                                     }
                             }
                             .buttonStyle(PlainButtonStyle())
+                        }
+                        if speakers {
+                            tool("airplayaudio", "Speakers and AirPlay") {
+                                // The menu runs its own loop; the notch must not close under it.
+                                vm.isBatteryPopoverActive = true
+                                SpeakerMenu.shared.show()
+                                vm.isBatteryPopoverActive = false
+                            }
+                        }
+                        if awakeExtra {
+                            tool(awake.isOn ? "cup.and.saucer.fill" : "cup.and.saucer", awake.isOn ? "Let the screen sleep" : "Keep the screen awake", lit: awake.isOn) { awake.isOn.toggle() }
                         }
                         if Defaults[.settingsIconInNotch] {
                             Button(action: {
@@ -67,7 +83,7 @@ struct BoringHeader: View {
                             }) {
                                 Capsule()
                                     .fill(.white.opacity(0.08))
-                                    .frame(width: 30, height: 30)
+                                    .frame(width: 28, height: 28)
                                     .overlay {
                                         Image(systemName: "gear")
                                             .foregroundColor(.white)
@@ -100,6 +116,14 @@ struct BoringHeader: View {
         }
         .foregroundColor(.gray)
         .environmentObject(vm)
+    }
+
+    private func tool(_ icon: String, _ name: String, lit: Bool = false, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) {
+            Capsule().fill(.white.opacity(lit ? 0.2 : 0.08)).frame(width: 28, height: 28)
+                .overlay { Image(systemName: icon).foregroundStyle(lit ? Ink.accent : .white).font(.system(size: 12, weight: .semibold)) }
+        }
+        .buttonStyle(.plain).help(name).accessibilityLabel(name)
     }
 
     func isHUDType(_ type: SneakContentType) -> Bool {

@@ -1,0 +1,67 @@
+//
+//  PlaceField.swift
+//  NaadiUI
+//
+//  Looks up a town, or takes a latitude and longitude as typed.
+//
+
+import NaadiKit
+import SwiftUI
+
+struct PlaceField: View {
+    let label: String
+    @Binding var place: Place?
+    var fallback: Place?
+
+    @State private var query = ""
+    @State private var matches: [Place] = []
+    @State private var message: String?
+    @State private var searching = false
+    @State private var editing = false
+
+    var body: some View {
+        if let shown = place ?? fallback, !editing {
+            HStack(spacing: 12) {
+                Text(label)
+                Spacer()
+                VStack(alignment: .trailing) {
+                    Text(shown.name)
+                    Text("\(shown.coordinates) · \(shown.timeZoneID)")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Button("Change") { editing = true }
+            }
+        } else {
+            HStack {
+                TextField(label, text: $query, prompt: Text("City, or latitude, longitude")).onSubmit(search)
+                if searching { ProgressView().controlSize(.small) } else { Button("Find", action: search).disabled(query.isEmpty) }
+                if editing { Button("Cancel") { reset() } }
+            }
+                .task(id: query) {
+                    guard query.count > 2, (try? await Task.sleep(for: .milliseconds(350))) != nil else { return }
+                    if let found = try? await PlaceFinder.find(query), !Task.isCancelled { (matches, message) = (found, nil) }
+                }
+            if let message { Text(message).font(.caption).foregroundStyle(.orange) }
+            ForEach(matches, id: \.self) { match in
+                Button { place = match; reset() } label: {
+                    PlaceRow(place: match)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func reset() {
+        (query, matches, message, editing) = ("", [], nil, false)
+    }
+
+    private func search() {
+        let text = query.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty, !searching else { return }
+        (searching, message, matches) = (true, nil, [])
+        Task {
+            defer { searching = false }
+            do { matches = try await PlaceFinder.find(text) } catch { message = error.localizedDescription }
+        }
+    }
+}

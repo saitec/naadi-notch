@@ -2,7 +2,7 @@
 
 Your day from the Hindu panchang, in the MacBook notch. Add your birth date, time and place once. At every sunrise you get a new reading: what the day is like, your colours and numbers, what to keep out for, and the exact timings.
 
-It is a fork of [Boring Notch](https://github.com/TheBoredTeam/boring.notch), so music, shelf, calendar and the rest still work.
+It is a fork of [Boring Notch](https://github.com/TheBoredTeam/boring.notch), so music, AirPlay, shelf, calendar and the rest are there too. They start switched off, and Settings has them under Extras.
 
 [![Watch the film](docs/film.jpg)](docs/naadi-notch.mp4)
 
@@ -27,7 +27,7 @@ To remove it, quit the app and delete it from `~/Applications`.
 | Page | What it holds |
 | --- | --- |
 | Today | Tonight's Moon, your day's score, colours and numbers |
-| Birth chart | Your kundli, star, Moon sign, rising sign and dasha, with today's sky one click away |
+| Birth chart | Your chart in the Tamil or North Indian style, star, Moon sign, rising sign and dasha, with today's sky one click away |
 | Timings | How long the current window lasts, the day's good and bad times, and what to skip |
 
 ![Today](docs/today.png)
@@ -42,10 +42,31 @@ Point at a planet in the birth chart to see it up close.
 ![A planet up close](docs/planet.png)
 ![Timings](docs/tactical.png)
 
-Setup shows what you get on a mock notch, then asks for your birthday, birth time and birthplace, one per screen. For the place, pick from the list, paste a latitude and longitude, or click the map.
+### Tamil or Hindi
+
+Pick one at setup, and change it any time. It switches the names, the months, the chart style and the day's rules together. Tamil uses the South Indian chart and yogams, Hindi the North Indian chart and Choghadiya.
+
+### The in-depth report
+
+Press **In-depth report** on the chart page, in Settings or in the menu bar. It opens in its own window and goes one step at a time: your chart, the birthday's panchang, you, the nine planets, twelve houses, combinations, life periods, now, and Lal Kitab. Every line names its book and verse.
+
+![The report](docs/report.jpg)
+
+### Setup
+
+The first launch is a full-screen hello. It shows what you get, then asks for your birthday, birth time and birthplace, one per screen. For the place, pick from the list, paste a latitude and longitude, or click the map.
 
 ![Setup](docs/onboarding.jpg)
 ![The nine grahas](docs/planets.jpg)
+
+### Settings
+
+![Settings](docs/settings.jpg)
+
+- **Several screens?** Choose which one gets the notch, or put it on all of them.
+- **No notch?** On a screen without one it can be a floating pill, a drawn notch, or hidden until you point at the top edge.
+- **Extras:** music, speakers and AirPlay, volume and brightness, battery, calendar, shelf and AirDrop, mirror, stay awake.
+- **Why this exists:** the astronomy that holds up, the tests astrology failed, and why a daily pause may still help.
 
 The controls are native SwiftUI with Liquid Glass on macOS 26, and frosted material before that. The Moon is a small Metal shader that stops drawing when it stops moving.
 
@@ -61,12 +82,14 @@ That suite compares the engine with:
 
 - JPL DE421 through Skyfield, a separate library, for dates from 1905 to 2045. Tithi, nakshatra and yoga changes agree within about 5 seconds, sunrise and sunset within about 7.
 - Drik Panchang's published times for New Delhi on 24 December 2026, to the minute.
+- 21 more published days from Drik Panchang and Tamil almanacs.
 - 28 festival dates from 2023 to 2026, and India's 1947 independence chart.
 
 Things to know:
 
 - **Traditions differ.** Regions and families follow different rules for festivals, dur muhurta and varjyam. This uses the common drik rules. Check with your own priest or almanac for ceremonies.
-- **The timings are astronomy, the meanings are tradition.** Each reading comes from fixed classical rules such as tara bala, chandra bala and gochar. Hover over a line to see its rule. No AI writes any of it.
+- **Tamil dates can be a day off a printed sheet.** Some printed almanacs use older Vakya tables.
+- **The timings are astronomy, the meanings are tradition.** Each reading comes from fixed classical rules such as tara bala, chandra bala and gochar. Hover over a line to see its rule. No AI writes your reading. [docs/sources.md](docs/sources.md) lists the books and what is still unchecked.
 - **Birth time matters.** Without it the rising sign is left out. If the Moon changed star that day, the app says so.
 - **Your city matters.** The day starts at local sunrise. Update your city when you travel.
 
@@ -79,15 +102,15 @@ Birth details stay on your Mac. The only thing sent is the place you type or pin
 | Path | What |
 | --- | --- |
 | `Packages/NaadiKit/Sources/NaadiKit` | The engine: ephemeris, panchang, birth chart, daily reading |
-| `Packages/NaadiKit/Sources/NaadiUI` | The notch pages and settings |
+| `Packages/NaadiKit/Sources/NaadiUI` | The notch pages, setup, settings and report |
 | `Packages/NaadiKit/Sources/naadi-check` | The accuracy suite |
 | `boringNotch` | The Boring Notch app, with small edits to host the Naadi tabs |
 
 ## I want to change something
 
-- **The words.** Edit `Phrases` in `DayReading.swift`.
+- **The words.** Edit `Phrases` in `DayReading.swift`. The report's lines are in `Resources/library`.
 - **The look.** The pages are in `NaadiNotchView.swift`, the planets in `Shaders.swift`.
-- **Setup.** Start with `NaadiOnboarding.swift`.
+- **Setup, settings, report.** Start with `NaadiOnboarding.swift`, `SettingsPages.swift` and `ReportView.swift`.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the steps, and a table for when something goes wrong. To see every page as a picture without opening the app:
 
@@ -110,10 +133,11 @@ Every push runs the accuracy suite and builds the app on a clean Mac. If a chang
 ## Not perfect yet
 
 - No signed download, so macOS will only trust a copy you built yourself.
-- The Naadi pages are in English and Sanskrit names only.
+- Names are in Tamil or Hindi, but the sentences are English.
+- The Lal Kitab lines follow an English version, not the Urdu books.
 - The place search needs the internet. Everything after setup works offline.
 - Festivals follow the common rules, not every regional calendar.
 
 ## Licence
 
-GPL-3.0, like [Boring Notch](https://github.com/TheBoredTeam/boring.notch), whose team made the notch, music, shelf and calendar this app is built on. Swiss Ephemeris is AGPL-3.0, so if you share the app you must share its source too. The Devanagari typeface is Rozha One, under the SIL Open Font License. See `THIRD_PARTY_LICENSES`.
+GPL-3.0, like [Boring Notch](https://github.com/TheBoredTeam/boring.notch), whose team made the notch, music, shelf and calendar this app is built on. Swiss Ephemeris is AGPL-3.0, so if you share the app you must share its source too. The typefaces are Rozha One and one made from Noto Serif Tamil, both under the SIL Open Font License. See `THIRD_PARTY_LICENSES`.

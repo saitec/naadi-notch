@@ -1,4 +1,5 @@
 import Cocoa
+import Combine
 import Defaults
 import Foundation
 import IOKit.ps
@@ -22,7 +23,7 @@ class BatteryStatusViewModel: ObservableObject {
     @Published private(set) var timeToFullCharge: Int = 0
     @Published private(set) var statusText: String = ""
 
-    private let managerBattery = BatteryActivityManager.shared
+    private lazy var managerBattery = BatteryActivityManager.shared
     private var managerBatteryId: Int?
 
     static let shared = BatteryStatusViewModel()
@@ -30,6 +31,17 @@ class BatteryStatusViewModel: ObservableObject {
     /// Initializes the view model with a given BoringViewModel instance
     /// - Parameter vm: The BoringViewModel instance
     private init() {
+        // An extra: nothing listens to the battery until it is wanted.
+        wanted = Defaults.publisher(keys: .showBatteryIndicator, .showPowerStatusNotifications)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.startIfWanted() }
+        startIfWanted()
+    }
+
+    private var wanted: AnyCancellable?
+
+    private func startIfWanted() {
+        guard managerBatteryId == nil, Defaults[.showBatteryIndicator] || Defaults[.showPowerStatusNotifications] else { return }
         setupPowerStatus()
         setupMonitor()
     }

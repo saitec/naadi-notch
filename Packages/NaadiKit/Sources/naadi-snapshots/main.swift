@@ -12,6 +12,9 @@ import SwiftUI
 /// Draws the view into a bitmap inside this process. Glass comes out plain.
 @MainActor
 func render(_ view: some View, _ name: String, _ folder: URL, wait: Double = 0.4) throws {
+    // naadi-snapshots <folder> chart report    draws only names starting so
+    let only = CommandLine.arguments.dropFirst(2)
+    guard only.isEmpty || only.contains(where: { name.hasPrefix($0) }) else { return }
     let host = NSHostingView(rootView: view.environment(\.colorScheme, .dark).environment(\.naadiStill, true))
     host.appearance = NSAppearance(named: .darkAqua)
     host.frame = NSRect(origin: .zero, size: host.fittingSize)
@@ -68,7 +71,7 @@ func run() throws {
 
     try render(notch(.today), "0-setup", folder)
     for step in [NaadiOnboarding.Step.hello, .date, .time, .place] {
-        try render(NaadiOnboarding(store: store, step: step) {}.frame(width: 520, height: 680), "setup-0-empty-\(step)", folder, wait: step == .place ? 14 : 1.2)
+        try render(NaadiOnboarding(store: store, step: step) {}.frame(width: 1512, height: 982), "setup-0-empty-\(step)", folder, wait: step == .place ? 14 : 1.2)
     }
     for scene in [NotchTour.Scene.chart, .hours] {
         try render(NotchTour(scene: scene).padding(44).frame(width: 520, height: 480).background(.black), "tour-\(scene)", folder)
@@ -81,10 +84,24 @@ func run() throws {
     store.birth = BirthDetails(year: 1947, month: 8, day: 15, hour: 0, minute: 0, place: delhi)
     store.refresh(force: true, at: at(25, 9, 30))
     for (i, step) in [NaadiOnboarding.Step.hello, .tour, .date, .time, .place, .star].enumerated() {
-        try render(NaadiOnboarding(store: store, step: step) {}.frame(width: 520, height: 680), "setup-\(i + 1)-\(step)", folder, wait: 1.2)
+        try render(NaadiOnboarding(store: store, step: step) {}.frame(width: 1512, height: 982), "setup-\(i + 1)-\(step)", folder, wait: 1.2)
     }
-    for (i, page) in NaadiPage.allCases.enumerated() { try render(notch(page), "\(i + 1)-\(page.rawValue)", folder) }
+    for tradition in Tradition.allCases {
+        store.use(tradition)
+        for (i, page) in NaadiPage.allCases.enumerated() { try render(notch(page), "\(i + 1)-\(page.rawValue)-\(tradition.rawValue)", folder) }
+        let chart = store.reading!.chart, places = Graha.allCases.map { ($0, Int(chart.longitudes[$0]! / 30)) }
+        try render(KundliChart(style: tradition.chart, first: chart.lagnaSign!, places: places, middle: tradition == .tamil ? "ராசி" : nil).naadi(store).frame(width: 420, height: 420).padding(40).background(.black), "chart-\(tradition.rawValue)", folder)
+    }
+    store.use(.tamil)
+    // The report, each page at its full height.
+    func report(_ page: ReportPage, _ name: String, _ height: CGFloat) throws {
+        try render(ReportView(store: store, page: page).environment(\.naadiStill, true).frame(width: 920, height: height), "report-" + name, folder, wait: 1)
+    }
+    try report(.cover, "00-cover", 1750)
+    for step in ReportPage.Step.allCases { try report(.step(step), String(format: "%02d", step.rawValue + 1) + "-\(step)", 1900) }
+    try report(.house(5), "house", 1500)
     try render(NaadiClosedView(store: store, notchWidth: 185, height: 32).padding(.horizontal, 14).background(.black), "5-closed", folder)
+    try render(NaadiClosedView(store: store, notchWidth: 116, height: 24, hasCamera: false).padding(.horizontal, 14).background(.black, in: Capsule()), "5-pill", folder)
     for graha in [Graha.saturn, .rahu] {
         try render(ChartPage(reading: store.reading!, now: store.now, looking: graha).foregroundStyle(.white)
             .frame(width: 578, height: 138).padding(.horizontal, 31).padding(.top, 40).padding(.bottom, 12).background(.black), "4-close-\(graha)", folder)
@@ -96,7 +113,17 @@ func run() throws {
     for (i, angle) in [25.0, 90, 140, 180, 250, 320].enumerated() {
         try render(Sphere(elongation: angle).frame(width: 240, height: 240).background(.black), "moon-\(i)", folder)
     }
-    try render(NaadiSettingsView(store: store).frame(width: 500, height: 900), "settings", folder)
+    let screens = [ScreenInfo(id: "a", name: "Built-in", frame: CGRect(x: 0, y: 0, width: 1512, height: 982), hasNotch: true),
+                   ScreenInfo(id: "b", name: "Studio Display", frame: CGRect(x: 1512, y: 0, width: 2560, height: 1440), hasNotch: false)]
+    let options = NotchOptions(screens: screens, screen: .constant("b"), everywhere: .constant(false), look: .constant(.pill), opensOnHover: .constant(true),
+                               delay: .constant(0.12), atLogin: .constant(false), inMenuBar: .constant(true), inFullScreen: .constant(false))
+    let extras = [Extra("music", icon: "music.note", title: "Music", line: "What's playing, with controls and the cover.", isOn: .constant(true), adjust: {}),
+                  Extra("speakers", icon: "airplayaudio", title: "Speakers and AirPlay", line: "Switch where the sound goes, from the notch.", isOn: .constant(true)),
+                  Extra("levels", icon: "speaker.wave.2.fill", title: "Volume and brightness", line: "Shows them in the notch, not over your work.", asks: "Asks for Accessibility", isOn: .constant(false)),
+                  Extra("battery", icon: "battery.75percent", title: "Battery", line: "Your charge, and a word when you plug in.", isOn: .constant(false))]
+    for (page, height) in [(SettingsPage.you, 2050.0), (.notch, 2300), (.extras, 1100), (.sky, 1500), (.about, 6900)] {
+        try render(SettingsPages(store: store, page: page, notch: options, extras: extras, version: "1.0", openReport: {}, quit: {}).frame(width: 980, height: height), "settings-\(page)", folder, wait: 1)
+    }
     try render(HStack(spacing: 0) { ForEach(Graha.allCases, id: \.self) { Sphere($0, elongation: 110).frame(width: 220, height: 220) } }.background(.black), "planets", folder)
     // Longest text the pages have to hold, on a Chandrashtama night.
     store.birth = BirthDetails(year: 1990, month: 4, day: 5, timeKnown: false, place: delhi)

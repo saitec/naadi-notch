@@ -11,11 +11,15 @@ import SwiftUI
 struct NotchShape: Shape {
     private var topCornerRadius: CGFloat
     private var bottomCornerRadius: CGFloat
+    /// A pill: round all the way and free of the edge.
+    private var detached: Bool
 
     init(
         topCornerRadius: CGFloat? = nil,
-        bottomCornerRadius: CGFloat? = nil
+        bottomCornerRadius: CGFloat? = nil,
+        detached: Bool = false
     ) {
+        self.detached = detached
         self.topCornerRadius = topCornerRadius ?? 6
         self.bottomCornerRadius = bottomCornerRadius ?? 14
     }
@@ -34,6 +38,7 @@ struct NotchShape: Shape {
     }
 
     func path(in rect: CGRect) -> Path {
+        if detached { return Path(roundedRect: rect, cornerRadius: min(bottomCornerRadius, rect.height / 2), style: .continuous) }
         var path = Path()
 
         path.move(

@@ -20,21 +20,20 @@ public struct NaadiNotchView: View {
     @ObservedObject var store: NaadiStore
     let page: NaadiPage
     let openSettings: () -> Void
+    let openReport: () -> Void
 
-    public init(store: NaadiStore = .shared, page: NaadiPage = .today, openSettings: @escaping () -> Void) {
-        self.store = store
-        self.page = page
-        self.openSettings = openSettings
+    public init(store: NaadiStore = .shared, page: NaadiPage = .today, openSettings: @escaping () -> Void, openReport: @escaping () -> Void = {}) {
+        (self.store, self.page, self.openSettings, self.openReport) = (store, page, openSettings, openReport)
     }
 
-    public var body: some View { content.alwaysActive() }
+    public var body: some View { content.naadi(store).alwaysActive() }
 
     @ViewBuilder private var content: some View {
         Group {
             if let reading = store.reading {
                 switch page {
                 case .today: TodayPage(reading: reading, now: store.now)
-                case .chart: ChartPage(reading: reading, now: store.now)
+                case .chart: ChartPage(reading: reading, now: store.now, openReport: openReport)
                 case .tactical: TacticalPage(reading: reading, now: store.now)
                 }
             } else {
@@ -78,8 +77,9 @@ struct RingGauge<Center: View>: View {
     var body: some View {
         ZStack {
             Group {
-                Circle().stroke(colour.opacity(0.28), lineWidth: 5.6 * scale)
-                Circle().trim(from: 0, to: min(max(value, 0), 1)).stroke(colour, style: StrokeStyle(lineWidth: 5.6 * scale, lineCap: .round)).rotationEffect(.degrees(-90))
+                Circle().stroke(colour.opacity(0.18), lineWidth: 4.6 * scale)
+                Circle().trim(from: 0, to: min(max(value, 0), 1)).stroke(colour, style: StrokeStyle(lineWidth: 4.6 * scale, lineCap: .round)).rotationEffect(.degrees(-90))
+                    .bloom(colour, 6 * scale, 0.8)
             }
             .frame(width: 52.4 * scale, height: 52.4 * scale)
             center
@@ -93,31 +93,34 @@ struct RingGauge<Center: View>: View {
 struct TodayPage: View {
     let reading: DayReading
     let now: Date
+    @Environment(\.tradition) private var tradition
 
     var body: some View {
         HStack(spacing: 18) {
             Sphere(elongation: reading.panchang.elongation(at: now))
                 .frame(width: 168)
                 .padding(.vertical, -6)
-            VStack(alignment: .leading, spacing: 9) {
-                VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
                     let star = Panchang.current(reading.panchang.nakshatras, at: now).index
-                    Text(Names.nakshatrasDevanagari[star]).font(.display(46)).lineLimit(1).minimumScaleFactor(0.5)
-                        .help("Today's star is \(Names.nakshatras[star])").accessibilityLabel(Names.nakshatras[star])
+                    Text(tradition.dateLine(reading.panchang, at: now)).font(.system(size: 12, weight: .medium)).foregroundStyle(Ink.soft).lineLimit(1).minimumScaleFactor(0.7)
+                        .help(tradition.dateLineLatin(reading.panchang, at: now)).accessibilityLabel(tradition.dateLineLatin(reading.panchang, at: now))
+                    Word(tradition.star(star), 44)
+                        .help("Today's star is \(tradition.starLatin(star))").accessibilityLabel(tradition.starLatin(star))
                     Text(reading.headline).font(.system(size: 15, weight: .semibold)).foregroundStyle(reading.zone)
                         .lineLimit(1).minimumScaleFactor(0.75).help(reading.meaning)
                 }
                 GlassGroup(spacing: 4) { HStack(spacing: 8) {
                     ForEach(reading.colours, id: \.self) { colour in
-                        Circle().fill(Color(colour)).frame(width: 32, height: 32)
+                        Circle().fill(Color(colour)).frame(width: 28, height: 28).bloom(Color(colour), 6)
                             .help("Wear \(colour.name.lowercased())")
                             .accessibilityLabel("Wear \(colour.name)")
                     }
-                    Capsule().fill(.white.opacity(0.18)).frame(width: 2, height: 20).padding(.horizontal, 3)
+                    Capsule().fill(.white.opacity(0.18)).frame(width: 1, height: 16).padding(.horizontal, 3)
                     ForEach(reading.numbers, id: \.self) { number in
                         Text("\(number)")
-                            .font(.system(size: 16, weight: .bold))
-                            .frame(width: 32, height: 32)
+                            .font(.system(size: 15, weight: .bold))
+                            .frame(width: 28, height: 28)
                             .background(Ink.wash, in: Circle())
                             .glass(Circle())
                             .help("Number for today")
@@ -128,7 +131,7 @@ struct TodayPage: View {
             RingGauge(value: Double(reading.score) / 100, colour: reading.zone, scale: 2.15) {
                 VStack(spacing: -2) {
                     Text("\(reading.score)").font(.system(size: 34, weight: .bold)).monospacedDigit()
-                    Text(reading.strength.short).font(.system(size: 10, weight: .semibold)).foregroundStyle(reading.zone)
+                    Text(reading.strength.short).font(.system(size: 11, weight: .semibold)).foregroundStyle(reading.zone)
                 }
             }
             .frame(width: 134, height: 134)
@@ -148,8 +151,12 @@ public struct ChartPage: View {
     @State private var mode: Mode
     /// The planet under the pointer, shown large.
     @State private var looking: Graha?
+    let openReport: () -> Void
+    @Environment(\.tradition) private var tradition
+    @Environment(\.chartStyle) private var style
 
-    public init(reading: DayReading, now: Date, mode: Mode = .birth, looking: Graha? = nil) {
+    public init(reading: DayReading, now: Date, mode: Mode = .birth, looking: Graha? = nil, openReport: @escaping () -> Void = {}) {
+        self.openReport = openReport
         self.reading = reading
         self.now = now
         _mode = State(initialValue: mode)
@@ -158,16 +165,24 @@ public struct ChartPage: View {
 
     public var body: some View {
         HStack(spacing: 28) {
-            Kundli(first: first, places: places, looking: $looking)
+            KundliChart(style: style, first: first, hasLagna: reading.chart.lagnaSign != nil, places: places, looking: $looking)
                 .frame(width: 138, height: 138)
-                .help(reading.chart.lagnaSign == nil ? "Counted from your Moon, because the birth time is unknown" : "North Indian chart, counted from your rising sign")
+                .help(reading.chart.lagnaSign == nil ? "Counted from your Moon, because the birth time is unknown" : "Point at a planet")
             ZStack {
                 if let looking { close(looking).transition(.blurReplace) } else {
                     VStack(alignment: .leading, spacing: 0) {
-                        Picker("Chart", selection: $mode.animation(.smooth)) {
-                            ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        HStack {
+                            Picker("Chart", selection: $mode.animation(.smooth)) {
+                                ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                            }
+                            .pickerStyle(.segmented).labelsHidden().fixedSize()
+                            Spacer()
+                            Button(action: openReport) {
+                                Label("In-depth report", systemImage: "book.pages").font(.system(size: 12, weight: .semibold)).padding(.horizontal, 11).frame(height: 26)
+                                    .background(Ink.wash, in: Capsule()).contentShape(Capsule())
+                            }
+                            .buttonStyle(.plain).help("Opens in its own window")
                         }
-                        .pickerStyle(.segmented).labelsHidden().fixedSize()
                         Spacer(minLength: 0)
                         if mode == .birth { birth } else { today }
                     }
@@ -193,7 +208,7 @@ public struct ChartPage: View {
         return HStack(spacing: 20) {
             Sphere(graha, elongation: elongation).frame(width: 172, height: 172).padding(-17)
             VStack(alignment: .leading, spacing: -4) {
-                Text(Names.grahaDevanagari(graha)).font(.display(46))
+                Word(tradition.graha(graha), 46)
                 Text("\(graha.english) in \(Names.signsEnglish[sign])").font(.system(size: 15, weight: .semibold))
                 Text("House \((sign - first + 12) % 12 + 1)").font(.system(size: 12)).foregroundStyle(Ink.soft).padding(.top, 7)
             }
@@ -210,17 +225,17 @@ public struct ChartPage: View {
         let chart = reading.chart
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 0) {
-                fact("Star", chart.isMoonCertain ? Names.nakshatrasDevanagari[chart.nakshatra] : "?",
-                     chart.isMoonCertain ? "\(Names.nakshatras[chart.nakshatra]), pada \(chart.pada)" : "Could be \(chart.possibleNakshatras.map { Names.nakshatras[$0] }.joined(separator: " or ")). Add your birth time.")
-                fact("Moon", Names.signsDevanagari[chart.moonSign], Names.signsEnglish[chart.moonSign])
-                fact("Rising", chart.lagnaSign.map { Names.signsDevanagari[$0] } ?? "?", chart.lagnaSign.map { Names.signsEnglish[$0] } ?? "Needs a birth time")
+                fact("Star", chart.isMoonCertain ? tradition.star(chart.nakshatra) : "?",
+                     chart.isMoonCertain ? "\(tradition.starLatin(chart.nakshatra)), pada \(chart.pada)" : "Could be \(chart.possibleNakshatras.map { Names.nakshatras[$0] }.joined(separator: " or ")). Add your birth time.")
+                fact("Moon", tradition.sign(chart.moonSign), Names.signsEnglish[chart.moonSign])
+                fact("Rising", chart.lagnaSign.map { tradition.sign($0) } ?? "?", chart.lagnaSign.map { Names.signsEnglish[$0] } ?? "Needs a birth time")
             }
             if let dasha = reading.dashas.first {
                 let part = now.timeIntervalSince(dasha.window.start) / dasha.window.end.timeIntervalSince(dasha.window.start)
                 HStack(spacing: 10) {
                     SmallSphere(graha: dasha.lord, size: 24)
                     Text(dasha.lord.name).font(.system(size: 12, weight: .semibold))
-                    Capsule().fill(.white.opacity(0.12)).frame(height: 8)
+                    Capsule().fill(.white.opacity(0.12)).frame(height: 6)
                         .overlay(alignment: .leading) {
                             GeometryReader { Capsule().fill(Color(dasha.lord.colour)).frame(width: max(8, $0.size.width * min(max(part, 0), 1))) }
                         }
@@ -234,7 +249,7 @@ public struct ChartPage: View {
     private func fact(_ label: String, _ value: String, _ help: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(label).font(.system(size: 11)).foregroundStyle(Ink.soft)
-            Text(value).font(.display(30)).lineLimit(1).minimumScaleFactor(0.45).accessibilityLabel(help)
+            Word(value, 28).accessibilityLabel(help)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .help(help)
@@ -243,10 +258,10 @@ public struct ChartPage: View {
     private var today: some View {
         let p = reading.panchang, clock = Clock(p)
         let limbs: [(String, Span, String, Color)] = [
-            ("Tithi", Panchang.current(p.tithis, at: now), Names.tithi(Panchang.current(p.tithis, at: now).index), Ink.words),
-            ("Nakshatra", Panchang.current(p.nakshatras, at: now), Names.nakshatras[Panchang.current(p.nakshatras, at: now).index], Ink.mild),
-            ("Yoga", Panchang.current(p.yogas, at: now), Names.yogas[Panchang.current(p.yogas, at: now).index], Ink.good),
-            ("Karana", Panchang.current(p.karanas, at: now), Names.karana(Panchang.current(p.karanas, at: now).index), Color(Graha.saturn.colour)),
+            ("Tithi", Panchang.current(p.tithis, at: now), tradition.tithi(Panchang.current(p.tithis, at: now).index), Ink.words),
+            ("Nakshatra", Panchang.current(p.nakshatras, at: now), tradition.star(Panchang.current(p.nakshatras, at: now).index), Ink.mild),
+            ("Yoga", Panchang.current(p.yogas, at: now), tradition.yoga(Panchang.current(p.yogas, at: now).index), Ink.good),
+            ("Karana", Panchang.current(p.karanas, at: now), tradition.karana(Panchang.current(p.karanas, at: now).index), Color(Graha.saturn.colour)),
         ]
         return HStack(spacing: 0) {
             ForEach(limbs, id: \.0) { limb in
@@ -264,77 +279,12 @@ public struct ChartPage: View {
     }
 }
 
-/// North Indian kundli: houses hold still, first house top centre, counting
-/// anticlockwise. Point at a planet to see it up close.
-struct Kundli: View {
-    let first: Int
-    let places: [(Graha, Int)]
-    @Binding var looking: Graha?
-
-    private static let centres: [CGPoint] = [
-        .init(x: 0.5, y: 0.26), .init(x: 0.25, y: 0.105), .init(x: 0.105, y: 0.25), .init(x: 0.26, y: 0.5), .init(x: 0.105, y: 0.75), .init(x: 0.25, y: 0.895),
-        .init(x: 0.5, y: 0.74), .init(x: 0.75, y: 0.895), .init(x: 0.895, y: 0.75), .init(x: 0.74, y: 0.5), .init(x: 0.895, y: 0.25), .init(x: 0.75, y: 0.105),
-    ]
-
-    var body: some View {
-        GeometryReader { geo in
-            let side = geo.size.width
-            ZStack {
-                Path { p in
-                    // First house, lit softly so the eye knows where to start.
-                    p.addLines([CGPoint(x: side / 2, y: 0), CGPoint(x: side * 0.75, y: side * 0.25), CGPoint(x: side / 2, y: side / 2), CGPoint(x: side * 0.25, y: side * 0.25)])
-                    p.closeSubpath()
-                }
-                .fill(.white.opacity(0.12))
-                Path { p in
-                    p.addRoundedRect(in: CGRect(x: 0, y: 0, width: side, height: side), cornerSize: CGSize(width: 16, height: 16), style: .continuous)
-                    p.move(to: CGPoint(x: 4, y: 4)); p.addLine(to: CGPoint(x: side - 4, y: side - 4))
-                    p.move(to: CGPoint(x: side - 4, y: 4)); p.addLine(to: CGPoint(x: 4, y: side - 4))
-                    p.addLines([CGPoint(x: side / 2, y: 0), CGPoint(x: side, y: side / 2), CGPoint(x: side / 2, y: side), CGPoint(x: 0, y: side / 2)])
-                    p.closeSubpath()
-                }
-                .stroke(Ink.line, lineWidth: 1)
-                .background { RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Ink.wash) }
-                ForEach(places, id: \.0) { graha, sign in
-                    let house = (sign - first + 12) % 12
-                    let group = places.filter { $0.1 == sign }.map(\.0)
-                    SmallSphere(graha: graha, size: Self.size(group.count) * (graha == .saturn && group.count > 3 ? 0.72 : 1))
-                        .scaleEffect(looking == graha ? 1.35 : 1).animation(.easeOut(duration: 0.12), value: looking)
-                        .contentShape(Circle())
-                        .onHover { if $0 { looking = graha } else if looking == graha { looking = nil } }
-                        .position(spot(house, group.firstIndex(of: graha)!, of: group.count, side))
-                        .help("\(graha.name) in \(Names.signs[sign]), house \(house + 1)")
-                }
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(places.map { "\($0.0.english) in \(Names.signsEnglish[$0.1])" }.joined(separator: ", "))
-    }
-
-    private static func size(_ count: Int) -> CGFloat { count > 4 ? 11.5 : count > 3 ? 13 : 16 }
-
-    /// Packs a house. The eight triangles get their longest row along the outer edge.
-    private func spot(_ house: Int, _ i: Int, of count: Int, _ side: CGFloat) -> CGPoint {
-        let c = Self.centres[house], step = Self.size(count) + (count > 3 ? 1.5 : 2)
-        let tall = [2, 4, 8, 10].contains(house), triangle = house % 3 != 0
-        let perLine = count <= 3 ? 3 : count > 5 || !triangle ? 4 : 3
-        let line = i / perLine, inLine = min(count - line * perLine, perLine), lines = (count + perLine - 1) / perLine
-        let along = (CGFloat(i % perLine) - CGFloat(inLine - 1) / 2) * step
-        guard triangle, count > 3 else {
-            let across = (CGFloat(line) - CGFloat(lines - 1) / 2) * step
-            return CGPoint(x: c.x * side + (tall ? across : along), y: c.y * side + (tall ? along : across))
-        }
-        let depth = 9 + CGFloat(line) * step
-        if tall { return CGPoint(x: c.x < 0.5 ? depth : side - depth, y: c.y * side + along) }
-        return CGPoint(x: c.x * side + along, y: c.y < 0.5 ? depth : side - depth)
-    }
-}
-
 // MARK: - Tactical
 
 struct TacticalPage: View {
     let reading: DayReading
     let now: Date
+    @Environment(\.tradition) private var tradition
 
     /// Only the windows people plan around get a place on the bar.
     private var key: [Muhurta] { reading.panchang.muhurtas.filter(\.kind.isOnDial) }
@@ -344,13 +294,24 @@ struct TacticalPage: View {
             status.frame(width: 134, height: 134)
             VStack(alignment: .leading, spacing: 5) {
                 timeline
-                Text("Skip").font(.system(size: 11, weight: .semibold)).foregroundStyle(Ink.soft)
+                HStack(spacing: 12) {
+                    Text("Skip").foregroundStyle(Ink.soft)
+                    Spacer()
+                    ForEach(reading.panchang.notes(tradition, at: now).prefix(2)) { note in
+                        HStack(spacing: 5) {
+                            Circle().fill(note.tone.colour).frame(width: 6, height: 6)
+                            Text(note.word)
+                        }
+                        .help("\(note.latin). \(note.english). \(note.why).").accessibilityLabel("\(note.latin), \(note.english)")
+                    }
+                }
+                .font(.system(size: 11, weight: .semibold)).lineLimit(1)
                 GlassGroup(spacing: 4) { HStack(spacing: 8) {
                     ForEach(skips, id: \.self) { caution in
                         let live = caution.window?.contains(now) ?? false
                         VStack(spacing: 4) {
-                            Image(systemName: caution.icon).font(.system(size: 18, weight: .medium)).foregroundStyle(live ? .white : Ink.bad).frame(height: 21)
-                            Text(caution.short).font(.system(size: 12, weight: .medium)).lineLimit(1).minimumScaleFactor(0.75)
+                            Image(systemName: caution.icon).font(.system(size: 18, weight: .medium)).foregroundStyle(live ? .black.opacity(0.8) : Ink.bad).frame(height: 21)
+                            Text(caution.short).font(.system(size: 12, weight: .medium)).foregroundStyle(live ? .black.opacity(0.85) : Ink.words).lineLimit(1).minimumScaleFactor(0.75)
                         }
                         .padding(.horizontal, 8)
                         .frame(maxWidth: .infinity, minHeight: 56)
@@ -429,25 +390,33 @@ struct TacticalPage: View {
 // MARK: - Closed notch
 
 /// Two small marks either side of the camera: tonight's Moon, and the day's
-/// number on its colour. In Rahu Kaal the number becomes a draining red ring.
+/// number on its colour. In Rahu Kaal the number becomes a draining ring. On a
+/// screen with no camera to go around, the gap holds the day's star instead.
 public struct NaadiClosedView: View {
     @ObservedObject var store: NaadiStore
     let notchWidth: CGFloat
     let height: CGFloat
+    let hasCamera: Bool
 
-    public init(store: NaadiStore = .shared, notchWidth: CGFloat, height: CGFloat) {
+    public init(store: NaadiStore = .shared, notchWidth: CGFloat, height: CGFloat, hasCamera: Bool = true) {
+        self.hasCamera = hasCamera
         self.store = store
         self.notchWidth = notchWidth
         self.height = height
     }
 
     public var body: some View {
-        let side = max(0, height - 12)
+        let side = max(0, height - (hasCamera ? 12 : 6))
         if let reading = store.reading {
             HStack {
                 MoonDisc(elongation: reading.panchang.elongation(at: store.now))
                     .padding(2).frame(width: side, height: side)
-                Rectangle().fill(.black).frame(width: notchWidth - 20)
+                Rectangle().fill(.black).frame(width: notchWidth - 20).overlay {
+                    if !hasCamera {
+                        Text(store.tradition.star(Panchang.current(reading.panchang.nakshatras, at: store.now).index))
+                            .font(.system(size: min(13, height * 0.48), weight: .semibold)).foregroundStyle(Ink.words).lineLimit(1).minimumScaleFactor(0.6)
+                    }
+                }
                 mark(reading).padding(1).frame(width: side, height: side)
             }
             .frame(height: height, alignment: .center)
@@ -462,7 +431,7 @@ public struct NaadiClosedView: View {
         } else {
             ZStack {
                 Circle().fill(Color(reading.colours[0]))
-                Text("\(reading.numbers[0])").font(.system(size: 11, weight: .bold)).foregroundStyle(.black)
+                Text("\(reading.numbers[0])").font(.system(size: hasCamera ? 11 : min(12, height * 0.5), weight: .bold)).foregroundStyle(.black)
             }
             .accessibilityLabel("Today's colour \(reading.colours[0].name), number \(reading.numbers[0])")
         }

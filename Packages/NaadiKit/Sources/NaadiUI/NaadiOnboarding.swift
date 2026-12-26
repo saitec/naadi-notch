@@ -2,10 +2,10 @@
 //  NaadiOnboarding.swift
 //  NaadiUI
 //
-//  What it does, three questions, one a screen, then your star. The picture on each screen is
-//  the answer: the Moon on your birth night, the Sun or Moon at your birth hour,
-//  the place on the map. Laid out like Gibbon's setup: one column from the left,
-//  a badge and step ticks on top, Back and Continue at the bottom.
+//  The first hello, over the whole screen: a greeting, what the app does, three
+//  questions, one a screen, then your star. The picture beside each question is
+//  its answer: the Moon on your birth night, the Sun or Moon at your birth hour,
+//  the place on the map. The notch stays shut until this is over.
 //
 
 import NaadiKit
@@ -33,6 +33,10 @@ public struct NaadiOnboarding: View {
     @State private var place: Place?
     @State private var pinMessage: String?
     @State private var camera = PlaceMap.globe
+    /// The greeting has been said and the name can come.
+    @State private var greeted = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.naadiStill) private var still
 
     private enum Field { case day, year, hour, minute }
 
@@ -64,7 +68,7 @@ public struct NaadiOnboarding: View {
     private var birthday: Date? {
         guard let d = Int(day), let month, let y = Int(year), year.count == 4,
               let date = Self.calendar.date(from: DateComponents(year: y, month: month, day: d, hour: hour ?? 12)),
-              Self.calendar.component(.day, from: date) == d, date >= NaadiSettingsView.earliest, date <= Date() else { return nil }
+              Self.calendar.component(.day, from: date) == d, date >= BirthForm.earliest, date <= Date() else { return nil }
         return date
     }
     private var hour: Int? {
@@ -85,54 +89,63 @@ public struct NaadiOnboarding: View {
     public var body: some View { content.alwaysActive() }
 
     @ViewBuilder private var content: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Color.clear.frame(width: 1)
-                Spacer()
-                StepTicks(step: step)
-            }
-            .frame(height: 30)
-            Group {
-                switch step {
-                case .hello: hello
-                case .tour: tour
-                case .date: dateScreen
-                case .time: timeScreen
-                case .place: placeScreen
-                case .star: star
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(.top, 16)
-            .id(step)
-            HStack {
-                if step != .hello {
-                    Button { move(-1) } label: {
-                        Label("Back", systemImage: "chevron.left").font(.system(size: 15, weight: .medium)).padding(.vertical, 8).padding(.trailing, 12).contentShape(.rect)
+        GeometryReader { space in
+            ZStack(alignment: .leading) {
+                Cosmos(step: step, elongation: elongation, hour: timeKnown ? hour.map { Double($0) + (Double(minute) ?? 0) / 60 } : nil,
+                       longitudes: store.reading?.chart.longitudes, gaze: gaze)
+                if step == .place { PlaceMap(place: $place, camera: $camera, message: $pinMessage).transition(.opacity) }
+                if step == .hello {
+                    hello(space.size).transition(.opacity)
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Group {
+                            switch step {
+                            case .hello: EmptyView()
+                            case .tour: tour
+                            case .date: dateScreen
+                            case .time: timeScreen
+                            case .place: placeScreen
+                            case .star: star
+                            }
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .id(step)
+                        HStack {
+                            Button { move(-1) } label: {
+                                Label("Back", systemImage: "chevron.left").font(.system(size: 17, weight: .medium)).padding(.vertical, 8).padding(.trailing, 12).contentShape(.rect)
+                            }
+                            .buttonStyle(.plain).foregroundStyle(step == .place ? Ink.words : Ink.soft)
+                            Spacer()
+                            forward
+                        }
+                        .padding(.top, 30)
                     }
-                    .buttonStyle(.plain).foregroundStyle(step == .place ? Ink.words : Ink.soft)
+                    .padding(step == .place ? 28 : 0)
+                    .background { if step == .place { RoundedRectangle(cornerRadius: 36, style: .continuous).fill(Color.black.opacity(0.62)).transition(.opacity) } }
+                    .frame(width: 560, height: min(space.size.height - 150, step == .date || step == .time ? 440 : step == .star ? 480 : 640))
+                    .padding(.leading, max(56, space.size.width * 0.075) - (step == .place ? 28 : 0))
                 }
-                Spacer()
-                Button(step == .hello ? "Get Started" : step == .star ? "Show me today" : "Continue", action: advance)
-                    .buttonStyle(BigButton())
-                    .keyboardShortcut(ready ? .defaultAction : nil)
-                    .disabled(!ready)
+                VStack {
+                    ZStack {
+                        if step != .hello { StepTicks(step: step).transition(.opacity) }
+                        HStack {
+                            Spacer()
+                            Button(action: onClose) { Image(systemName: "xmark").font(.system(size: 14, weight: .semibold)).frame(width: 36, height: 36).background(.black.opacity(0.35), in: Circle()).contentShape(Circle()) }
+                                .buttonStyle(.plain).foregroundStyle(Ink.soft).help("Close").accessibilityLabel("Close")
+                        }
+                    }
+                    Spacer()
+                }
+                .padding(.horizontal, 36).padding(.top, 46)
             }
-            .padding(.top, 24)
+            .frame(width: space.size.width, height: space.size.height)
+            .onContinuousHover { phase in
+                if case .active(let p) = phase { gaze = CGPoint(x: 1 - 2 * p.x / space.size.width, y: 1 - 2 * p.y / space.size.height) } else { gaze = .zero }
+            }
         }
-        .padding(.horizontal, 44).padding(.top, 44).padding(.bottom, 30)
-        .ignoresSafeArea()      // the title bar is see-through, so it needs no band of its own
-        .background {
-            if step == .place { PlaceMap(place: $place, camera: $camera, message: $pinMessage).transition(.opacity) }
-        }
-        .background {
-            Cosmos(step: step, elongation: elongation, hour: timeKnown ? hour.map { Double($0) + (Double(minute) ?? 0) / 60 } : nil,
-                   longitudes: store.reading?.chart.longitudes, gaze: gaze)
-        }
-        .onContinuousHover { phase in
-            if case .active(let p) = phase { gaze = CGPoint(x: 1 - p.x / 260, y: 1 - p.y / 340) } else { gaze = .zero }
-        }
+        .ignoresSafeArea()
         .foregroundStyle(Ink.words)
+        .environment(\.tradition, store.tradition)
         .preferredColorScheme(.dark)
         .background {
             Group {
@@ -144,25 +157,71 @@ public struct NaadiOnboarding: View {
         .tint(Ink.accent)
     }
 
+    private var forward: some View {
+        Button(step == .hello ? "Get started" : step == .star ? "Finish" : "Continue", action: advance)
+            .buttonStyle(BigButton())
+            .keyboardShortcut(ready ? .defaultAction : nil)
+            .disabled(!ready)
+    }
+
     // MARK: Screens
 
-    private var hello: some View {
-        VStack(alignment: .leading, spacing: 0) {
+    /// First the greeting alone. Then the name, and which almanac you grew up with.
+    private func hello(_ size: CGSize) -> some View {
+        let large = min(size.height * 0.20, 200), known = greeted || still || reduceMotion
+        return VStack(spacing: 0) {
             Spacer()
-            title("नाडी", "Naadi", 120, note: "Your sky, every day, in your notch.")
+            ZStack(alignment: .bottom) {
+                if !known {
+                    Text("வணக்கம்").font(.display(large, .tamil)).lineLimit(1).minimumScaleFactor(0.4).modifier(Reveal(line: 0)).padding(.bottom, size.height * 0.10)
+                        .transition(.blurReplace)
+                } else {
+                    VStack(spacing: 0) {
+                        Text("நாடி").font(.display(large, .tamil)).lineLimit(1).fixedSize().padding(.vertical, -large * 0.14).accessibilityHidden(true).modifier(Reveal(line: 0))
+                        Text("Naadi").font(.system(size: 34, weight: .bold)).accessibilityAddTraits(.isHeader).modifier(Reveal(line: 1))
+                        Text("Your sky, every day, in your notch.").font(.system(size: 19)).foregroundStyle(Ink.soft).padding(.top, 6).modifier(Reveal(line: 2))
+                        HStack(spacing: 10) {
+                            ForEach(Tradition.allCases) { one in
+                                Button { withAnimation(.smooth(duration: 0.25)) { store.use(one) } } label: {
+                                    HStack(spacing: 10) {
+                                        Text(one.native).font(.display(22, one))
+                                        Text(one == .tamil ? "Tamil" : "Hindi").font(.system(size: 15, weight: .medium)).foregroundStyle(Ink.soft)
+                                    }
+                                    .frame(width: 190, height: 54)
+                                    .background(.white.opacity(store.tradition == one ? 0.16 : 0.06), in: Capsule())
+                                    .overlay { Capsule().strokeBorder(Ink.accent.opacity(store.tradition == one ? 0.8 : 0), lineWidth: 1.5) }
+                                    .contentShape(Capsule())
+                                }
+                                .buttonStyle(Press()).accessibilityLabel(one == .tamil ? "Tamil panchangam" : "Hindi panchang").accessibilityAddTraits(store.tradition == one ? .isSelected : [])
+                            }
+                        }
+                        .padding(.top, 30).modifier(Reveal(line: 4))
+                        forward.padding(.top, 22).modifier(Reveal(line: 6))
+                    }
+                    .transition(.blurReplace)
+                }
+            }
+            .padding(.bottom, max(36, size.height * 0.055))
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .task {
+            guard !known, (try? await Task.sleep(for: .seconds(2))) != nil else { return }
+            withAnimation(.smooth(duration: 0.7)) { greeted = true }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { withAnimation(.smooth(duration: 0.4)) { greeted = true } }
     }
 
     private var tour: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title("हर दिन", "Every day, in your notch")
-            NotchTour().padding(.top, 20)
+            title(tamil ? "தினமும்" : "हर दिन", "Every day, in your notch", 64)
+            NotchTour().padding(.top, 14)
         }
     }
 
     private var dateScreen: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title("जन्म", "Your birthday", note: birthday == nil ? "It finds the Moon you were born under." : "Your Moon that day.")
+            title(tamil ? "பிறந்த நாள்" : "जन्म", "Your birthday", note: birthday == nil ? "It finds the Moon you were born under." : "Your Moon that day.")
             Spacer()
             HStack(spacing: 8) {
                 NumberTile(label: "Day", prompt: "12", text: $day, range: 1...31).frame(width: 92).focused($focus, equals: .day)
@@ -193,7 +252,7 @@ public struct NaadiOnboarding: View {
 
     private var timeScreen: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title("समय", "Your birth time", note: "It sets your rising sign.")
+            title(tamil ? "நேரம்" : "समय", "Your birth time", note: "It sets your rising sign.")
             Spacer()
             HStack(spacing: 8) {
                 NumberTile(label: "Hour", prompt: "06", text: $clock, range: Self.is12 ? 1...12 : 0...23) { focus = .minute }.focused($focus, equals: .hour)
@@ -227,7 +286,7 @@ public struct NaadiOnboarding: View {
 
     private var placeScreen: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title("स्थान", "Your birthplace", note: "It sets the sky above you.")
+            title(tamil ? "இடம்" : "स्थान", "Your birthplace", note: "It sets the sky above you.")
             PlacePicker(place: $place, camera: $camera, message: $pinMessage).padding(.top, 16)
         }
     }
@@ -239,9 +298,9 @@ public struct NaadiOnboarding: View {
             VStack(alignment: .leading, spacing: 0) {
                 Spacer()
                 if chart.isMoonCertain {
-                    title(Names.nakshatrasDevanagari[chart.nakshatra], "Your star is \(Names.nakshatras[chart.nakshatra])", 80, note: "The sky you were born under.")
+                    title(store.tradition.star(chart.nakshatra), "Your star is \(store.tradition.starLatin(chart.nakshatra))", 110, note: "From now on your day waits at the top of your screen. Point at it.")
                 } else {
-                    title(Names.signsDevanagari[chart.moonSign], "Your Moon is in \(Names.signsEnglish[chart.moonSign])", 80, note: "The sky you were born under.")
+                    title(store.tradition.sign(chart.moonSign), "Your Moon is in \(Names.signsEnglish[chart.moonSign])", 110, note: "From now on your day waits at the top of your screen. Point at it.")
                 }
                 row("Send my day at sunrise", isOn: Binding(get: { store.morningNote }, set: { on in Task { noteRefused = await !store.setMorningNote(on) } }))
                     .padding(.top, 8)
@@ -254,16 +313,18 @@ public struct NaadiOnboarding: View {
         }
     }
 
-    private func title(_ word: String, _ english: String, _ size: CGFloat = 72, note: String? = nil) -> some View {
+    private func title(_ word: String, _ english: String, _ size: CGFloat = 92, note: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(word).font(.display(size)).lineLimit(1).minimumScaleFactor(0.35).fixedSize(horizontal: false, vertical: true)
-                .padding(.top, -size * 0.16).padding(.bottom, -size * 0.12)
+            Text(word).font(.display(size, store.tradition)).lineLimit(1).minimumScaleFactor(0.35).fixedSize(horizontal: false, vertical: true)
+                .padding(.top, -size * 0.16).padding(.bottom, -size * 0.05)
                 .accessibilityHidden(true).modifier(Reveal(line: 0))
-            Text(english).font(.system(size: 26, weight: .bold)).modifier(Reveal(line: 1))
-            if let note { Text(note).font(.system(size: 15)).foregroundStyle(Ink.soft).padding(.top, 4).modifier(Reveal(line: 2)) }
+            Text(english).font(.system(size: 34, weight: .bold)).modifier(Reveal(line: 1))
+            if let note { Text(note).font(.system(size: 18)).foregroundStyle(Ink.soft).padding(.top, 6).modifier(Reveal(line: 2)) }
         }
         .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
     }
+
+    private var tamil: Bool { store.tradition == .tamil }
 
     // MARK: Moving on
 

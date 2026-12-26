@@ -215,6 +215,89 @@ do {
     check(false, "polar night should throw")
 } catch { check(error as? NaadiError == .noSunrise, "polar error \(error)") }
 
+// MARK: 6. Against published pages
+// Days read from open copies of Drik Panchang pages: sunrise, sunset, then when
+// the tithi, star, yoga and karana in force at sunrise end. See docs/sources.md.
+// 14 April 2025 in Chennai is a Prokerala page. It counts sunrise from the middle of
+// the Sun, not its upper edge as Drik and this app do, so its sunrise is left out.
+
+let chennai = Place(name: "Chennai", latitude: 13.08784, longitude: 80.27847, timeZoneID: "Asia/Kolkata")
+let ujjain = Place(name: "Ujjain", latitude: 23.18239, longitude: 75.77643, timeZoneID: "Asia/Kolkata")
+let published = """
+D 2024-03-08 06:38 18:25 08T21:57 08T10:41 09T00:46 08T11:41
+D 2025-01-14 07:15 17:46 15T03:21 14T10:17 15T02:59 14T15:34
+D 2025-03-30 06:13 18:38 30T12:49 30T16:35 30T17:54 30T12:49
+C 2025-04-14 - - 14T08:25 - 14T22:38 14T08:25
+D 2025-04-14 05:57 18:46 14T08:25 15T00:13 14T22:39 14T08:25
+C 2025-07-17 05:51 18:39 17T19:08 18T03:39 17T09:29 17T08:07
+C 2025-10-21 06:00 17:47 21T17:54 21T22:59 22T03:17 21T17:54
+D 2025-10-25 06:28 17:42 26T03:48 25T07:51 - 25T14:34
+C 2026-01-15 06:35 18:02 15T20:16 16T05:47 15T20:38 15T07:06
+D 2026-01-15 07:15 17:46 15T20:16 16T05:47 15T20:38 15T20:16
+D 2026-03-18 06:28 18:31 18T08:25 19T05:21 19T04:01 18T08:25
+C 2026-03-19 06:14 18:20 19T06:52 20T04:05 20T01:17 19T06:52
+C 2026-04-14 05:57 18:22 15T00:12 14T16:06 14T15:40 14T12:46
+D 2026-04-14 05:57 18:46 15T00:12 14T16:06 14T15:40 14T12:46
+D 2026-05-17 05:29 19:06 17T21:40 17T14:32 17T06:15 17T11:36
+U 2026-08-15 06:03 18:59 15T17:28 16T03:25 - -
+C 2026-10-16 05:59 17:49 17T05:54 16T06:47 16T22:06 16T16:38
+D 2026-10-16 06:22 17:51 17T05:54 16T06:47 16T22:06 16T16:38
+D 2026-10-31 06:32 17:37 31T16:57 31T07:12 31T17:31 31T16:57
+C 2026-11-09 06:05 17:40 09T12:31 09T07:24 10T02:57 09T12:31
+D 2026-11-09 06:39 17:31 09T12:31 09T07:24 10T02:57 09T12:31
+"""
+var furthest = 0.0
+for line in published.split(separator: "\n") {
+    let part = line.split(separator: " ").map(String.init)
+    let place = ["D": delhi, "C": chennai, "U": ujjain][part[0]]!
+    let ymd = part[1].split(separator: "-").map { Int($0)! }
+    func moment(_ text: String) -> Date? {
+        guard text != "-" else { return nil }
+        let bits = text.split(whereSeparator: { "T:".contains($0) }).map { Int($0)! }
+        return bits.count == 2 ? at(place, ymd[0], ymd[1], ymd[2], bits[0], bits[1]) : at(place, ymd[0], ymd[1], bits[0], bits[1], bits[2])
+    }
+    let p = try Panchang(on: at(place, ymd[0], ymd[1], ymd[2]), at: place)
+    let mine: [(String, Date)] = [("sunrise", p.sunrise), ("sunset", p.sunset)] + zip(["tithi", "star", "yoga", "karana"], [p.tithis, p.nakshatras, p.yogas, p.karanas]).map { ($0, Panchang.current($1, at: p.sunrise).end) }
+    for ((name, date), text) in zip(mine, part[2...]) {
+        guard let printed = moment(text) else { continue }
+        // Pages show whole minutes, some rounded and some cut.
+        let gap = date.timeIntervalSince(printed)
+        furthest = max(furthest, abs(gap - 30))
+        check(gap > -90 && gap < 150, "\(name) \(line.prefix(12)): \(clock(date, place)), printed \(text)")
+    }
+}
+
+// The Tamil month turns on the day the Sun changes sign before sunset.
+for (y, m, d, month, day, year) in [(2024, 4, 14, 0, 1, "Krodhi"), (2025, 4, 14, 0, 1, "Vishvavasu"), (2026, 1, 14, 9, 1, "Vishvavasu"), (2026, 4, 14, 0, 1, "Parabhava"), (2027, 1, 15, 9, 1, "Parabhava")] {
+    let t = try Panchang(on: at(chennai, y, m, d), at: chennai).tamil
+    check(t?.month == month && t?.day == day, "Tamil date \(y)-\(m)-\(d): \(String(describing: t))")
+    check(t?.yearLatin.lowercased().prefix(4) == year.lowercased().prefix(4), "Tamil year \(y): \(t?.yearLatin ?? "none")")
+}
+
+// MARK: 7. The report always has words, and only for what is in the chart
+
+for graha in Graha.allCases {
+    for house in 1...12 {
+        check(Library.shared.planet(graha, in: house) != nil, "no passage for \(graha) in \(house)")
+        check(Library.shared.lalKitab(graha, in: house) != nil, "no Lal Kitab for \(graha) in \(house)")
+    }
+}
+for lord in 1...12 { for house in 1...12 { check(Library.shared.ruler(of: lord, in: house) != nil, "no passage for lord \(lord) in \(house)") } }
+for chart in births {
+    let a = ChartAnalysis(chart)
+    check(a.houses.count == 12 && a.placements.count == 9, "analysis size")
+    for c in a.combinations { check(Library.shared.combination(c.key) != nil, "no words for \(c.key)") }
+    check(zip(a.periods, a.periods.dropFirst()).allSatisfy { abs($0.window.end.timeIntervalSince($1.window.start)) < 1 }, "life periods gap")
+}
+for offset in 0..<366 {
+    let day = chennai.calendar.date(byAdding: .day, value: offset, to: at(chennai, 2026, 1, 1))!
+    let p = try Panchang(on: day, at: chennai)
+    check(p.gowri.count == 16 && abs(p.gowri[15].window.end.timeIntervalSince(p.nextSunrise)) < 1, "gowri \(clock(day, chennai))")
+    for t in Tradition.allCases { check(!p.notes(t, at: day).isEmpty, "notes \(clock(day, chennai))") }
+    check(p.tamil != nil, "Tamil date \(clock(day, chennai))")
+}
+print("Furthest from a printed page: \(Int(furthest)) s")
+
 print("Largest difference from JPL DE421:")
 for (name, seconds) in worst.sorted(by: { $0.key < $1.key }) { print("  \(name): \(String(format: "%.1f", seconds)) s") }
 print("Strength spread over \(readings) readings:", DayStrength.allCases.map { "\($0.label) \(100 * (strengths[$0] ?? 0) / readings)%" }.joined(separator: ", "))

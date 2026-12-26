@@ -17,13 +17,10 @@ import SwiftUIIntrospect
 @MainActor
 struct ContentView: View {
     @EnvironmentObject var vm: BoringViewModel
-    @ObservedObject var webcamManager = WebcamManager.shared
 
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @ObservedObject var musicManager = MusicManager.shared
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
-    @ObservedObject var brightnessManager = BrightnessManager.shared
-    @ObservedObject var volumeManager = VolumeManager.shared
     @ObservedObject var naadi = NaadiStore.shared
     @State private var hoverTask: Task<Void, Never>?
     @State private var isHovering: Bool = false
@@ -38,9 +35,10 @@ struct ContentView: View {
     @Default(.useMusicVisualizer) var useMusicVisualizer
 
     @Default(.showNotHumanFace) var showNotHumanFace
+    @Default(.noNotchLook) var noNotchLook
 
     // Shared interactive spring for movement/resizing to avoid conflicting animations
-    private let animationSpring = Animation.interactiveSpring(response: 0.38, dampingFraction: 0.8, blendDuration: 0)
+    private let animationSpring = Animation.interactiveSpring(response: 0.28, dampingFraction: 0.82, blendDuration: 0)
 
     private let extendedHoverPadding: CGFloat = 30
     private let zeroHeightHoverPadding: CGFloat = 10
@@ -55,8 +53,9 @@ struct ContentView: View {
         NotchShape(
             topCornerRadius: topCornerRadius,
             bottomCornerRadius: ((vm.notchState == .open) && Defaults[.cornerRadiusScaling])
-                ? cornerRadiusInsets.opened.bottom
-                : cornerRadiusInsets.closed.bottom
+                ? cornerRadiusInsets.opened.bottom + (vm.isPill ? 8 : 0)
+                : vm.isPill ? 40 : cornerRadiusInsets.closed.bottom,
+            detached: vm.isPill
         )
     }
 
@@ -87,7 +86,7 @@ struct ContentView: View {
     /// Music and the idle face are checked first and keep priority.
     private var showsClosedNaadi: Bool {
         !coordinator.expandingView.show && vm.notchState == .closed && naadi.showWhenClosed
-            && naadi.reading != nil && !vm.hideOnClosed
+            && naadi.reading != nil && !vm.hideOnClosed && vm.effectiveClosedNotchHeight > 0
     }
 
     var body: some View {
@@ -113,10 +112,12 @@ struct ContentView: View {
                     .background(.black)
                     .clipShape(currentNotchShape)
                     .overlay(alignment: .top) {
-                        Rectangle()
-                            .fill(.black)
-                            .frame(height: 1)
-                            .padding(.horizontal, topCornerRadius)
+                        if !vm.isPill, vm.notchState == .open || vm.effectiveClosedNotchHeight > 0 {
+                            Rectangle()
+                                .fill(.black)
+                                .frame(height: 1)
+                                .padding(.horizontal, topCornerRadius)
+                        }
                     }
                     .shadow(
                         color: ((vm.notchState == .open || isHovering) && Defaults[.enableShadow])
@@ -129,9 +130,11 @@ struct ContentView: View {
                 
                 mainLayout
                     .frame(height: vm.notchState == .open ? vm.notchSize.height : nil)
+                    // Part of the hover area, so a pointer thrown at the very edge still lands on a pill.
+                    .padding(.top, vm.isPill && vm.effectiveClosedNotchHeight > 0 ? (vm.notchState == .open ? pillGap.open : pillGap.closed) : 0)
                     .conditionalModifier(true) { view in
-                        let openAnimation = Animation.spring(response: 0.42, dampingFraction: 0.8, blendDuration: 0)
-                        let closeAnimation = Animation.spring(response: 0.45, dampingFraction: 1.0, blendDuration: 0)
+                        let openAnimation = Animation.spring(response: 0.32, dampingFraction: 0.8, blendDuration: 0)
+                        let closeAnimation = Animation.spring(response: 0.30, dampingFraction: 1.0, blendDuration: 0)
                         
                         return view
                             .animation(vm.notchState == .open ? openAnimation : closeAnimation, value: vm.notchState)
@@ -155,9 +158,6 @@ struct ContentView: View {
                             .panGesture(direction: .up) { translation, phase in
                                 handleUpGesture(translation: translation, phase: phase)
                             }
-                    }
-                    .onReceive(NotificationCenter.default.publisher(for: .openNaadiNotch)) { _ in
-                        if vm.notchState == .closed { doOpen() }
                     }
                     .onReceive(NotificationCenter.default.publisher(for: .sharingDidFinish)) { _ in
                         if vm.notchState == .open && !isHovering && !vm.isBatteryPopoverActive {
@@ -202,6 +202,7 @@ struct ContentView: View {
                             }
                         }
                         .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
+                        Button("In-depth report", action: openReport)
                         //                    Button("Edit") { // Doesnt work....
                         //                        let dn = DynamicNotch(content: EditPanelView())
                         //                        dn.toggle()
@@ -229,6 +230,8 @@ struct ContentView: View {
         .environmentObject(vm)
         .onChange(of: vm.anyDropZoneTargeting) { _, isTargeted in
             anyDropDebounceTask?.cancel()
+
+            guard Defaults[.boringShelf] else { return }
 
             if isTargeted {
                 if vm.notchState == .closed {
@@ -264,21 +267,16 @@ struct ContentView: View {
         }
     }
 
+    private func openReport() {
+        ReportWindowController.shared.showWindow()
+        vm.close()
+    }
+
     @ViewBuilder
     func NotchLayout() -> some View {
         VStack(alignment: .leading) {
             VStack(alignment: .leading) {
-                if coordinator.helloAnimationRunning {
-                    Spacer()
-                    HelloAnimation(onFinish: {
-                        vm.closeHello()
-                    }).frame(
-                        width: getClosedNotchSize().width,
-                        height: 80
-                    )
-                    .padding(.top, 40)
-                    Spacer()
-                } else {
+                do {
                     if coordinator.expandingView.type == .battery && coordinator.expandingView.show
                         && vm.notchState == .closed && Defaults[.showPowerStatusNotifications]
                     {
@@ -315,10 +313,10 @@ struct ContentView: View {
                       } else if !coordinator.expandingView.show && vm.notchState == .closed && (!musicManager.isPlaying && musicManager.isPlayerIdle) && Defaults[.showNotHumanFace] && !vm.hideOnClosed  {
                           BoringFaceAnimation()
                       } else if showsClosedNaadi {
-                          NaadiClosedView(notchWidth: vm.closedNotchSize.width, height: vm.effectiveClosedNotchHeight)
+                          NaadiClosedView(notchWidth: vm.closedNotchSize.width, height: vm.effectiveClosedNotchHeight, hasCamera: vm.hasCamera)
                        } else if vm.notchState == .open {
                            BoringHeader()
-                               .frame(height: max(24, vm.effectiveClosedNotchHeight))
+                               .frame(height: max(vm.hasCamera ? 24 : 40, vm.effectiveClosedNotchHeight))
                                .opacity(gestureProgress != 0 ? 1.0 - min(abs(gestureProgress) * 0.1, 0.3) : 1.0)
                        } else {
                            Rectangle().fill(.clear).frame(width: vm.closedNotchSize.width - 20, height: vm.effectiveClosedNotchHeight)
@@ -370,11 +368,11 @@ struct ContentView: View {
                 VStack {
                     switch coordinator.currentView {
                     case .naadi:
-                        NaadiNotchView(page: .today, openSettings: openNaadi)
+                        NaadiNotchView(page: .today, openSettings: openNaadi, openReport: openReport)
                     case .chart:
-                        NaadiNotchView(page: .chart, openSettings: openNaadi)
+                        NaadiNotchView(page: .chart, openSettings: openNaadi, openReport: openReport)
                     case .tactical:
-                        NaadiNotchView(page: .tactical, openSettings: openNaadi)
+                        NaadiNotchView(page: .tactical, openSettings: openNaadi, openReport: openReport)
                     case .home:
                         NotchHomeView(albumArtNamespace: albumArtNamespace)
                     case .shelf:
@@ -382,9 +380,9 @@ struct ContentView: View {
                     }
                 }
                 .transition(
-                    .scale(scale: 0.8, anchor: .top)
+                    .scale(scale: 0.9, anchor: .top)
                     .combined(with: .opacity)
-                    .animation(.smooth(duration: 0.35))
+                    .animation(.smooth(duration: 0.2))
                 )
                 .zIndex(1)
                 .allowsHitTesting(vm.notchState == .open)
@@ -555,7 +553,8 @@ struct ContentView: View {
             
             guard vm.notchState == .closed,
                   !coordinator.sneakPeek.show,
-                  Defaults[.openNotchOnHover] else { return }
+                  // A hidden notch has nothing to click, so pointing is the only way in.
+                  Defaults[.openNotchOnHover] || vm.effectiveClosedNotchHeight == 0 else { return }
             
             hoverTask = Task {
                 try? await Task.sleep(for: .seconds(Defaults[.minimumHoverDuration]))
