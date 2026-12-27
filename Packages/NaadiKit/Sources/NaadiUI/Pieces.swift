@@ -87,7 +87,7 @@ struct Way<Face: View>: View {
             HStack(spacing: 16) {
                 face.frame(width: 32, height: 32)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).type(.lead, .semibold).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(title).type(.lead, .semibold).lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                     if !line.isEmpty { Text(line).type(.body).foregroundStyle(Ink.soft).multilineTextAlignment(.leading).lineLimit(2) }
                 }
                 Spacer(minLength: 8)

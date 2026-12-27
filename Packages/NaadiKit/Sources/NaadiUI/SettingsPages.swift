@@ -168,7 +168,7 @@ struct BirthForm: View {
 
     var body: some View {
         Section {
-            TextField("Name", text: $name, prompt: Text("Optional"))
+            TextField("Name", text: $name, prompt: Text("Optional").foregroundStyle(Ink.soft))
             DatePicker("Birthday", selection: $date, in: BirthForm.earliest...Date(), displayedComponents: .date)
             Toggle("I know my birth time", isOn: $timeKnown.animation(.smooth))
             if timeKnown { DatePicker("Birth time", selection: $time, displayedComponents: .hourAndMinute) }
@@ -177,6 +177,7 @@ struct BirthForm: View {
             HStack(spacing: 8) {
                 Label("Stays on this Mac", systemImage: "lock.fill")
                 Spacer()
+                Button("Cancel", action: done).buttonStyle(Quiet()).keyboardShortcut(.cancelAction)
                 Button(store.birth == nil ? "Cast my chart" : "Save") { store.birth = draft; done() }.buttonStyle(Quiet(main: true)).keyboardShortcut(.defaultAction).disabled(draft == nil)
             }
             .controlSize(.large).padding(.top, 8)

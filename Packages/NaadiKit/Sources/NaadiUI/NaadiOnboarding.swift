@@ -204,8 +204,8 @@ public struct NaadiOnboarding: View {
 
     private var dateScreen: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title(tamil ? "பிறந்த நாள்" : "जन्म", "Your birthday", note: birthday == nil ? "It finds the Moon you were born under." : "Your Moon that day.")
             Spacer()
+            title(tamil ? "பிறந்த நாள்" : "जन्म", "Your birthday", note: birthday == nil ? "It finds the Moon you were born under." : "Your Moon that day.").padding(.bottom, 40)
             HStack(spacing: 8) {
                 NumberTile(label: "Day", prompt: "12", text: $day, range: 1...31).frame(width: 96).focused($focus, equals: .day)
                 Tile(label: "Month") {
@@ -235,8 +235,8 @@ public struct NaadiOnboarding: View {
 
     private var timeScreen: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title(tamil ? "நேரம்" : "समय", "Your birth time", note: "It sets your rising sign.")
             Spacer()
+            title(tamil ? "நேரம்" : "समय", "Your birth time", note: "It sets your rising sign.").padding(.bottom, 40)
             HStack(spacing: 8) {
                 NumberTile(label: "Hour", prompt: "06", text: $clock, range: Self.is12 ? 1...12 : 0...23) { focus = .minute }.focused($focus, equals: .hour)
                 NumberTile(label: "Minute", prompt: "00", text: $minute, range: 0...59).focused($focus, equals: .minute)
@@ -316,7 +316,7 @@ public struct NaadiOnboarding: View {
                     .accessibilityHidden(true).modifier(Reveal(line: 0))
             }
             Text(english).type(store.tradition.isPlain ? .hero : .large, .bold).fixedSize(horizontal: false, vertical: true).modifier(Reveal(line: 1))
-            if let note { Text(note).type(.lead).foregroundStyle(Ink.soft).padding(.top, 8).modifier(Reveal(line: 2)) }
+            if let note { Text(note).type(.heading, .regular).foregroundStyle(Ink.soft).padding(.top, 8).modifier(Reveal(line: 2)) }
         }
         .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
     }

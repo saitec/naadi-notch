@@ -198,7 +198,7 @@ public struct ChartAnalysis: Sendable {
                 if isKind(one) { reasons.append(.init(text: "\(one.english) is here and kind", points: 1)) }
                 // Hard planets are said to do well in houses 3, 6 and 11.
                 else if [3, 6, 11].contains(number) { reasons.append(.init(text: "\(hard(one)) is here, and hard planets do well in house \(number)", points: 1)) }
-                else if one != lord { reasons.append(.init(text: "\(hard(one)) is here and hard", points: -1)) }
+                else if one != lord { reasons.append(.init(text: "\(hard(one)) is here and hard\([.exalted, .own, .moolatrikona].contains(placements[one.rawValue].dignity) ? ", even when well placed" : "")", points: -1)) }
             }
             for one in watchers where !occupants.contains(one) {
                 if one == lord { reasons.append(.init(text: "\(one.english), its ruler, looks at it", points: 1)) }

@@ -12,6 +12,8 @@ struct PlaceField: View {
     let label: String
     @Binding var place: Place?
     var fallback: Place?
+    /// On a page it is a row like the others. In a form it follows the form.
+    var icon: String?
 
     @State private var query = ""
     @State private var matches: [Place] = []
@@ -22,12 +24,18 @@ struct PlaceField: View {
     var body: some View {
         if let shown = place ?? fallback, !editing {
             HStack(spacing: 16) {
-                Text(label)
+                if let icon {
+                    Image(systemName: icon).type(.lead, .semibold).frame(width: 32)
+                    VStack(alignment: .leading, spacing: 4) { Text(shown.name).type(.lead, .semibold); Text(label).type(.body).foregroundStyle(Ink.soft) }
+                    Spacer()
+                } else {
+                    Text(label)
                 Spacer()
                 VStack(alignment: .trailing) {
                     Text(shown.name)
                     Text("\(shown.coordinates) · \(shown.timeZoneID)")
                         .type(.note).foregroundStyle(Ink.soft)
+                }
                 }
                 Button("Change") { editing = true }.buttonStyle(Quiet())
             }

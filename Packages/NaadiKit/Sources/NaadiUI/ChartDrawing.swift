@@ -21,10 +21,12 @@ public struct KundliChart: View {
     var middle: String?
     /// Dots in place of letters, where only the shape is being chosen.
     var dots = false
+    /// Small planets in place of letters.
+    var spheres = false
     @Environment(\.tradition) private var tradition
 
-    public init(style: ChartStyle, first: Int, hasLagna: Bool = true, places: [(Graha, Int)], looking: Binding<Graha?> = .constant(nil), middle: String? = nil, dots: Bool = false) {
-        (self.style, self.first, self.hasLagna, self.places, self.middle, self.dots) = (style, first, hasLagna, places, middle, dots)
+    public init(style: ChartStyle, first: Int, hasLagna: Bool = true, places: [(Graha, Int)], looking: Binding<Graha?> = .constant(nil), middle: String? = nil, dots: Bool = false, spheres: Bool = false) {
+        (self.style, self.first, self.hasLagna, self.places, self.middle, self.dots, self.spheres) = (style, first, hasLagna, places, middle, dots, spheres)
         _looking = looking
     }
 
@@ -64,7 +66,7 @@ public struct KundliChart: View {
         .stroke(.white.opacity(0.42), lineWidth: max(1, side / 260))
         // The rising sign carries a stroke across its corner, as in print.
         if hasLagna {
-            let (c, r) = Self.cells[first], x = CGFloat(c) * cell, y = CGFloat(r) * cell, cut = cell * 0.34
+            let (c, r) = Self.cells[first], x = CGFloat(c) * cell, y = CGFloat(r) * cell, cut = cell * (spheres ? 0.2 : 0.34)
             Path { p in p.move(to: CGPoint(x: x, y: y + cut)); p.addLine(to: CGPoint(x: x + cut, y: y)) }
                 .stroke(.white, lineWidth: max(1.2, side / 180))
                 .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous).path(in: CGRect(x: 0, y: 0, width: side, height: side)))
@@ -141,7 +143,7 @@ public struct KundliChart: View {
     }
 
     @ViewBuilder private func mark(_ graha: Graha, _ size: CGFloat) -> some View {
-        if dots { Circle().fill(.white).frame(width: size * 0.64, height: size * 0.64).frame(height: size) } else { letter(graha, size) }
+        if dots { Circle().fill(.white).frame(width: size * 0.64, height: size * 0.64).frame(height: size) } else if spheres { SmallSphere(graha: graha, size: size * 1.2).frame(width: size * 1.2, height: size * 1.16).help(graha.english) } else { letter(graha, size) }
     }
 
     private func letter(_ graha: Graha, _ size: CGFloat) -> some View {

@@ -83,9 +83,9 @@ public struct Anatomy: Sendable {
 
         // Strength
         let ranked = strength.sorted { ($0.value, $1.key.rawValue) > ($1.value, $0.key.rawValue) }, top = ranked.first!.key, low = ranked.last!.key
-        pieces.append(Piece(kind: .strength, title: "\(Self.the(top, true)) stands tallest.", text: [
-            "Taller means stronger. The old measures ask five things: how near it is to its highest point, which side of the sky it's on, how it does in sixteen finer charts, how many others back it, and how bright it is.",
-            "Strong doesn't mean good, and weak doesn't mean bad. It means loud or quiet."],
+        pieces.append(Piece(kind: .strength, title: "\(Self.the(top, true)) is loudest.", text: [
+            "Taller means louder. The old measures ask five things: how near it is to its highest point, which side of the sky it's on, how it does in sixteen finer charts, how many others back it, and how bright it is.",
+            "Loud doesn't mean good, and quiet doesn't mean bad."],
             life: "Lean on your \(Self.gift[top.rawValue]). Give your \(Self.gift[low.rawValue]) more time, because \(Self.the(low)) has the quietest voice here.",
             reasons: [Self.rule("Height, direction and brightness follow the book's own arithmetic, out of 60.", Library.bphs),
                       Self.rule("Support counts the points other planets give each one, out of 8.", "\(Library.jataka) 9"),

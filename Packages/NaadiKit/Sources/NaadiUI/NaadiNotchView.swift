@@ -67,7 +67,7 @@ public struct NaadiNotchView: View {
 
 extension DayReading {
     /// Three zones, read at a glance.
-    var zone: Color { score >= 60 ? Ink.good : score >= 40 ? Ink.mild : Ink.bad }
+    var zone: Color { score >= 60 ? Ink.good : score >= 40 ? .yellow : Ink.bad }
 }
 
 // MARK: - Shapes

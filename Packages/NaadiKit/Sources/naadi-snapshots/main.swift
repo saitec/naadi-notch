@@ -439,6 +439,16 @@ func run() throws {
             shoot(window, "live-\(name)")
             window.close()
         }
+        for name in ["birth", "award-star", "tour-0"] {
+            let window = PretendWindow(contentRect: NSRect(x: 20, y: 20, width: 1104, height: 760), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.appearance = NSAppearance(named: .darkAqua)
+            window.dressForSettings(home(store, .life).showing(name, read: try read()).alwaysActive())
+            window.makeKeyAndOrderFront(nil)
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 3))
+            shoot(window, "live-sheet-\(name)")
+            window.close()
+        }
         // From Life down to a planet, by its tile, while it moves.
         let window = PretendWindow(contentRect: NSRect(x: 20, y: 20, width: 1104, height: 760), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false

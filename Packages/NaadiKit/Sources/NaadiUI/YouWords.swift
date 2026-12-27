@@ -23,7 +23,7 @@ struct YouWords: View {
             if store.reading != nil { Way("calendar", "The day you were born", "How the almanac described it") { go(.birthday) } }
         } else { RoomWay("birthday.cake.fill", "Add your birthday", "It stays on this Mac", .birth) }
         Block("Where you are now", whereLine) {
-            VStack(alignment: .leading, spacing: 8) { PlaceField(label: "City", place: $store.place, fallback: store.birth?.place) }.controlSize(.large)
+            VStack(alignment: .leading, spacing: 8) { PlaceField(label: "Your city", place: $store.place, fallback: store.birth?.place, icon: "mappin.and.ellipse") }.controlSize(.large)
         }
         Block("How your chart is drawn") {
             HStack(spacing: 16) {
@@ -33,8 +33,10 @@ struct YouWords: View {
             }
         }
         Block("Names and dates") {
-            ForEach([(Tradition.english, "English"), (.tamil, "Tamil panchangam"), (.hindi, "Hindi panchang")], id: \.1) { one in
-                Pick(title: one.1, picked: words == one.0) { store.use(one.0) } picture: { date(in: one.0) }
+            HStack(spacing: 16) {
+                ForEach([(Tradition.english, "English"), (.tamil, "Tamil"), (.hindi, "Hindi")], id: \.1) { one in
+                    Pick(title: one.1, picked: words == one.0) { store.use(one.0) } picture: { date(in: one.0) }
+                }
             }
         }
         Block("The app") {
@@ -67,11 +69,11 @@ struct YouWords: View {
         VStack(spacing: 4) {
             if let p = (store.reading ?? NotchTour.example)?.panchang {
                 let at = max(store.now, p.sunrise)
-                Word(words.star(Panchang.current(p.nakshatras, at: at).index), 34)
-                Text(words.dateLine(p, at: at)).type(.body).foregroundStyle(Ink.soft).lineLimit(1).minimumScaleFactor(0.6)
+                Word(words.star(Panchang.current(p.nakshatras, at: at).index), 24)
+                Text(words.dateLine(p, at: at)).type(.note).foregroundStyle(Ink.soft).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8)
             }
         }
-        .environment(\.tradition, words).padding(.horizontal, 16).frame(maxWidth: .infinity).frame(height: 88).background(Ink.wash)
+        .environment(\.tradition, words).padding(.horizontal, 8).frame(maxWidth: .infinity).frame(height: 96).background(Ink.wash)
     }
 
     private var whereLine: String {

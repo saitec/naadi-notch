@@ -110,7 +110,8 @@ struct Studio<Page: View, Sheet: View>: View {
                     let to = place(opening.room, in: geo.size)
                     ZStack(alignment: .topTrailing) {
                         sheet(opening.room, close)
-                        CloseButton(act: close).padding(16)
+                        // Cancel and Save already say how to leave.
+                        if opening.room != .birth { CloseButton(act: close).padding(16) }
                     }
                     .modifier(Zoom(t: grown ? 1 : 0, from: reduceMotion || opening.from.width < 1 ? to : opening.from, to: to))
                     .allowsHitTesting(grown).accessibilityElement(children: .contain).accessibilityAddTraits(.isModal)

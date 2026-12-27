@@ -118,6 +118,8 @@ public struct SolarYear: Sendable {
     /// Rising sign at that moment, seen from the birthplace. Nil without a birth time.
     public let first: Int?
     public let places: [Graha: Int]
+    /// How far the Moon stood from the Sun, for its shape.
+    public let moonAngle: Double
     /// The muntha: one sign on from the birth rising sign for each year lived.
     public let muntha: Int?
     public var munthaHouse: Int? { muntha.flatMap { m in first.map { (m - $0 + 12) % 12 + 1 } } }
@@ -260,6 +262,7 @@ public struct Depth: Sendable {
         }
         year = SolarYear(window: .init(start: open, end: end), age: age,
                          first: chart.details.timeKnown ? Int(try eph.ascendant(open, chart.details.place) / 30) : nil, places: places,
+                         moonAngle: (try eph.position(.moon, open).longitude - eph.position(.sun, open).longitude + 360).truncatingRemainder(dividingBy: 360),
                          muntha: chart.lagnaSign.map { ($0 + age) % 12 }, parts: parts)
     }
 
