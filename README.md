@@ -65,7 +65,7 @@ Everything is in plain English to begin with. In You you can switch the names to
 
 Your chart is a board, North or South Indian, whichever you chose in setup. Press a house and it rises. Press a planet and you fly down to it. The words are beside it, white on black. Arrow keys turn the board, Escape goes back, and ⌘1 to ⌘3 change place.
 
-- **Today:** the day in one line, what the next hours are good for, what to wear and skip, the week ahead, and your numbers.
+- **Today:** where the planets stand today, on your own houses. The day in one line, what the next hours are good for, what to wear and skip, the week ahead, and your numbers.
 - **Life:** everything your chart says. The years you are in, your rising sign, Moon sign and star, twelve parts of life, nine planets, how they work together, named patterns, sixteen divided charts and your medals.
 - **You:** birth details, your city, how the chart is drawn, English, Tamil or Hindi names, the notch, the extras and the sources.
 

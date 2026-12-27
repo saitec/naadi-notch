@@ -92,7 +92,7 @@ enum BoardPlan {
 
     /// Where the nth of `count` planets stands on its tile, and how large it is there.
     static func seat(_ n: Int, of count: Int, _ tile: [Point]) -> (Point, Float) {
-        let middle = Self.middle(tile), size: Float = [1.28, 1.28, 1.1, 0.98, 0.80, tile.count == 3 ? 0.70 : 0.72][min(count, 5)] * (count > 5 ? 0.66 : 1)
+        let middle = Self.middle(tile), size: Float = [1.28, 1.28, 0.98, 0.90, 0.80, tile.count == 3 ? 0.70 : 0.72][min(count, 5)] * (count > 5 ? 0.66 : 1)
         guard count > 1 else { return (middle, size) }
         if tile.count == 3 {
             // Along the outer edge first, then in toward the point.

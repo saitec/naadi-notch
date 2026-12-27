@@ -182,7 +182,7 @@ private struct LifeWords: View {
     var body: some View {
         let here = analysis.periods.first { $0.window.contains(now) } ?? analysis.periods[0]
         let best = analysis.houses.max { $0.fill < $1.fill }!
-        Top(title: "Your strongest part is \(HouseName.all[best.number - 1].short.lowercased())", line: "\(here.lord.the.prefix(1).uppercased() + here.lord.the.dropFirst()) leads until \(here.window.end.justYear).")
+        Top(title: "You're strongest in \(HouseName.all[best.number - 1].short.lowercased())", line: "\(here.lord.the.prefix(1).uppercased() + here.lord.the.dropFirst()) leads until \(here.window.end.justYear).")
         Way(title: "Your \(here.lord.english) years", line: "\(here.window.start.justYear) to \(here.window.end.justYear)", act: { go(.time) }) { SmallSphere(graha: here.lord, size: 32) }
         Meter(value: now.timeIntervalSince(here.window.start) / here.window.end.timeIntervalSince(here.window.start), colour: .white).padding(.top, 8)
         Block("Who you are") { three }
@@ -599,7 +599,7 @@ private struct TimeWords: View {
         let periods = analysis.periods, here = periods.first { $0.window.contains(now) } ?? periods[0], part = analysis.chart.parts(at: now).first { $0.window.contains(now) }
         Top(title: "Your \(here.lord.english) years, until \(here.window.end.justYear)", line: part.map { "\($0.lord.the.prefix(1).uppercased() + $0.lord.the.dropFirst())'s turn within them, until \($0.window.end.monthYear)." } ?? "")
         brings(here)
-        Block("A whole life", "Nine planets take turns over 120 years. Your birth star decides who goes first. Press one for the smaller turns inside it.") {
+        Block("A whole life", "Nine planets take turns over 120 years. Your birth star decides who goes first. Press one to look inside.") {
             YearsList(periods: periods, now: now, chart: analysis.chart)
         }
         year
