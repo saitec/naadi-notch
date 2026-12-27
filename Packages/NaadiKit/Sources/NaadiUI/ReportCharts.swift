@@ -448,15 +448,15 @@ struct Ahead: View {
                                 RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Ink.raised)
                                     .overlay(alignment: .bottom) { Capsule().fill(Library.passesWell(graha, stay.house) ? Ink.good : Ink.mild).frame(height: 4).padding(4) }
                                     .overlay {
-                                        if width > 56 {
+                                        if width > 28 {
                                             VStack(spacing: 0) {
                                                 Text(roomy ? Names.signsEnglish[stay.sign] : String(Names.signsEnglish[stay.sign].prefix(3))).type(.caption, .bold)
-                                                Text(HouseName.all[stay.house - 1].short).type(.caption, .medium).foregroundStyle(Ink.soft)
+                                                if width > 56 { Text(HouseName.all[stay.house - 1].short).type(.caption, .medium).foregroundStyle(Ink.soft) }
                                             }
                                             .foregroundStyle(Ink.words).lineLimit(1).fixedSize().padding(.bottom, 8)
                                         }
                                     }
-                                    .frame(width: max(2, width * progress - 3)).offset(x: geo.size.width * from).opacity(width > 56 ? 1 : 0)
+                                    .frame(width: max(2, width * progress - 3)).offset(x: geo.size.width * from)
                                     .help("\(graha.english) in \(Names.signsEnglish[stay.sign]), the \(stay.house.ordinal) from your Moon, until \(stay.window.end.formatted(.dateTime.day().month().year()))")
                             }
                         }

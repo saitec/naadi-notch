@@ -133,11 +133,11 @@ func touch(_ view: some View, _ what: String, at: UnitPoint, drag: CGSize = .zer
     func rest(_ seconds: Double) { RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds)) }
     rest(3)
     welcome(host)
-    func scenes(_ view: NSView) -> [SCNView] { (view as? SCNView).map { [$0] } ?? view.subviews.flatMap(scenes) }
+    func scenes(_ view: NSView) -> [any Pictured] { (view as? any Pictured).map { [$0] } ?? view.subviews.flatMap(scenes) }
     let scene = still ? nil : scenes(host).first
     guard let frame = scene.map({ host.convert($0.bounds, from: $0) }) ?? Touchable.found[what] else { print("  QUIET \(what): not found"); return 1 }
     func picture() -> [UInt8] {
-        if let scene { return scene.snapshot().tiffRepresentation.map(Array.init) ?? [] }
+        if let scene { return scene.picture()?.tiffRepresentation.map(Array.init) ?? [] }
         let area = all ? host.bounds : frame.intersection(host.bounds)
         guard let map = host.bitmapImageRepForCachingDisplay(in: area) else { return [] }
         host.cacheDisplay(in: area, to: map)

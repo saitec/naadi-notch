@@ -9,6 +9,7 @@
 
 import AppKit
 import CoreText
+import MetalKit
 import NaadiKit
 import SceneKit
 import SwiftUI
@@ -424,32 +425,70 @@ struct LargeMedal: View {
         var body: some View { Stand(angle: angle, tilt: tilt, design: design, live: live) }
     }
 
+    /// Drawn by the same camera as the small ones, so both have the same light on their metal.
     private struct Stand: NSViewRepresentable {
         let angle: Double
         let tilt: Double
         let design: MedalDesign
         let live: Live
 
-        func makeNSView(context: Context) -> SCNView {
-            let view = Still(frame: .zero, options: [SCNView.Option.preferredRenderingAPI.rawValue: SCNRenderingAPI.metal.rawValue]), (scene, medal) = design.scene()
-            view.scene = scene
-            view.backgroundColor = .clear
-            view.antialiasingMode = .multisampling4X
-            view.rendersContinuously = false
+        func makeNSView(context: Context) -> Plate {
+            let (scene, medal) = design.scene()
             live.medal = medal
-            return view
+            return Plate(scene)
         }
-        func updateNSView(_ view: SCNView, context: Context) {
+        func updateNSView(_ view: Plate, context: Context) {
             live.angle = angle
             SCNTransaction.begin()
             SCNTransaction.disableActions = true
             live.medal?.eulerAngles = SCNVector3(tilt - 0.10, angle + 0.24, 0)
             SCNTransaction.commit()
+            view.needsDisplay = true
         }
-        /// SwiftUI has the drag; the scene must not take it.
-        private final class Still: SCNView { override func hitTest(_ point: NSPoint) -> NSView? { nil } }
+    }
+
+    /// Draws only when the medal turns.
+    private final class Plate: MTKView, MTKViewDelegate, Pictured {
+        private let camera: SCNRenderer?
+        private let queue: MTLCommandQueue?
+
+        init(_ scene: SCNScene) {
+            let device = MTLCreateSystemDefaultDevice()
+            camera = device.map { SCNRenderer(device: $0) }
+            queue = device?.makeCommandQueue()
+            super.init(frame: .zero, device: device)
+            camera?.scene = scene
+            camera?.pointOfView = scene.rootNode.childNodes.first { $0.camera != nil }
+            (colorPixelFormat, depthStencilPixelFormat, sampleCount) = (.bgra8Unorm_srgb, .depth32Float, 4)
+            (isPaused, enableSetNeedsDisplay, autoResizeDrawable) = (true, true, false)
+            clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+            layer?.isOpaque = false
+            delegate = self
+        }
+        required init(coder: NSCoder) { fatalError("Made in code") }
+
+        override func layout() {
+            super.layout()
+            // Twice the points on any screen, so the thin wires stay smooth.
+            let scale = max(2, window?.backingScaleFactor ?? 2)
+            drawableSize = CGSize(width: bounds.width * scale, height: bounds.height * scale)
+            needsDisplay = true
+        }
+        func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+        func draw(in view: MTKView) {
+            guard drawableSize.width > 0, let camera, let pass = currentRenderPassDescriptor, let drawable = currentDrawable, let buffer = queue?.makeCommandBuffer() else { return }
+            camera.render(atTime: 0, viewport: CGRect(origin: .zero, size: drawableSize), commandBuffer: buffer, passDescriptor: pass)
+            buffer.present(drawable)
+            buffer.commit()
+        }
+        func picture() -> NSImage? { camera?.snapshot(atTime: 0, with: CGSize(width: 420, height: 420), antialiasingMode: .multisampling4X) }
+        /// SwiftUI has the drag; the medal must not take it.
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
     }
 }
+
+/// A view on the graphics card that can hand over what it shows, for the button test.
+public protocol Pictured: NSView { func picture() -> NSImage? }
 
 /// Every medal side by side, for looking at them together. Pictures only.
 public struct MedalWall: View {
