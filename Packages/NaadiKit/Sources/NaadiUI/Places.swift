@@ -129,8 +129,9 @@ struct PlacePicker: View {
         VStack(spacing: 8) {
             field
             list
+            // Under the field it is about. While there are answers to pick from, they have the room.
+            if place != nil || message != nil || matches.isEmpty { HStack { status; Spacer() } }
             Spacer(minLength: 0).allowsHitTesting(false)
-            HStack { Spacer(); status }
         }
         .onChange(of: place) { if let place, query != place.shortName { (query, matches) = (place.shortName, []) } }
         .onAppear {
@@ -196,7 +197,7 @@ struct PlacePicker: View {
     }
 
     private var status: some View {
-        VStack(alignment: .trailing, spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             if let place {
                 Text(place.coordinates).type(.note, .semibold).monospacedDigit().textSelection(.enabled)
                 Text(place.region.isEmpty ? place.timeZoneID : place.region).type(.caption).foregroundStyle(Ink.soft)

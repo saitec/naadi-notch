@@ -211,12 +211,12 @@ public struct HomeWindow: View {
         GlassTabs(Spot.places.map(\.0), picked: Binding(get: { trail[0] }, set: { go($0) }), height: 32) { Text($0.name) }
     }
 
-    /// Beside the tabs, so it never scrolls away. It says which page it leads to.
+    /// Beside the tabs, so it never scrolls away. It says which page it leads to, unless that is the lit tab.
     private var wayBack: some View {
-        let name = trail[max(0, trail.count - 2)].name
+        let name = trail[max(0, trail.count - 2)].name, isDeep = trail.count > 2
         return Button(action: back) {
-            HStack(spacing: 8) { Image(systemName: "chevron.left").type(.note, .bold); Text(name).type(.body, .semibold).lineLimit(1) }
-                .foregroundStyle(Ink.words).padding(.leading, 8).padding(.trailing, 16).frame(height: 32).contentShape(Capsule(style: .circular))
+            HStack(spacing: 8) { Image(systemName: "chevron.left").type(.note, .bold); if isDeep { Text(name).type(.body, .semibold).lineLimit(1) } }
+                .foregroundStyle(Ink.words).padding(.leading, isDeep ? 8 : 0).padding(.trailing, isDeep ? 16 : 0).frame(minWidth: 32).frame(height: 32).contentShape(Capsule(style: .circular))
         }
         .buttonStyle(Press(onGlass: true)).glass(Capsule(style: .circular)).fixedSize()
         .keyboardShortcut("[", modifiers: .command).accessibilityLabel("Back to \(name)").help("Back to \(name)")
@@ -242,6 +242,7 @@ public struct HomeWindow: View {
         case .year: return read?.depth.year.munthaHouse.map { $0 - 1 }
         case .numbers: return analysis[Names.signLords[analysis.first]].house - 1
         case .birthday: return analysis[.moon].house - 1
+        case .life: return analysis.strongest.number - 1
         default: return nil
         }
     }
@@ -256,9 +257,10 @@ public struct HomeWindow: View {
 
     @ViewBuilder private var picture: some View {
         if spot == .notch {
-            Fit(ideal: CGSize(width: 704, height: 248)) { NotchStage(store: store, options: app.notch).frame(width: 704) }.padding(.horizontal, 32)
+            Fit(ideal: CGSize(width: 704, height: 480)) { NotchStage(store: store, options: app.notch, tall: 480).frame(width: 704) }.padding(.horizontal, 32)
         } else if spot == .extras {
-            NotchPreview(icons: app.extras.filter { $0.isOn.wrappedValue }.map(\.icon)).frame(width: 480).frame(maxHeight: .infinity)
+            NotchPreview(icons: app.extras.filter { $0.isOn.wrappedValue }.map(\.icon), title: store.reading?.headline, tall: 328)
+                .environment(\.birthMoon, store.reading?.panchang.elongation(at: store.now) ?? 110).padding(.horizontal, 32).frame(maxHeight: .infinity)
         } else if let analysis = store.analysis {
             Board(chart(analysis), style: store.chartStyle, picked: house(analysis), near: near,
                   press: { go(spot == .part($0) ? .life : .part($0), instead: spot.isPart) }, visit: { go(.planet($0)) }, leave: back)

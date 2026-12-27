@@ -13,8 +13,7 @@ struct WeekStage: View {
     @ObservedObject var store: NaadiStore
     let today: DayReading
     @State private var days: [DayReading] = []
-    /// Tomorrow first: today is already at the top of the page.
-    @State private var picked = 1
+    @State private var picked = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var all: [DayReading] { days.first?.panchang.window == today.panchang.window ? days : [today] }
@@ -30,7 +29,7 @@ struct WeekStage: View {
             .id(picked).transition(.opacity)
         }
         .task(id: "\(today.panchang.window.start)\(today.score)\(store.ayanamsa.rawValue)\(store.birth.hashValue)") {
-            picked = 1
+            picked = 0
             guard let birth = store.birth, let place = store.todayPlace else { return }
             let ayanamsa = store.ayanamsa, now = store.now
             let found = await Task.detached(priority: .userInitiated) {

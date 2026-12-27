@@ -272,27 +272,51 @@ extension Regard {
     }
 }
 
-/// Seven by seven: the one on the left about the one on top.
-struct RegardGrid: View {
+/// Pick a planet and read whom it likes. The names are always there, because small planets look alike.
+struct Friends: View {
+    let depth: Depth
+    @State private var picked = Graha.sun
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 0) {
+                ForEach(Graha.allCases.prefix(7), id: \.self) { one in
+                    Button { withAnimation(Glide.quick) { picked = one } } label: {
+                        VStack(spacing: 4) {
+                            SmallSphere(graha: one, size: 24).frame(height: 24)
+                            Text(one.english).type(.caption, .semibold).foregroundStyle(one == picked ? Ink.words : Ink.soft).lineLimit(1).fixedSize()
+                        }
+                        .frame(maxWidth: .infinity).frame(height: 56).background(one == picked ? Ink.raised : .clear, in: .rect(cornerRadius: 8, style: .continuous)).contentShape(Rectangle())
+                    }
+                    .buttonStyle(Press()).accessibilityAddTraits(one == picked ? .isSelected : [])
+                }
+            }
+            FriendTable(graha: picked, depth: depth)
+        }
+    }
+}
+
+/// One planet and the other six: what it thinks of each, and what each thinks of it.
+struct FriendTable: View {
+    let graha: Graha
     let depth: Depth
 
     var body: some View {
-        let seven = Array(Graha.allCases.prefix(7))
-        Grid(horizontalSpacing: 4, verticalSpacing: 4) {
-            GridRow { Color.clear.frame(width: 24, height: 24); ForEach(seven, id: \.self) { SmallSphere(graha: $0, size: 24) } }
-            ForEach(seven, id: \.self) { a in
-                GridRow {
-                    SmallSphere(graha: a, size: 24)
-                    ForEach(seven, id: \.self) { b in
-                        RoundedRectangle(cornerRadius: 8, style: .continuous).fill(a == b ? Color.clear : Ink.wash).frame(height: 32)
-                            .overlay { if a != b { Image(systemName: depth.regard(a, b).symbol).type(.note, .bold).foregroundStyle(depth.regard(a, b).tint) } }
-                            .help(a == b ? "" : "\(a.english) sees \(b.english) as: \(depth.regard(a, b).label.lowercased())")
-                    }
+        VStack(spacing: 0) {
+            HStack(spacing: 0) { Spacer(); Text("From \(graha.english)").frame(width: 112, alignment: .leading); Text("In return").frame(width: 112, alignment: .leading) }.type(.body).foregroundStyle(Ink.soft)
+            ForEach(Graha.allCases.prefix(7).filter { $0 != graha }, id: \.self) { other in
+                HStack(spacing: 16) {
+                    SmallSphere(graha: other, size: 24).frame(width: 32)
+                    Text(other.english).type(.lead, .medium)
+                    Spacer(minLength: 0)
+                    HStack(spacing: 0) { said(depth.regard(graha, other)); said(depth.regard(other, graha)) }
                 }
+                .frame(height: 40).accessibilityElement(children: .combine)
             }
         }
-        .accessibilityLabel("How each planet regards the others")
     }
+
+    private func said(_ one: Regard) -> some View { Text(one.label).type(.body, .semibold).foregroundStyle(one.tint).frame(width: 112, alignment: .leading) }
 }
 
 // MARK: - Mars, and the nodes
@@ -411,8 +435,7 @@ struct PartsBar: View {
                 RoundedRectangle(cornerRadius: 4, style: .continuous).fill(part.lord.tint.opacity(here || !live ? 1 : 0.5))
                     .frame(width: max(2, geo.size.width * (to - from) - 2), height: 24).offset(x: geo.size.width * from)
                     .help("\(part.lord.english) part: \(part.window.start.formatted(.dateTime.month(.abbreviated).year())) to \(part.window.end.formatted(.dateTime.month(.abbreviated).year()))")
-                Text(part.lord.english.prefix(2)).type(.caption, .semibold).foregroundStyle(here ? Ink.words : Ink.soft).fixedSize()
-                    .position(x: geo.size.width * (from + to) / 2, y: 36)
+                SmallSphere(graha: part.lord, size: 16).opacity(here || !live ? 1 : 0.64).position(x: geo.size.width * (from + to) / 2, y: 40)
             }
             if live { Capsule().fill(.white).frame(width: 3, height: 32).offset(x: geo.size.width * now.timeIntervalSince(period.window.start) / whole - 1.5, y: -4) }
         }
@@ -423,6 +446,8 @@ struct PartsBar: View {
 /// The slow planets, sign by sign, for the next six years.
 struct Ahead: View {
     let stays: [Stay]
+    /// The sign the parts of life are counted from.
+    let first: Int
     let now: Date
     let progress: Double
 
@@ -446,17 +471,20 @@ struct Ahead: View {
                             ForEach(mine) { stay in
                                 let from = stay.window.start.timeIntervalSince(now) / whole, width = geo.size.width * (min(stay.window.end, now + whole).timeIntervalSince(stay.window.start)) / whole, roomy = width > 72
                                 RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Ink.raised)
-                                    .overlay(alignment: .bottom) { Capsule().fill(Library.passesWell(graha, stay.house) ? Ink.good : Ink.mild).frame(height: 4).padding(4) }
+                                    .overlay(alignment: .bottom) { 
+                                        if Library.passesWell(graha, stay.house) { Capsule().fill(Ink.good).frame(height: 4).padding(4) }
+                                        else if width > 24 { HStack(spacing: 4) { ForEach(0..<3, id: \.self) { _ in Circle().fill(Ink.mild).frame(width: 4, height: 4) } }.padding(4) }
+                                    }
                                     .overlay {
                                         if width > 36 {
                                             VStack(spacing: 0) {
                                                 Text(roomy ? Names.signsEnglish[stay.sign] : String(Names.signsEnglish[stay.sign].prefix(3))).type(.caption, .bold)
-                                                if width > 56 { Text(HouseName.all[stay.house - 1].short).type(.caption, .medium).foregroundStyle(Ink.soft) }
+                                                if width > 56 { Text(HouseName.all[(stay.sign - first + 12) % 12].short).type(.caption, .medium).foregroundStyle(Ink.soft) }
                                             }
                                             .foregroundStyle(Ink.words).lineLimit(1).fixedSize().padding(.bottom, 8)
                                         }
                                     }
-                                    .frame(width: max(2, width * progress - 3)).offset(x: geo.size.width * from)
+                                    .frame(width: max(2, width * progress - 3)).offset(x: geo.size.width * from).opacity(width < 8 ? 0 : 1)
                                     .help("\(graha.english) in \(Names.signsEnglish[stay.sign]), the \(stay.house.ordinal) from your Moon, until \(stay.window.end.formatted(.dateTime.day().month().year()))")
                             }
                         }
@@ -527,10 +555,10 @@ struct DigitSquare: View {
                     ForEach(row, id: \.self) { n in
                         let count = digits[n - 1], graha = Graha.number(n)
                         RoundedRectangle(cornerRadius: 16, style: .continuous).fill(count == 0 ? Color.clear : Ink.raised)
-                            .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Ink.wash, lineWidth: 1) }
+                            .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Ink.raised, lineWidth: 1) }
                             .overlay {
                                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                                    Text("\(n)").type(.heading, .bold).monospacedDigit().foregroundStyle(count == 0 ? Ink.line : Ink.words)
+                                    Text("\(n)").type(.heading, .bold).monospacedDigit().foregroundStyle(count == 0 ? Ink.soft : Ink.words)
                                     if count > 1 { Text("×\(count)").type(.note, .semibold).foregroundStyle(Ink.soft) }
                                 }
                             }
@@ -542,4 +570,9 @@ struct DigitSquare: View {
         }
         .accessibilityLabel("Digits in your birth date: " + digits.enumerated().filter { $0.element > 0 }.map { "\($0.element) of \($0.offset + 1)" }.joined(separator: ", "))
     }
+}
+
+extension ChartAnalysis {
+    /// The part of life with the most behind it: Life's headline, and the tile it raises.
+    var strongest: House { houses.max { $0.fill < $1.fill }! }
 }

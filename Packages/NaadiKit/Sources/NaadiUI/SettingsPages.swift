@@ -198,6 +198,7 @@ struct BirthForm: View {
 struct NotchStage: View {
     @ObservedObject var store: NaadiStore
     let options: NotchOptions
+    var tall: CGFloat = 248
     @State private var open = false
     @State private var near = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -234,7 +235,7 @@ struct NotchStage: View {
             Text(open ? "Move away and it closes." : options.opensOnHover.wrappedValue ? "Point at the notch." : "Click the notch.")
                 .type(.heading, .semibold).foregroundStyle(.white.opacity(0.8)).contentTransition(.opacity).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading).padding(24)
         }
-        .foregroundStyle(Ink.words).frame(height: 248)
+        .foregroundStyle(Ink.words).frame(height: tall)
         .clipShape(.rect(cornerRadius: 24, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Ink.raised, lineWidth: 1) }
         .onContinuousHover { phase in
@@ -326,6 +327,8 @@ struct LookPicture: View {
 struct NotchPreview: View {
     let icons: [String]
     var scale: CGFloat = 1
+    var title: String?
+    var tall: CGFloat = 152
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -340,8 +343,8 @@ struct NotchPreview: View {
                 HStack(spacing: 24) {
                     SmallSphere(graha: .moon, size: 56)
                     VStack(alignment: .leading, spacing: 8) {
-                        Capsule().fill(.white.opacity(0.24)).frame(width: 144, height: 10)
-                        Capsule().fill(Ink.raised).frame(width: 192, height: 8)
+                        Text(title ?? "Your day").type(.lead, .semibold).foregroundStyle(Ink.words)
+                        Text("Colours, numbers and hours").type(.note).foregroundStyle(Ink.soft)
                     }
                     Spacer()
                 }
@@ -350,7 +353,7 @@ struct NotchPreview: View {
             }
             .frame(width: 424, height: 120).background(.black, in: UnevenRoundedRectangle(bottomLeadingRadius: 24, bottomTrailingRadius: 24, style: .continuous))
         }
-        .scaleEffect(scale, anchor: .top).frame(maxWidth: .infinity).frame(height: 152 * scale).background { Wallpaper() }
+        .scaleEffect(scale, anchor: .top).frame(maxWidth: .infinity).frame(height: tall * scale).background { Wallpaper() }
         .clipShape(.rect(cornerRadius: 24, style: .continuous)).accessibilityHidden(true)
     }
 }

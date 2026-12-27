@@ -122,7 +122,7 @@ public struct NaadiOnboarding: View {
                     }
                     .padding(step == .place ? 32 : 0)
                     .background { if step == .place { Color.clear.glass(RoundedRectangle.corner(Corner.sheet), .sheet).transition(.opacity) } }
-                    .frame(width: 560, height: min(space.size.height - 152, step == .date || step == .time ? 440 : step == .star ? 720 : 640))
+                    .frame(width: 560, height: min(space.size.height - 152, step == .date || step == .time ? 440 : step == .star ? 720 : place == nil ? 640 : 440))
                     .padding(.leading, max(56, space.size.width * 0.075) - (step == .place ? 32 : 0))
                 }
                 VStack {
