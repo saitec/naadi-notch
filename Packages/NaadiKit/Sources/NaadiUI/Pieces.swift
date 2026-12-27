@@ -13,34 +13,13 @@ import SwiftUI
 struct Top: View {
     let title: String
     var line = ""
-    @Environment(\.wayBack) private var back
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let back {
-                Button(action: back.act) {
-                    HStack(spacing: 8) { Image(systemName: "chevron.left").type(.note, .bold); Text(back.name).type(.body, .semibold) }.foregroundStyle(Ink.soft).frame(height: 32).contentShape(Rectangle())
-                }
-                .buttonStyle(Press()).keyboardShortcut("[", modifiers: .command).accessibilityLabel("Back to \(back.name)").padding(.bottom, 8)
-            }
             Text(title).type(.large, .bold).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             if !line.isEmpty { Say(line, .lead) }
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 24)
-    }
-}
-
-/// The page this one was opened from, by name.
-struct WayBack {
-    let name: String
-    let act: () -> Void
-}
-
-private struct WayBackKey: EnvironmentKey { static let defaultValue: WayBack? = nil }
-extension EnvironmentValues {
-    var wayBack: WayBack? {
-        get { self[WayBackKey.self] }
-        set { self[WayBackKey.self] = newValue }
     }
 }
 
@@ -117,6 +96,18 @@ struct RoomWay: View {
     init(_ icon: String, _ title: String, _ line: String, _ room: Room) { (self.icon, self.title, self.line, self.room) = (icon, title, line, room) }
     var body: some View {
         Way(icon, title, line) { open(room, place) }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("naadi.studio")) } action: { place = $0 }
+    }
+}
+
+/// The one thing to do first.
+struct FirstStep: View {
+    let title: String
+    let room: Room
+    @State private var place = CGRect.zero
+    @Environment(\.openRoom) private var open
+    var body: some View {
+        Button(title) { open(room, place) }.buttonStyle(BigButton())
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("naadi.studio")) } action: { place = $0 }
     }
 }

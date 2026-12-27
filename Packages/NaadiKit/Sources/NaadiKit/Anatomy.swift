@@ -189,7 +189,9 @@ public struct Anatomy: Sendable {
         case .exalted, .moolatrikona, .own: return "It comes easily, so use it."
         case .friend: return "It mostly helps, with little pushing."
         case .neutral: return "It gives back about what you put in."
-        case .enemy: return "It comes with effort, and the effort counts."
+        // One way of being made to work for it, for each of the seven.
+        case .enemy: return ["Pride gets in the way here, so let the work speak.", "Moods swing here, so give them time.", "It takes a few tries here, so pace yourself.", "Slips are easy here, so check things twice.",
+                             "Help comes late here, so don't wait for it.", "Ease has to be made here, not found.", "It goes slower than you'd like, and then it holds."][p.graha.rawValue]
         case .debilitated: return "The books treat this as something you learn, not something you're given."
         }
     }

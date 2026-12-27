@@ -100,7 +100,7 @@ struct Flip: View {
                 Image(systemName: icon).type(.lead, .semibold).frame(width: 32)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).type(.lead, .semibold)
-                    if !line.isEmpty { Text(line).type(.body).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
+                    if !line.isEmpty { Text(line.hasSuffix(".") ? String(line.dropLast()) : line).type(.body).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: 8)
             }

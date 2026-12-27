@@ -36,7 +36,7 @@ struct Words: View {
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 0) {
             Top(title: "Your sky starts with a birthday", line: store.errorText ?? "Add yours, and a new reading waits in the notch every morning. It stays on this Mac.")
-            RoomWay("birthday.cake.fill", "Add your birthday", "Date, time and place", .birth)
+            FirstStep(title: "Add your birthday", room: .birth).padding(.bottom, 32)
             RoomWay("play.fill", "Show me round", "What the app can do", .tour(.day))
             RoomWay("book.fill", "Why this exists", "Old sky, new astronomy", .science)
         }
@@ -432,12 +432,12 @@ private struct PartWords: View {
         }
         if house.number == 7, let read { MarsBlock(depth: read.depth) }
         if !patterns.isEmpty { Block("Patterns it is part of") { VStack(alignment: .leading, spacing: 0) { ForEach(patterns) { PatternFold(one: $0) } } } }
-        Block("When it is loudest", "The years of its ruler, and of whoever lives there.") {
-            YearsList(periods: analysis.periods.filter { $0.lord == house.lord || house.occupants.contains($0.lord) }, now: now)
+        let ruled = analysis.periods.filter { $0.lord == house.lord }.map { "\($0.window.start.justYear) to \($0.window.end.justYear)" }.joined(separator: ", ")
+        Block("Who runs it", ruled.isEmpty ? "" : "Its years, \(ruled), are when this part is loudest.") {
+            Way(title: words.graha(house.lord), line: "In \(HouseName.all[house.lordHouse - 1].title.lowercased())", act: { go(.planet(house.lord)) }) { SmallSphere(graha: house.lord, size: 32) }
         }
-        Block("Who runs it") {
-            Way(title: words.graha(house.lord), line: "In house \(house.lordHouse), \(HouseName.all[house.lordHouse - 1].short.lowercased())", act: { go(.planet(house.lord)) }) { SmallSphere(graha: house.lord, size: 32) }
-        }
+        let guests = analysis.periods.filter { house.occupants.contains($0.lord) && $0.lord != house.lord }
+        if !guests.isEmpty { Block("The years of who lives there") { YearsList(periods: guests, now: now) } }
     }
 }
 
@@ -541,7 +541,7 @@ private struct PlanetWords: View {
 
     var body: some View {
         let graha = at.graha, depth = read.depth, patterns = analysis.combinations.filter { $0.grahas.contains(graha) }, runs = analysis.houses.filter { $0.lord == graha }
-        Top(title: words.graha(graha), line: "In \(words.signLatin(at.sign))\(at.house > 0 ? ", house \(at.house)" : "")")
+        Top(title: words.graha(graha), line: "In \(words.signLatin(at.sign))\(at.house > 0 ? ", in \(HouseName.all[at.house - 1].title.lowercased())" : "")")
         Text("\(at.dignity.label)\(at.isRetrograde && graha.rawValue < 7 ? ", moving backward" : "")\(at.isCombust ? ", lost in the Sun's light" : "")").type(.heading, .bold).foregroundStyle(at.dignity.tint).fixedSize(horizontal: false, vertical: true).padding(.bottom, 16)
         PieceView(kind: .planet(graha), analysis: analysis, read: read, now: now, said: at.house > 0 ? [Library.shared.planet(graha, in: at.house)] : [], isBrief: true)
         if at.house > 0 {
@@ -552,7 +552,8 @@ private struct PlanetWords: View {
         }
         let parts = analysis.houses.filter { $0.number == at.house || $0.lord == graha }
         if !parts.isEmpty { Block(runs.isEmpty ? "The part it touches" : "The parts it touches") { VStack(spacing: 0) { ForEach(parts, id: \.number) { house($0, sits: $0.number == at.house, runs: $0.lord == graha) } } } }
-        Block("Its years") { YearsList(periods: analysis.periods.filter { $0.lord == graha }, now: now) }
+        let years = analysis.periods.filter { $0.lord == graha }
+        if !years.isEmpty { Facts([("Its years with you", years.map { "\($0.window.start.justYear) to \($0.window.end.justYear)" }.joined(separator: ", "))]).padding(.top, 24) }
         VStack(alignment: .leading, spacing: 0) {
             Fold("Exactly where it stood") { exactly(depth) }
             if graha.rawValue < 7 { Fold("Friends and rivals") { friends(graha, depth) } }

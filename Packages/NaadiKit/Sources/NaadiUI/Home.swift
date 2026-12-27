@@ -179,6 +179,7 @@ public struct HomeWindow: View {
                     .clipped()
                 ForEach(trail, id: \.self) { one in words(one, wide, geo.size.height - Self.bar).offset(x: left - 16, y: Self.bar) }
                 tabs.frame(height: Self.bar).offset(x: left - 18)
+                if trail.count > 1 { wayBack.frame(width: left - 26, height: Self.bar, alignment: .trailing).transition(.opacity) }
                 shortcuts
             }
             .animation(reduceMotion ? nil : Glide.fade, value: spot)
@@ -190,10 +191,9 @@ public struct HomeWindow: View {
 
     /// One page's words. The ones behind it wait, unseen, where they were scrolled to.
     private func words(_ one: Spot, _ wide: CGFloat, _ height: CGFloat) -> some View {
-        let isTop = one == spot, at = trail.firstIndex(of: one) ?? 0
+        let isTop = one == spot
         return ScrollView {
             Words(store: store, app: app, read: read, spot: one, cut: $cut, point: { pointed = $0 }, go: { go($0) })
-                .environment(\.wayBack, at > 0 ? WayBack(name: trail[at - 1].name, act: back) : nil)
                 .padding(.top, 24).padding(.bottom, 56).frame(width: wide, alignment: .leading)
                 // Room for an outline to stand a little outside its picture.
                 .padding(.leading, 16).padding(.trailing, 24).frame(maxWidth: .infinity, alignment: .leading)
@@ -209,6 +209,17 @@ public struct HomeWindow: View {
     /// The window's one piece of glass. Its first word stands on the same left edge as the words under it.
     private var tabs: some View {
         GlassTabs(Spot.places.map(\.0), picked: Binding(get: { trail[0] }, set: { go($0) }), height: 32) { Text($0.name) }
+    }
+
+    /// Beside the tabs, so it never scrolls away. It says which page it leads to.
+    private var wayBack: some View {
+        let name = trail[max(0, trail.count - 2)].name
+        return Button(action: back) {
+            HStack(spacing: 8) { Image(systemName: "chevron.left").type(.note, .bold); Text(name).type(.body, .semibold).lineLimit(1) }
+                .foregroundStyle(Ink.words).padding(.leading, 8).padding(.trailing, 16).frame(height: 32).contentShape(Capsule(style: .circular))
+        }
+        .buttonStyle(Press(onGlass: true)).glass(Capsule(style: .circular)).fixedSize()
+        .keyboardShortcut("[", modifiers: .command).accessibilityLabel("Back to \(name)").help("Back to \(name)")
     }
 
     /// Command and 1, 2 or 3.

@@ -336,6 +336,23 @@ public struct ChartPage: View {
         return Board(table, style: style, picked: graha.map { table.house($0.rawValue) }, small: true, proud: graha, press: { house in
             if let one = Graha.allCases.first(where: { table.house($0.rawValue) == house && $0 != graha }) { at = one.rawValue + 1 }
         })
+        // Up close the board is wider than its place, so it goes dark at the sides.
+        .overlay {
+            HStack(spacing: 0) {
+                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 48)
+                Spacer()
+                LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: 48)
+            }
+            .opacity(graha == nil ? 0 : 1).allowsHitTesting(false)
+        }
+        .overlay {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 16)
+                Spacer()
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 16)
+            }
+            .opacity(graha == nil ? 0 : 1).allowsHitTesting(false)
+        }
         .help(reading.chart.lagnaSign == nil ? "Counted from your Moon, because the birth time is unknown" : "Press a house")
     }
 }

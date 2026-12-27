@@ -24,7 +24,7 @@ struct WeekStage: View {
         VStack(alignment: .leading, spacing: 24) {
             HStack(alignment: .bottom, spacing: 8) { ForEach(0..<7, id: \.self) { i in bar(i, all) } }.frame(height: 280)
             VStack(alignment: .leading, spacing: 4) {
-                Text(min(picked, all.count - 1) == 0 ? "Today" : name(one, .wide)).type(.lead, .semibold).foregroundStyle(.white.opacity(0.96)).reads()
+                Text(min(picked, all.count - 1) == 0 ? "Today" : picked == 1 ? "Tomorrow" : name(one, .wide)).type(.lead, .semibold).foregroundStyle(.white.opacity(0.96)).reads()
                 Text(one.headline).type(.title, .bold).lineLimit(2).minimumScaleFactor(0.8)
             }
             .id(picked).transition(.opacity)

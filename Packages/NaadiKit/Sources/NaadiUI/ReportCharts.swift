@@ -464,10 +464,17 @@ struct Ahead: View {
                     .frame(height: 48)
                 }
             }
-            HStack(spacing: 0) {
-                Color.clear.frame(width: 120, height: 1)
-                ForEach(0..<6, id: \.self) { year in Text((now + Double(year) * yearSeconds).formatted(.dateTime.year())).type(.note).foregroundStyle(Ink.soft).frame(maxWidth: .infinity, alignment: .leading) }
+            // Each year is written where its first of January falls.
+            GeometryReader { geo in
+                let first = Calendar(identifier: .gregorian).component(.year, from: now) + 1
+                ForEach(0..<6, id: \.self) { i in
+                    if let start = Calendar(identifier: .gregorian).date(from: DateComponents(year: first + i)) {
+                        let x = geo.size.width * start.timeIntervalSince(now) / (6 * yearSeconds)
+                        if x < geo.size.width - 24 { Text(String(first + i)).type(.note).monospacedDigit().foregroundStyle(Ink.soft).fixedSize().offset(x: x) }
+                    }
+                }
             }
+            .frame(height: 16).padding(.leading, 128)
         }
     }
 }

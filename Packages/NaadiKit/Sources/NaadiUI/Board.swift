@@ -92,7 +92,7 @@ enum BoardPlan {
             return middle + inward * spots[n % 8].x + Point(-inward.y, inward.x) * spots[n % 8].y
         }
         let turn = (0.25 + Float(n) * 0.5 + (n > 3 ? 0.25 : 0)) * Float.pi
-        return middle + Point(cos(turn), sin(turn)) * (n > 3 ? 0.18 : 0.205)
+        return middle + Point(cos(turn), sin(turn)) * (n > 3 ? 0.19 : 0.235)
     }
 
     /// Where the nth of `count` planets stands on its tile, and how large it is there.
@@ -158,9 +158,7 @@ final class BoardScene {
     private var picked: Int?, over: Int?, close: Int?, proud: Int?, last = 4
     private var lift = Array(repeating: Spring(0, 0.45), count: 12)
     private var spots: [[Spring]]
-    /// The planet a row of the notch is about grows, and the others on its tile make room.
-    private var grown = Array(repeating: Spring(1, 0.45), count: 9)
-    private var yaw = Spring(0.10, 0.8), lean = Spring(1.02, 0.8), rise = Spring(1, 0.36), near = Spring(0, 0.7)
+    private var yaw = Spring(0.10, 0.8), closer = Spring(0, 0.6), lean = Spring(1.02, 0.8), rise = Spring(1, 0.36), near = Spring(0, 0.7)
 
     init(_ chart: BoardChart, _ style: ChartStyle, small: Bool) {
         (self.chart, self.style, drawn, self.small) = (chart, style, style, small)
@@ -172,23 +170,24 @@ final class BoardScene {
         chart.signs.indices.map { k in
             if let close, chart.signs[k] == chart.signs[close] {
                 let tile = BoardPlan.tile(chart.house(k), style, first: chart.first)
-                if k == close { return (BoardPlan.middle(tile), 1.15) }
+                if k == close { return (BoardPlan.middle(tile), close == Graha.saturn.rawValue ? 1 : 1.15) }
                 let others = chart.signs.indices.filter { $0 != close && chart.signs[$0] == chart.signs[close] }
                 return (BoardPlan.aside(others.firstIndex(of: k)!, tile), 0.46)
             }
             let together = chart.signs.indices.filter { chart.signs[$0] == chart.signs[k] }
             let seat = BoardPlan.seat(together.firstIndex(of: k)!, of: together.count, BoardPlan.tile(chart.house(k), style, first: chart.first))
             // Saturn is as wide as its rings.
-            return (seat.0, seat.1 * (k == Graha.saturn.rawValue && together.count > 2 ? 0.8 : 1))
+            // On the tiles around it they shrink too.
+            return (seat.0, seat.1 * (close == nil ? 1 : 0.6) * (k == Graha.saturn.rawValue && together.count > 2 ? 0.8 : 1))
         }
     }
 
     func set(_ chart: BoardChart, _ style: ChartStyle, small: Bool, picked: Int?, close: Int?, proud: Int? = nil) {
-        if chart != self.chart || style != self.style || close != self.close {
+        if chart != self.chart || style != self.style || close != self.close || proud != self.proud {
             // The tiles sink, the planets hop across, and the new ones come up under them.
             if style != self.style || chart.first != self.chart.first { rise.goal = 0 }
             (self.chart, self.style) = (chart, style)
-            for (k, seat) in Self.seats(chart, style, close: close).enumerated() { (spots[k][0].goal, spots[k][1].goal, spots[k][2].goal) = (seat.0.x, seat.0.y, seat.1) }
+            for (k, seat) in Self.seats(chart, style, close: close ?? proud).enumerated() { (spots[k][0].goal, spots[k][1].goal, spots[k][2].goal) = (seat.0.x, seat.0.y, seat.1) }
         }
         (self.small, self.picked, self.close, self.proud) = (small, picked, close, proud)
         if let close { last = close }
@@ -206,7 +205,7 @@ final class BoardScene {
     private func aim() {
         for i in 0..<12 { lift[i].goal = rise.goal == 0 ? 0 : i == picked ? 1 : i == over ? 0.22 : 0 }
         near.goal = close == nil ? 0 : 1
-        for k in grown.indices { grown[k].goal = proud == nil ? 1 : k == proud ? 1.6 : chart.signs[k] == chart.signs[proud!] ? 0.8 : 1 }
+        closer.goal = proud == nil ? 0 : 1
         let to = picked.map { BoardPlan.middle(BoardPlan.tile($0, style, first: chart.first)) } ?? .zero
         (yaw.goal, lean.goal) = (0.10 - to.x * 0.09, 1.02 - to.y * 0.05)
     }
@@ -216,8 +215,7 @@ final class BoardScene {
         aim()
         for i in lift.indices { lift[i].land() }
         for k in spots.indices { for i in 0..<3 { spots[k][i].land() } }
-        for k in grown.indices { grown[k].land() }
-        yaw.land(); lean.land(); rise.land(); near.land()
+        yaw.land(); lean.land(); rise.land(); near.land(); closer.land()
     }
 
     /// Returns true while anything is still moving.
@@ -228,11 +226,11 @@ final class BoardScene {
             moving = false
             for i in lift.indices { moving = lift[i].step(part) || moving }
             for k in spots.indices { for i in 0..<3 { moving = spots[k][i].step(part) || moving } }
-            for k in grown.indices { moving = grown[k].step(part) || moving }
             moving = yaw.step(part) || moving
             moving = lean.step(part) || moving
             moving = rise.step(part) || moving
             moving = near.step(part) || moving
+            moving = closer.step(part) || moving
         }
         if rise.goal == 0, rise.at < 0.06 {
             (drawn, rise.goal) = (style, 1)
@@ -275,12 +273,19 @@ final class BoardScene {
             let to = SIMD2<Float>(0.466, 0.47) - SIMD2(simd_dot(d, right) / z * zoom * unit / size.x, -simd_dot(d, up) / z * zoom * unit / size.y)
             middle += (to - middle) * near.at
         }
+        if closer.at > 0, let picked {
+            // In the notch it only leans in, so the tile keeps its neighbours.
+            let tile = BoardPlan.middle(BoardPlan.tile(picked, style, first: chart.first)), d = SIMD3<Float>(tile.x, 0.12, tile.y) - eye, z = simd_dot(d, ahead)
+            zoom *= 1 + 1.3 * closer.at
+            let to = SIMD2<Float>(0.5, 0.5) - SIMD2(simd_dot(d, right) / z * zoom * unit / size.x, -simd_dot(d, up) / z * zoom * unit / size.y)
+            middle += (to - middle) * closer.at
+        }
         return Lens(eye: eye, ahead: ahead, right: right, up: up, lean: t, yaw: y, far: far, zoom: zoom, middle: middle, size: size, unit: unit)
     }
 
     var balls: [Ball] {
         spots.indices.map { k in
-            let up = lift[chart.house(k)].at, r = Self.sizes[k] * (small ? 1.2 : 1) * spots[k][2].at * grown[k].at * (1 + 0.16 * up)
+            let up = lift[chart.house(k)].at, r = Self.sizes[k] * (small ? 1.2 : 1) * spots[k][2].at * (1 + 0.16 * up)
             let hop = min(1, hypot(spots[k][0].at - spots[k][0].goal, spots[k][1].at - spots[k][1].goal) * 2.2) * 0.16
             return Ball(planet: k, middle: [spots[k][0].at, 0.030 * rise.at + 0.105 * up + r + hop, spots[k][1].at], size: r)
         }

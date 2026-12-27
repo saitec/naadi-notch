@@ -51,7 +51,7 @@ struct GuidedTour: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            stage.frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
+            stage.environment(\.birthMoon, reading?.panchang.elongation(at: now) ?? 110).frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
             VStack(alignment: .leading, spacing: 8) {
                 Text(stop.headline).type(.large, .bold).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
                 Text(stop.line).type(.lead).foregroundStyle(Ink.soft).lineLimit(2, reservesSpace: false)
