@@ -196,6 +196,8 @@ struct TodayPage: View {
         out.append(BarItem("life", .symbol("circle.grid.3x3.fill"), "Your life", "Press to open it", act: .run("Open", openLife)) {
             LifePicture(chart: BoardChart(ChartAnalysis(reading.chart)))
         })
+        // A bad hour comes first while it runs, as it does in the window.
+        if moment.running?.kind.isGood == false, let wait = out.firstIndex(where: { $0.id == "now" }) { out.insert(out.remove(at: wait), at: 0) }
         return out
     }
 }

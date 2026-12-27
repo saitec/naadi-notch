@@ -83,83 +83,6 @@ extension EnvironmentValues {
 
 // MARK: - A ring of sky
 
-/// The zodiac as a circle, with planets where they really are. Zero degrees of
-/// `start` is at the left and the signs run anticlockwise, as they rise.
-struct SkyRing: View {
-    let longitudes: [Graha: Double]
-    var start = 0.0
-    /// Bright and joined by lines. Nil lights all and joins none.
-    var lit: [Graha]?
-    /// A second set, drawn outside the first.
-    var outer: [Graha: Double]?
-    var names = false
-    var progress = 1.0
-
-    /// From the centre, in parts of the radius.
-    static func point(_ longitude: Double, _ start: Double) -> CGPoint {
-        let a = (longitude - start) * .pi / 180
-        return CGPoint(x: -cos(a), y: sin(a))
-    }
-
-    /// Neighbours closer than a planet's width step inwards, one behind another.
-    static func steps(_ longitudes: [Graha: Double], _ apart: Double) -> [Graha: Int] {
-        var out: [Graha: Int] = [:], last: [Double] = []
-        for (graha, at) in longitudes.sorted(by: { ($0.value, $0.key.rawValue) < ($1.value, $1.key.rawValue) }) {
-            let step = last.firstIndex { at - $0 >= apart } ?? last.count
-            if step == last.count { last.append(at) } else { last[step] = at }
-            out[graha] = step
-        }
-        return out
-    }
-
-    var body: some View {
-        GeometryReader { geo in
-            let side = min(geo.size.width, geo.size.height), r = side / 2 * (outer == nil ? 0.84 : 0.52), centre = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
-            let size = side * (outer == nil ? 0.10 : 0.072), steps = Self.steps(longitudes, 11)
-            let at = { (graha: Graha, longitude: Double, radius: CGFloat) -> CGPoint in
-                let p = Self.point(longitude, start)
-                return CGPoint(x: centre.x + p.x * radius, y: centre.y + p.y * radius)
-            }
-            ZStack {
-                ring(centre, r + size * 0.75)
-                if let lit, lit.count > 1 {
-                    Path { p in p.addLines(lit.map { at($0, longitudes[$0]!, r - CGFloat(steps[$0]!) * size * 1.05) }) }
-                        .trim(from: 0, to: progress).stroke(.white.opacity(0.64), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
-                }
-                ForEach(Graha.allCases, id: \.self) { graha in
-                    if let longitude = longitudes[graha] {
-                        let on = lit?.contains(graha) ?? true
-                        SmallSphere(graha: graha, size: on ? size * (lit == nil ? 1 : 1.25) : size * 0.6).opacity(on ? 1 : 0.45).position(at(graha, longitude, r - CGFloat(steps[graha]!) * size * 1.05))
-                            .help(graha.english)
-                    }
-                }
-                if let outer {
-                    let far = Self.steps(outer, 11)
-                    ring(centre, r + size * 3.4)
-                    ForEach(Graha.allCases, id: \.self) { graha in
-                        SmallSphere(graha: graha, elongation: (outer[.moon]! - outer[.sun]! + 360).truncatingRemainder(dividingBy: 360), size: size).position(at(graha, outer[graha]!, r + size * (2.4 - CGFloat(far[graha]!) * 0.9))).help("\(graha.english) now")
-                    }
-                }
-            }
-            .opacity(0.2 + 0.8 * progress)
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(longitudes.sorted { $0.key.rawValue < $1.key.rawValue }.map { "\($0.key.english) in \(Names.signsEnglish[Int($0.value / 30)])" }.joined(separator: ", "))
-    }
-
-    private func ring(_ centre: CGPoint, _ r: CGFloat) -> some View {
-        Path { p in
-            p.addEllipse(in: CGRect(x: centre.x - r, y: centre.y - r, width: 2 * r, height: 2 * r))
-            for sign in 0..<12 {
-                let d = Self.point(Double(sign * 30), start)
-                p.move(to: CGPoint(x: centre.x + d.x * r, y: centre.y + d.y * r)); p.addLine(to: CGPoint(x: centre.x + d.x * r * 1.05, y: centre.y + d.y * r * 1.05))
-            }
-        }
-        .stroke(Ink.line, lineWidth: 1)
-    }
-}
-
 // MARK: - Five measures
 
 /// A soft pentagon: how far out each corner reaches is how strong that measure is.
@@ -255,16 +178,17 @@ struct TotalBars: View {
 
     var body: some View {
         Chart {
+            // Behind the bars, so no number has a line through it.
+            RuleMark(y: .value("Average", 28)).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 4])).foregroundStyle(Ink.soft)
             ForEach(0..<12, id: \.self) { house in
                 let n = depth.total[(first + house) % 12]
                 BarMark(x: .value("House", "\(house + 1)"), y: .value("Points", Double(n) * progress), width: .ratio(0.72))
-                    .foregroundStyle(Color.white.opacity(n >= 28 ? 0.8 : 0.32)).clipShape(.rect(cornerRadius: 8, style: .continuous))
-                    .annotation(position: .top, spacing: 4) { Text("\(n)").type(.note, .semibold).monospacedDigit().opacity(progress) }
+                    .foregroundStyle(Color(white: n >= 28 ? 0.8 : 0.32)).clipShape(.rect(cornerRadius: 8, style: .continuous))
+                    .annotation(position: .overlay, alignment: .top, spacing: 0) { Text("\(n)").type(.note, .bold).monospacedDigit().foregroundStyle(n >= 28 ? Color.black : Ink.words).padding(.top, 8).opacity(progress) }
             }
-            RuleMark(y: .value("Average", 28)).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 4])).foregroundStyle(Ink.soft)
         }
         .chartYScale(domain: 0...46).chartYAxis(.hidden)
-        .chartXAxis { AxisMarks { value in AxisValueLabel { if let n = value.as(String.self), let i = Int(n) { Image(systemName: HouseName.all[i - 1].icon).type(.note).foregroundStyle(Ink.soft).help(HouseName.all[i - 1].title).accessibilityLabel(HouseName.all[i - 1].title) } } } }
+        .chartXAxis { AxisMarks { value in AxisValueLabel { if let n = value.as(String.self), let i = Int(n) { Text(n).type(.note, .semibold).foregroundStyle(Ink.soft).help(HouseName.all[i - 1].title).accessibilityLabel(HouseName.all[i - 1].title) } } } }
     }
 }
 
@@ -402,6 +326,26 @@ struct MarsRing: View {
     }
 }
 
+/// Where things go on a circle of signs.
+private enum SkyRing {
+    /// From the centre, in parts of the radius.
+    static func point(_ longitude: Double, _ start: Double) -> CGPoint {
+        let a = (longitude - start) * .pi / 180
+        return CGPoint(x: -cos(a), y: sin(a))
+    }
+
+    /// Neighbours closer than a planet's width step inwards, one behind another.
+    static func steps(_ longitudes: [Graha: Double], _ apart: Double) -> [Graha: Int] {
+        var out: [Graha: Int] = [:], last: [Double] = []
+        for (graha, at) in longitudes.sorted(by: { ($0.value, $0.key.rawValue) < ($1.value, $1.key.rawValue) }) {
+            let step = last.firstIndex { at - $0 >= apart } ?? last.count
+            if step == last.count { last.append(at) } else { last[step] = at }
+            out[graha] = step
+        }
+        return out
+    }
+}
+
 /// Rahu to Ketu as a line through the sky, and which side everything else is on.
 struct NodeAxis: View {
     let longitudes: [Graha: Double]
@@ -493,26 +437,26 @@ struct Ahead: View {
     var body: some View {
         VStack(spacing: 8) {
             ForEach([Graha.saturn, .jupiter, .rahu, .ketu], id: \.self) { graha in
-                let mine = Self.settled(stays.filter { $0.graha == graha }), end = mine.last!.window.end, whole = end.timeIntervalSince(now)
+                let mine = Self.settled(stays.filter { $0.graha == graha }), whole = 6 * yearSeconds
                 HStack(spacing: 16) {
                     SmallSphere(graha: graha, size: 32)
                     Text(graha.english).type(.body, .semibold).frame(width: 64, alignment: .leading)
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             ForEach(mine) { stay in
-                                let from = stay.window.start.timeIntervalSince(now) / whole, width = geo.size.width * stay.window.end.timeIntervalSince(stay.window.start) / whole
+                                let from = stay.window.start.timeIntervalSince(now) / whole, width = geo.size.width * (min(stay.window.end, now + whole).timeIntervalSince(stay.window.start)) / whole, roomy = width > 72
                                 RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Ink.raised)
                                     .overlay(alignment: .bottom) { Capsule().fill(Library.passesWell(graha, stay.house) ? Ink.good : Ink.mild).frame(height: 4).padding(4) }
                                     .overlay {
-                                        if width > 48 {
+                                        if width > 56 {
                                             VStack(spacing: 0) {
-                                                Text(Names.signsEnglish[stay.sign]).type(.caption, .bold)
+                                                Text(roomy ? Names.signsEnglish[stay.sign] : String(Names.signsEnglish[stay.sign].prefix(3))).type(.caption, .bold)
                                                 Text(HouseName.all[stay.house - 1].short).type(.caption, .medium).foregroundStyle(Ink.soft)
                                             }
-                                            .foregroundStyle(Ink.words).lineLimit(1).minimumScaleFactor(0.7).padding(.bottom, 8)
+                                            .foregroundStyle(Ink.words).lineLimit(1).fixedSize().padding(.bottom, 8)
                                         }
                                     }
-                                    .frame(width: max(2, width * progress - 3)).offset(x: geo.size.width * from).opacity(width > 48 ? 1 : 0)
+                                    .frame(width: max(2, width * progress - 3)).offset(x: geo.size.width * from).opacity(width > 56 ? 1 : 0)
                                     .help("\(graha.english) in \(Names.signsEnglish[stay.sign]), the \(stay.house.ordinal) from your Moon, until \(stay.window.end.formatted(.dateTime.day().month().year()))")
                             }
                         }

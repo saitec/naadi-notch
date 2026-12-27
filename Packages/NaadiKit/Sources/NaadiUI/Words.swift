@@ -52,6 +52,8 @@ struct Words: View {
                 switch spot {
                 case .planet(let graha): PlanetWords(analysis: analysis, read: read, at: analysis[graha], now: store.now, go: go)
                 case .time: TimeWords(reading: reading, analysis: analysis, read: read, now: store.now, go: go)
+                case .year: YearWords(read: read, now: store.now)
+                case .sky: SkyWords(reading: reading, read: read, now: store.now)
                 case .cuts: CutWords(analysis: analysis, read: read, now: store.now, cut: $cut, go: go)
                 case .together: TogetherWords(analysis: analysis, read: read, now: store.now)
                 case .patterns: PatternWords(analysis: analysis)
@@ -604,7 +606,6 @@ private struct TimeWords: View {
     let read: LifeRead
     let now: Date
     let go: (Spot) -> Void
-    @Environment(\.chartStyle) private var style
 
     var body: some View {
         let periods = analysis.periods, here = periods.first { $0.window.contains(now) } ?? periods[0], part = analysis.chart.parts(at: now).first { $0.window.contains(now) }
@@ -613,8 +614,13 @@ private struct TimeWords: View {
         Block("A whole life", "Nine planets take turns over 120 years. Your birth star decides who goes first. Press one to look inside.") {
             YearsList(periods: periods, now: now, chart: analysis.chart)
         }
-        year
-        sky
+        let turned = read.depth.year, kind = reading.transits.filter { Library.passesWell($0.graha, $0.house) }.count
+        Block("Closer to now") {
+            VStack(spacing: 0) {
+                Way("birthday.cake.fill", turned.age == 0 ? "Your first year" : "The year you turned \(turned.age)", "It has a chart of its own") { go(.year) }
+                Way("moon.stars.fill", "The sky today", "\(kind) of nine \(kind == 1 ? "is" : "are") kind to you") { go(.sky) }
+            }
+        }
         SadeBlock(analysis: analysis, depth: read.depth, now: now)
     }
 
@@ -634,54 +640,64 @@ private struct TimeWords: View {
             }
         }
     }
+}
 
-    // MARK: This birthday year
+/// The chart of the year since the last birthday. The board shows it.
+private struct YearWords: View {
+    let read: LifeRead
+    let now: Date
 
-    private var year: some View {
+    var body: some View {
         let year = read.depth.year, here = year.parts.first { $0.window.contains(now) } ?? year.parts[0]
-        return Block(year.age == 0 ? "Your first year" : "The year you turned \(year.age)", "On \(year.window.start.formatted(.dateTime.day().month(.wide).year())) the Sun came back to the exact spot it held when you were born. The sky at that minute is the year's own chart.") {
-            KundliChart(style: style, first: year.first ?? year.places[.moon]!, hasLagna: year.first != nil, places: Graha.allCases.map { ($0, year.places[$0]!) }, spheres: true).environment(\.birthMoon, year.moonAngle).frame(width: 296, height: 296)
+        Top(title: year.age == 0 ? "Your first year" : "The year you turned \(year.age)", line: "On \(year.window.start.formatted(.dateTime.day().month(.wide).year())) the Sun came back to where it stood at your birth. The board is the sky at that minute.")
+        VStack(alignment: .leading, spacing: 24) {
+            if let house = year.munthaHouse { Text("This year points at \(HouseName.all[house - 1].title.lowercased()), the raised tile.").type(.lead, .semibold).lineSpacing(4).fixedSize(horizontal: false, vertical: true) }
             Facts([year.first.map { ("Rising at your return", Names.signsEnglish[$0]) }, year.muntha.flatMap { m in year.munthaHouse.map { ("The year's pointer", "\(Names.signsEnglish[m]), house \($0)") } }])
-            if let house = year.munthaHouse { Say("The pointer, the muntha, moves one sign each birthday. This year it points at \(HouseName.all[house - 1].title.lowercased()).") }
-            Text("\(here.lord.english) leads until \(here.window.end.formatted(.dateTime.day().month(.wide)))").type(.lead, .semibold)
+            if year.munthaHouse != nil { Say("The pointer, the muntha, moves one sign each birthday.") }
+        }
+        Block("\(here.lord.english) leads until \(here.window.end.formatted(.dateTime.day().month(.wide)))", "The nine share the year, one after another.") {
             VStack(spacing: 0) {
                 ForEach(year.parts, id: \.window.start) { part in
                     HStack(spacing: 16) {
                         SmallSphere(graha: part.lord, size: 24).frame(width: 32)
                         Text(part.lord.english).type(.lead, part == here ? .bold : .medium)
+                        if part == here { Text("Now").type(.body, .semibold).foregroundStyle(Ink.good) }
                         Spacer(minLength: 8)
                         Text("from \(part.window.start.formatted(.dateTime.day().month(.abbreviated)))").type(.body).monospacedDigit().foregroundStyle(Ink.soft)
                     }
-                    .frame(height: 40).opacity(part.window.end < now ? 0.5 : 1)
+                    .foregroundStyle(part.window.end < now ? Ink.soft : Ink.words).frame(height: 40)
                 }
             }
             Say("The annual chart comes from the Tajika school, cast for your birthplace. Some astrologers use where you live. These rules are from general knowledge, not from a page that was opened.")
         }
     }
+}
 
-    // MARK: The sky now
+/// Where the nine are today, against the birth Moon. The board shows them.
+private struct SkyWords: View {
+    let reading: DayReading
+    let read: LifeRead
+    let now: Date
 
-    private var sky: some View {
-        let moving = Dictionary(uniqueKeysWithValues: reading.transits.map { ($0.graha, Double($0.sign * 30) + $0.degrees) }), good = reading.transits.filter { Library.passesWell($0.graha, $0.house) }.count
-        return Block("\(["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"][good]) of nine \(good == 1 ? "is" : "are") kind to you today", "Inside, your birth sky. Outside, where everyone is today. The old rule counts each one from your birth Moon.") {
-            Arrive { SkyRing(longitudes: reading.chart.longitudes, start: reading.chart.ascendant ?? Double(reading.chart.moonSign * 30), outer: moving, progress: $0) }.frame(height: 440)
-            VStack(spacing: 0) {
-                ForEach(reading.transits, id: \.graha) { one in
-                    let well = Library.passesWell(one.graha, one.house)
-                    HStack(spacing: 16) {
-                        SmallSphere(graha: one.graha, elongation: reading.panchang.elongation(at: now), size: 24).frame(width: 32)
-                        Text("\(one.graha.english) in \(Names.signsEnglish[one.sign])").type(.lead, .medium)
-                        Spacer(minLength: 8)
-                        Text("\(one.house.ordinal), \(HouseName.all[one.house - 1].short.lowercased())").type(.body).foregroundStyle(Ink.soft)
-                        Image(systemName: well ? "checkmark.circle.fill" : "circle").foregroundStyle(well ? Ink.good : Ink.soft).accessibilityLabel(well ? "Kind" : "Not counted as kind")
-                    }
-                    .lineLimit(1).frame(height: 40)
+    var body: some View {
+        let good = reading.transits.filter { Library.passesWell($0.graha, $0.house) }.count
+        Top(title: "\(["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"][good]) of nine \(good == 1 ? "is" : "are") kind to you today", line: "The board is today's sky. The old rule counts each planet from your birth Moon.")
+        VStack(spacing: 0) {
+            ForEach(reading.transits, id: \.graha) { one in
+                let well = Library.passesWell(one.graha, one.house)
+                HStack(spacing: 16) {
+                    SmallSphere(graha: one.graha, elongation: reading.panchang.elongation(at: now), size: 24).frame(width: 32)
+                    Text("\(one.graha.english) in \(Names.signsEnglish[one.sign])").type(.lead, .medium)
+                    Spacer(minLength: 8)
+                    Text("\(one.house.ordinal), \(HouseName.all[one.house - 1].short.lowercased())").type(.body).foregroundStyle(Ink.soft)
+                    Image(systemName: well ? "checkmark.circle.fill" : "circle").foregroundStyle(well ? Ink.good : Ink.soft).accessibilityLabel(well ? "Kind" : "Not counted as kind")
                 }
+                .lineLimit(1).frame(height: 40)
             }
-            if let saturn = reading.transits.first(where: { $0.graha == .saturn }) { PassageView(label: "Saturn, \(saturn.house.ordinal) from your Moon", passage: Self.saturn[saturn.house]) }
-            Fold("The slow ones, for six years") {
-                VStack(alignment: .leading, spacing: 16) { Say("Green is a good stretch, orange asks for patience. Each block is a sign, and the part of life it touches, counted from your birth Moon."); Arrive { Ahead(stays: read.depth.next, now: now, progress: $0) } }
-            }
+        }
+        if let saturn = reading.transits.first(where: { $0.graha == .saturn }), Self.saturn[saturn.house] != nil { Block("What the books say") { PassageView(label: "Saturn, \(saturn.house.ordinal) from your Moon", passage: Self.saturn[saturn.house]) } }
+        Block("The slow ones, for six years", "Green is a good stretch, orange asks for patience. Each block is a sign, and the part of life it touches, counted from your birth Moon.") {
+            Arrive { Ahead(stays: read.depth.next, now: now, progress: $0) }
             Say("Good houses for each planet are from Phaladeepika 26.2 to 26.8.")
         }
     }

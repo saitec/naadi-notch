@@ -13,7 +13,7 @@ import SwiftUI
 /// Everywhere the window can stand.
 public enum Spot: Hashable, Sendable {
     case today, life, you
-    case part(Int), planet(Graha), time, cuts, together, patterns
+    case part(Int), planet(Graha), time, year, sky, cuts, together, patterns
     case birthday, numbers, notch, extras, sources
 
     /// The three that are always on show.
@@ -23,7 +23,7 @@ public enum Spot: Hashable, Sendable {
     var home: Spot {
         switch self {
         case .today, .numbers: return .today
-        case .life, .part, .planet, .time, .cuts, .together, .patterns: return .life
+        case .life, .part, .planet, .time, .year, .sky, .cuts, .together, .patterns: return .life
         case .you, .birthday, .notch, .extras, .sources: return .you
         }
     }
@@ -39,6 +39,8 @@ public enum Spot: Hashable, Sendable {
         case .part(let house): return HouseName.all[house].title
         case .planet(let graha): return graha.english
         case .time: return "Your years"
+        case .year: return "This birthday year"
+        case .sky: return "The sky today"
         case .cuts: return "Sixteen charts"
         case .together: return "Your planets"
         case .patterns: return "Patterns"
@@ -197,8 +199,8 @@ public struct HomeWindow: View {
                 .padding(.leading, 16).padding(.trailing, 24).frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(width: wide + 56, height: height)
-        // Words go out as they reach the tabs, not cut off under them.
-        .overlay(alignment: .top) { LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 24).allowsHitTesting(false) }
+        // Words go out as they reach the tabs, not cut off under them. The scroll bar stays whole.
+        .overlay(alignment: .top) { LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 24).padding(.trailing, 16).allowsHitTesting(false) }
         .opacity(isTop ? 1 : 0).allowsHitTesting(isTop).disabled(!isTop).accessibilityHidden(!isTop)
         .transformEnvironment(\.isBehind) { $0 = $0 || !isTop }
         .transition(.opacity)
@@ -226,16 +228,18 @@ public struct HomeWindow: View {
         case .part(let one): return one
         case .today: return store.reading.flatMap { $0.moonHouse(from: analysis.first) }
         case .time: return analysis.periods.first { $0.window.contains(store.now) }.map { analysis[$0.lord].house - 1 }
+        case .year: return read?.depth.year.munthaHouse.map { $0 - 1 }
         case .numbers: return analysis[Names.signLords[analysis.first]].house - 1
         case .birthday: return analysis[.moon].house - 1
         default: return nil
         }
     }
 
-    /// Today shows today's sky. Everywhere else it is the sky you were born under, and the planets hop between the two.
+    /// Today and the sky's own page show today's sky, and the birthday year shows the sky it opened under. Everywhere else it is the sky you were born under, and the planets hop between the two.
     private func chart(_ analysis: ChartAnalysis) -> BoardChart {
         if spot == .cuts, cut != 1 { return BoardChart(analysis, cut: cut) }
-        if spot == .today, let reading = store.reading { return BoardChart(analysis, today: reading, at: store.now) }
+        if spot == .year, let year = read?.depth.year { return BoardChart(year, else: analysis.first) }
+        if spot == .today || spot == .sky, let reading = store.reading { return BoardChart(analysis, today: reading, at: store.now) }
         return BoardChart(analysis)
     }
 

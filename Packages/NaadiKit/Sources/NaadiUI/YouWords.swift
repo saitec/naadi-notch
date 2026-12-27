@@ -118,7 +118,7 @@ struct NotchWords: View {
 
     var body: some View {
         Top(title: "The notch", line: options.opensOnHover.wrappedValue ? "Point at it. What you change here shows up straight away." : "Click it. What you change here shows up straight away.")
-        Flip("moon.fill", "Moon and number", "Beside the notch while it's closed", $store.showWhenClosed)
+        Flip("moon.fill", "Moon and number", "Beside the closed notch: tonight's Moon and today's lucky number. In a bad hour, a red ring", $store.showWhenClosed)
         Flip("cursorarrow.rays", "Open when I point at it", "Or click it, or swipe down with two fingers", options.opensOnHover)
         if options.opensOnHover.wrappedValue {
             Picker("How soon", selection: options.delay) { Text("At once").tag(0.05); Text("Short wait").tag(0.12); Text("Longer wait").tag(0.4) }.pickerStyle(.segmented).type(.body).controlSize(.large).padding(.leading, 48).padding(.vertical, 8)

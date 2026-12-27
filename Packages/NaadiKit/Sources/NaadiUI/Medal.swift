@@ -431,7 +431,7 @@ struct LargeMedal: View {
         let live: Live
 
         func makeNSView(context: Context) -> SCNView {
-            let view = Still(), (scene, medal) = design.scene()
+            let view = Still(frame: .zero, options: [SCNView.Option.preferredRenderingAPI.rawValue: SCNRenderingAPI.metal.rawValue]), (scene, medal) = design.scene()
             view.scene = scene
             view.backgroundColor = .clear
             view.antialiasingMode = .multisampling4X
@@ -443,7 +443,7 @@ struct LargeMedal: View {
             live.angle = angle
             SCNTransaction.begin()
             SCNTransaction.disableActions = true
-            live.medal?.eulerAngles = SCNVector3(tilt - 0.04, angle + 0.10, 0)
+            live.medal?.eulerAngles = SCNVector3(tilt - 0.10, angle + 0.24, 0)
             SCNTransaction.commit()
         }
         /// SwiftUI has the drag; the scene must not take it.

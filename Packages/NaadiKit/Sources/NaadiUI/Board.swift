@@ -37,6 +37,11 @@ public struct BoardChart: Equatable {
         self.init(first: birth.first, hasLagna: birth.hasLagna, signs: Graha.allCases.map { there[$0] ?? birth.signs[$0.rawValue] }, elongation: reading.panchang.elongation(at: now))
     }
 
+    /// The sky at the minute a birthday year opened.
+    init(_ year: SolarYear, else first: Int) {
+        self.init(first: year.first ?? first, hasLagna: year.first != nil, signs: Graha.allCases.map { year.places[$0]! }, elongation: year.moonAngle)
+    }
+
     /// The same sky with every sign cut finer, which makes another chart.
     public init(_ analysis: ChartAnalysis, cut parts: Int) {
         let birth = BoardChart(analysis)

@@ -13,7 +13,8 @@ struct WeekStage: View {
     @ObservedObject var store: NaadiStore
     let today: DayReading
     @State private var days: [DayReading] = []
-    @State private var picked = 0
+    /// Tomorrow first: today is already at the top of the page.
+    @State private var picked = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var all: [DayReading] { days.first?.panchang.window == today.panchang.window ? days : [today] }
@@ -23,13 +24,13 @@ struct WeekStage: View {
         VStack(alignment: .leading, spacing: 24) {
             HStack(alignment: .bottom, spacing: 8) { ForEach(0..<7, id: \.self) { i in bar(i, all) } }.frame(height: 280)
             VStack(alignment: .leading, spacing: 4) {
-                Text(picked == 0 ? "Today" : name(one, .wide)).type(.lead, .semibold).foregroundStyle(.white.opacity(0.96)).reads()
+                Text(min(picked, all.count - 1) == 0 ? "Today" : name(one, .wide)).type(.lead, .semibold).foregroundStyle(.white.opacity(0.96)).reads()
                 Text(one.headline).type(.title, .bold).lineLimit(2).minimumScaleFactor(0.8)
             }
             .id(picked).transition(.opacity)
         }
         .task(id: "\(today.panchang.window.start)\(today.score)\(store.ayanamsa.rawValue)\(store.birth.hashValue)") {
-            picked = 0
+            picked = 1
             guard let birth = store.birth, let place = store.todayPlace else { return }
             let ayanamsa = store.ayanamsa, now = store.now
             let found = await Task.detached(priority: .userInitiated) {
@@ -43,7 +44,7 @@ struct WeekStage: View {
     }
 
     private func bar(_ i: Int, _ all: [DayReading]) -> some View {
-        let day = i < all.count ? all[i] : nil, on = i == picked
+        let day = i < all.count ? all[i] : nil, on = i == min(picked, all.count - 1)
         return Button { withAnimation(Glide.quick) { picked = i } } label: {
             VStack(spacing: 8) {
                 Spacer(minLength: 0)

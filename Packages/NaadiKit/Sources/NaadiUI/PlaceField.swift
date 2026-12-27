@@ -41,7 +41,12 @@ struct PlaceField: View {
             }
         } else {
             HStack {
-                TextField(label, text: $query, prompt: Text("City, or latitude, longitude")).onSubmit(search)
+                if icon == nil {
+                    TextField(label, text: $query, prompt: Text("City, or latitude, longitude")).onSubmit(search)
+                } else {
+                    TextField(label, text: $query, prompt: Text("City, or latitude, longitude").foregroundStyle(Ink.soft)).textFieldStyle(.plain).type(.lead).onSubmit(search)
+                        .padding(.horizontal, 16).frame(height: 40).background(Ink.raised, in: .rect(cornerRadius: 16, style: .continuous))
+                }
                 if searching { ProgressView().controlSize(.small) } else { Button("Find", action: search).buttonStyle(Quiet()).disabled(query.isEmpty) }
                 if editing { Button("Cancel") { reset() }.buttonStyle(Quiet()) }
             }

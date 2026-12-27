@@ -297,13 +297,17 @@ func run() throws {
     let extras = [Extra("music", icon: "music.note", title: "Music", line: "What's playing, with controls and the cover.", isOn: .constant(true), adjust: {}),
                   Extra("speakers", icon: "airplayaudio", title: "Speakers and AirPlay", line: "Switch where the sound goes, from the notch.", isOn: .constant(true)),
                   Extra("levels", icon: "speaker.wave.2.fill", title: "Volume and brightness", line: "Shows them in the notch, not over your work.", asks: "Asks for Accessibility", isOn: .constant(false)),
-                  Extra("battery", icon: "battery.75percent", title: "Battery", line: "Your charge, and a word when you plug in.", isOn: .constant(false))]
+                  Extra("battery", icon: "battery.75percent", title: "Battery", line: "Your charge, and a word when you plug in.", isOn: .constant(false)),
+                  Extra("calendar", icon: "calendar", title: "Calendar", line: "Your next meetings, beside the good hours.", asks: "Asks for Calendar", isOn: .constant(false)),
+                  Extra("shelf", icon: "tray.and.arrow.down.fill", title: "Shelf and AirDrop", line: "Drop files on the notch. Keep them, or send them on.", isOn: .constant(false)),
+                  Extra("mirror", icon: "web.camera", title: "Mirror", line: "A quick look at yourself before a call.", asks: "Asks for the camera", isOn: .constant(false)),
+                  Extra("awake", icon: "cup.and.saucer.fill", title: "Stay awake", line: "A cup in the notch. Press it and the screen won't sleep.", isOn: .constant(false))]
     let offer = Offer("sample", icon: "sparkles", title: "A sample offer", line: "Only in this picture. The app has none.", points: [("heart.fill", "One thing you would get"), ("calendar", "And another")], price: "Sample price", button: "Sample", act: {})
     func home(_ store: NaadiStore, _ spot: Spot, offers: [Offer] = []) -> HomeWindow {
         HomeWindow(store: store, spot: spot, app: .init(notch: options, extras: extras, offers: offers, version: "1.0", quit: {}))
     }
     // One of each kind of page, and every page by name.
-    let kinds: [(String, Spot)] = [("today", .today), ("life", .life), ("part", .part(9)), ("planet", .planet(.jupiter)), ("time", .time), ("cuts", .cuts), ("together", .together), ("patterns", .patterns), ("you", .you), ("birthday", .birthday), ("numbers", .numbers), ("notch", .notch), ("extras", .extras), ("sources", .sources)]
+    let kinds: [(String, Spot)] = [("today", .today), ("life", .life), ("part", .part(9)), ("planet", .planet(.jupiter)), ("time", .time), ("year", .year), ("sky", .sky), ("cuts", .cuts), ("together", .together), ("patterns", .patterns), ("you", .you), ("birthday", .birthday), ("numbers", .numbers), ("notch", .notch), ("extras", .extras), ("sources", .sources)]
     let pages = kinds + [("part-07", .part(6)), ("part-02", .part(1))] + [Graha.moon, .mars, .saturn, .rahu].map { ("planet-\($0)", .planet($0)) }
     if CommandLine.arguments.last == "glass" {
         setvbuf(stdout, nil, _IOLBF, 0)
