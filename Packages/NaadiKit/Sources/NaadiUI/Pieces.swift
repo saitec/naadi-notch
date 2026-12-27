@@ -116,6 +116,8 @@ struct FirstStep: View {
 struct Fold<Label: View, Content: View>: View {
     @ViewBuilder let content: () -> Content
     @ViewBuilder let label: Label
+    /// What opens starts under the title, past the icon.
+    var inset: CGFloat = 48
     @State private var isOpen = false
     @Environment(\.openFolds) private var all
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -133,14 +135,14 @@ struct Fold<Label: View, Content: View>: View {
                 .padding(.vertical, 8).frame(minHeight: 48).contentShape(Rectangle())
             }
             .buttonStyle(Press(card: true)).accessibilityValue(shown ? "Open" : "Closed")
-            if shown { content().padding(.top, 8).padding(.bottom, 24).transition(.opacity) }
+            if shown { content().padding(.leading, inset).padding(.top, 8).padding(.bottom, 24).transition(.opacity) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 extension Fold where Label == Text {
-    init(_ title: String, @ViewBuilder content: @escaping () -> Content) { self.init(content: content) { Text(title).type(.lead, .semibold) } }
+    init(_ title: String, @ViewBuilder content: @escaping () -> Content) { self.init(content: content, label: { Text(title).type(.lead, .semibold) }, inset: 0) }
 }
 
 private struct OpenFoldsKey: EnvironmentKey { static let defaultValue = false }

@@ -90,6 +90,7 @@ private struct TodayWords: View {
                 // Red only while a bad hour is running.
                 Text(waits ? moment.running!.kind.name : "\(moment.word) until \(clock.time(moment.until))").type(.heading, .bold).foregroundStyle(waits ? Ink.bad : Ink.words)
                 Say(waits ? moment.advice : moment.said)
+                if moment.running?.kind.isGood != true, let next = p.clearHours.first(where: { $0.kind.isOnDial && $0.kind.isGood && $0.window.start >= now }) { Say("Next good time, \(clock.time(next.window.start))") }
             }
         }
         .padding(.bottom, 16)
@@ -179,17 +180,23 @@ private struct LifeWords: View {
     let point: (Int?) -> Void
     let go: (Spot) -> Void
     @State private var allMedals = false
+    @State private var allParts = false
+    @Environment(\.openFolds) private var open
     @Environment(\.tradition) private var words
 
     var body: some View {
         let here = analysis.periods.first { $0.window.contains(now) } ?? analysis.periods[0]
         let best = analysis.strongest, guess = analysis.countsFromMoon
         Top(title: guess ? "\(best.name.short) looks strongest" : "You're strongest in \(best.name.short.lowercased())", line: "The board is the sky you were born under.")
+        Way("square.stack.3d.up.fill", best.name.title, "\(best.level.label), the raised tile") { go(.part(best.number - 1)) }
         Way(title: "Your \(here.lord.english) years", line: "\(here.window.start.justYear) to \(here.window.end.justYear)", act: { go(.time) }) { SmallSphere(graha: here.lord, size: 32) }
         Meter(value: now.timeIntervalSince(here.window.start) / here.window.end.timeIntervalSince(here.window.start), colour: .white).padding(.top, 8)
         Block("Who you are") { three }
         Block("Twelve parts of life", guess ? "Counted from your Moon, because your birth time isn't known. With a time they may change." : "") {
-            VStack(spacing: 0) { ForEach(analysis.houses, id: \.number) { part($0) } }
+            // The two best and the two that need most care, then the rest.
+            let order = analysis.houses.sorted { ($0.fill, $1.number) > ($1.fill, $0.number) }, shown = allParts || open ? analysis.houses : Array(order.prefix(2) + order.suffix(2))
+            VStack(spacing: 0) { ForEach(shown, id: \.number) { part($0) } }
+            if !open { Button { withAnimation(Glide.quick) { allParts.toggle() } } label: { Text(allParts ? "Show fewer" : "Show all twelve").type(.body, .semibold) }.buttonStyle(Quiet()) }
         }
         Block("Nine planets") { planets }
         if !read.awards.isEmpty { medals }
@@ -689,8 +696,8 @@ private struct SkyWords: View {
     var body: some View {
         let good = reading.transits.filter { Library.passesWell($0.graha, $0.house) }.count
         Top(title: "\(["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"][good]) of nine \(good == 1 ? "is" : "are") kind to you today", line: "The board is today's sky. Kind or not is an old rule, counted from your birth Moon.")
-        group("Kind today", reading.transits.filter { Library.passesWell($0.graha, $0.house) })
-        group("Less kind", reading.transits.filter { !Library.passesWell($0.graha, $0.house) })
+        group("Kind today", "With the part of life each one is in.", reading.transits.filter { Library.passesWell($0.graha, $0.house) })
+        group("Less kind", "", reading.transits.filter { !Library.passesWell($0.graha, $0.house) })
         if let saturn = reading.transits.first(where: { $0.graha == .saturn }), Self.saturn[saturn.house] != nil { Block("What the books say") { PassageView(label: "Saturn, \(saturn.house.ordinal) from your Moon", passage: Self.saturn[saturn.house]) } }
         Block("The slow ones, for six years", "A green line is a good stretch, orange dots ask for patience. Point at a block for its dates and the part of life it touches.") {
             Arrive { Ahead(stays: read.depth.next, first: first, now: now, progress: $0) }
@@ -698,8 +705,8 @@ private struct SkyWords: View {
         }
     }
 
-    @ViewBuilder private func group(_ title: String, _ all: [Transit]) -> some View {
-        if !all.isEmpty { Block(title, "With the part of life each one is in.") { VStack(spacing: 0) {
+    @ViewBuilder private func group(_ title: String, _ line: String, _ all: [Transit]) -> some View {
+        if !all.isEmpty { Block(title, line) { VStack(spacing: 0) {
             ForEach(all, id: \.graha) { one in
                 HStack(spacing: 16) {
                     SmallSphere(graha: one.graha, elongation: reading.panchang.elongation(at: now), size: 24).frame(width: 32)

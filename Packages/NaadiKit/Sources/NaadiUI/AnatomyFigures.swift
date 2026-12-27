@@ -23,7 +23,7 @@ struct AnatomyFigure: View {
         case .apart: LayerStack()
         case .planet(.sun): HeightWave(graha: .sun, measure: height(.sun), progress: progress)
         case .planet(.moon): PhaseRow(angle: apart(.moon))
-        case .planet(.mars): Gauge180(value: anatomy.strength[.mars] ?? 0, tint: Graha.mars.tint, progress: progress)
+        case .planet(.mars): Gauge180(value: anatomy.strength[.mars] ?? 0, tint: .white, progress: progress)
         case .planet(.mercury): Tether(degrees: min(apart(.mercury), 360 - apart(.mercury)), limit: analysis[.mercury].isRetrograde ? 12 : 14, progress: progress)
         case .planet(.jupiter): GiftFan(house: analysis[.jupiter].house, progress: progress)
         case .planet(.venus): Ladder(dignity: analysis[.venus].dignity, tint: Graha.venus.tint)
@@ -290,7 +290,7 @@ private struct Lollipops: View {
                 VStack(spacing: 0) {
                     Text("\(Int((v * 100).rounded()))").type(.note, .semibold).monospacedDigit().padding(.bottom, 4)
                     SmallSphere(graha: g, size: 32)
-                    Capsule().fill(g.tint).frame(width: 4, height: 104 * v * progress)
+                    Capsule().fill(.white.opacity(0.64)).frame(width: 4, height: 104 * v * progress)
                     Text(g.english).type(.caption).foregroundStyle(Ink.soft).padding(.top, 4)
                 }
                 .frame(maxWidth: .infinity)

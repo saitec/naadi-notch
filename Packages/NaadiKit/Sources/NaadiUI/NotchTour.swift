@@ -143,7 +143,7 @@ struct MockMac<Page: View>: View {
 
     private var header: some View {
         HStack(spacing: 16) {
-            ForEach(["moon.stars.fill", "square.split.diagonal.2x2.fill", "tray.fill", "music.note"], id: \.self) { Image(systemName: $0) }
+            ForEach(["moon.stars.fill", "square.split.diagonal.2x2.fill", "clock.fill", "music.note"], id: \.self) { Image(systemName: $0) }
             Spacer()
             Image(systemName: "gearshape.fill")
         }

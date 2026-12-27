@@ -477,8 +477,8 @@ struct Ahead: View {
                                 let from = stay.window.start.timeIntervalSince(now) / whole, width = geo.size.width * (min(stay.window.end, now + whole).timeIntervalSince(stay.window.start)) / whole
                                 RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Ink.raised)
                                     .overlay(alignment: .bottom) { 
-                                        if Library.passesWell(graha, stay.house) { Capsule().fill(Ink.good).frame(height: 4).padding(4) }
-                                        else if width > 24 { HStack(spacing: 4) { ForEach(0..<3, id: \.self) { _ in Circle().fill(Ink.mild).frame(width: 4, height: 4) } }.padding(4) }
+                                        if Library.passesWell(graha, stay.house), width > 30 { Capsule().fill(Ink.good).frame(height: 4).padding(4) }
+                                        else if width > 30 { HStack(spacing: 4) { ForEach(0..<3, id: \.self) { _ in Circle().fill(Ink.mild).frame(width: 4, height: 4) } }.padding(4) }
                                     }
                                     .overlay {
                                         if width > 30 {
@@ -486,7 +486,7 @@ struct Ahead: View {
                                             .foregroundStyle(Ink.words).lineLimit(1).fixedSize().padding(.bottom, 8)
                                         }
                                     }
-                                    .frame(width: max(2, width * progress - 3)).offset(x: geo.size.width * from).opacity(width < 32 ? 0 : 1).onHover { pointed = $0 ? stay : pointed == stay ? nil : pointed }
+                                    .frame(width: max(2, width * progress - 3)).offset(x: geo.size.width * from).opacity(width < 8 ? 0 : 1).onHover { pointed = $0 ? stay : pointed == stay ? nil : pointed }
                                     .accessibilityLabel("\(graha.english) in \(Names.signsEnglish[stay.sign]), in \(HouseName.all[(stay.sign - first + 12) % 12].title.lowercased()), the \(stay.house.ordinal) from your Moon, until \(stay.window.end.formatted(.dateTime.day().month().year()))")
                             }
                         }
