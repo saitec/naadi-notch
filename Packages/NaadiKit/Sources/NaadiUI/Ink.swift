@@ -10,7 +10,7 @@ import SwiftUI
 /// White, then Apple's own dark-mode label and fill colours for words and surfaces, and the system green, orange, red and blue for what they say.
 public enum Ink {
     public static let words = Color.white
-    public static let soft = Color(nsColor: .secondaryLabelColor)
+    public static let soft = Color.white.opacity(0.68)
     public static let line = Color(nsColor: .tertiaryLabelColor)
     /// What a group of things sits on.
     public static let wash = Color.white.opacity(0.08)

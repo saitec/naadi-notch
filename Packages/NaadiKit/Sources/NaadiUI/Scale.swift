@@ -129,6 +129,8 @@ extension Shape where Self == RoundedRectangle {
 // MARK: - Depth
 
 extension View {
+    /// Words on a wall of light: a thin dark edge that keeps white apart from bright colour.
+    func reads() -> some View { shadow(color: .black.opacity(0.32), radius: 3, y: 1) }
     /// Just off the surface: a list over a field, a card in a fan.
     func lifts() -> some View { shadow(color: .black.opacity(0.32), radius: 16, y: 8) }
     /// Held well above it: a sheet, a medal in the hand.
@@ -153,4 +155,16 @@ enum Glide {
     static let fly = Animation.smooth(duration: 2.2)
     /// Large, slow things nothing waits for: the Moon crossing the room, a ring filling.
     static let drift = Animation.spring(response: 0.9, dampingFraction: 1)
+}
+
+extension Glide {
+    /// The menu's own timing. A press lands before the next one can be made, so nothing here waits.
+    /// Rows moving under the place that stays still.
+    static let step = Animation.timingCurve(0.5, 1, 0.89, 1, duration: 0.167)
+    /// The chosen one growing.
+    static let grow = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.167)
+    /// One picture giving way to another.
+    static let fade = Animation.timingCurve(0, 0.55, 0.45, 1, duration: 0.18)
+    /// The light on the wall changing from one planet's to another's.
+    static let wash = Animation.easeOut(duration: 0.45)
 }

@@ -18,7 +18,7 @@ struct NumberTile: View {
             TextField(label, text: $text, prompt: Text(""))
                 .textFieldStyle(.plain).labelsHidden().monospacedDigit()
                 .background(alignment: .leading) {
-                    if text.isEmpty { Text(prompt).foregroundStyle(.white.opacity(0.24)).allowsHitTesting(false).accessibilityHidden(true) }
+                    if text.isEmpty { Text(prompt).foregroundStyle(.white.opacity(0.48)).allowsHitTesting(false).accessibilityHidden(true) }
                 }
                 .onChange(of: text) { old, new in
                     let digits = String(new.filter { $0.isASCII && $0.isNumber }.prefix(prompt.count))

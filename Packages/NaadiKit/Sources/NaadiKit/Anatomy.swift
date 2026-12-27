@@ -12,7 +12,7 @@ import Foundation
 
 public struct Anatomy: Sendable {
     public struct Piece: Sendable, Identifiable {
-        public enum Kind: Hashable, Sendable { case chart, apart, planet(Graha), glances, strength, signs, stars, houses, clock, whole }
+        public enum Kind: Hashable, Sendable { case chart, apart, planet(Graha), glances, strength, signs, stars }
         public let kind: Kind
         public let title: String
         public let text: [String]
@@ -32,10 +32,8 @@ public struct Anatomy: Sendable {
     public let looks: [Look]
     /// The average of the five measures, 0 to 1. The nodes have none.
     public let strength: [Graha: Double]
-    public let now: LifePeriod
-    public let next: LifePeriod?
 
-    static let sky = "Swiss Ephemeris, Lahiri ayanamsa", common = "Common practice today, not from a page we opened"
+    static let sky = "Swiss Ephemeris, Lahiri ayanamsa", common = "Common practice, not from a book"
 
     public init(_ analysis: ChartAnalysis, _ depth: Depth, now date: Date) {
         let chart = analysis.chart, at = analysis.placements, library = Library.shared
@@ -46,9 +44,6 @@ public struct Anatomy: Sendable {
         let looks = self.looks
         strength = depth.measures.mapValues { list in list.map(\.value).reduce(0, +) / Double(max(list.count, 1)) }
         let strength = self.strength
-        let index = analysis.periods.firstIndex { $0.window.contains(date) } ?? 0
-        now = analysis.periods[index]
-        next = analysis.periods.indices.contains(index + 1) ? analysis.periods[index + 1] : nil
 
         var pieces: [Piece] = []
 
@@ -58,16 +53,16 @@ public struct Anatomy: Sendable {
         clock.timeZone = details.place.timeZone; day.timeZone = details.place.timeZone
         let birth = details.instant(), when = details.timeKnown ? "At \(birth.formatted(clock)) on \(birth.formatted(day))" : "On \(birth.formatted(day))"
         pieces.append(Piece(kind: .chart, title: "This is your chart.", text: [
-            "\(when), the sky over \(details.place.name) stood like this. The twelve spaces are twelve equal slices of the path the Sun takes through the year. The letters are the Sun, the Moon, five planets and two crossing points, each in the slice it was in.",
+            "\(when), the sky over \(details.place.name) stood like this. The twelve spaces are twelve equal slices of the path the Sun takes through the year. The balls are the Sun, the Moon, five planets and two crossing points, each in the slice it was in. In the small charts a dot is one of them, and the lighter square is where the count starts.",
             "The places are astronomy. What they mean is tradition: old books, read closely, with no proof that they predict a life."],
             life: "Use it as a way to think about yourself, not as a verdict.",
             reasons: [Self.rule("Every position is worked out for your minute and place from the data astronomers use.", Self.sky),
                       Self.rule("The slices are counted from fixed stars, as Indian almanacs do, so your signs can differ from a Western chart.", "India's Calendar Reform Committee, 1955")]))
 
         // Apart
-        pieces.append(Piece(kind: .apart, title: "Six layers, one pin.", text: [
-            "Taken apart, it's six layers on the same four posts. The chart is on top. Under it are the nine planets, the ring of twelve signs, the ring of twenty-seven stars, the twelve parts of life, and a clock in the base.",
-            "They're all lined up. Look straight down from any planet and you pass its sign, its star and the part of life it speaks for."],
+        pieces.append(Piece(kind: .apart, title: "Four things, read together.", text: [
+            "A chart is several things laid over each other: nine planets, twelve signs, twenty-seven stars, twelve parts of life, and a count of years.",
+            "They all line up. Every planet stands in one sign, beside one star, in the part of life it speaks for."],
             life: "That's all a reading is: which planet, in what mood, in which part of your life, and when.",
             reasons: [Self.rule("Planet, sign, house and period are read together. No single one settles anything.", Library.bphs)]))
 
@@ -78,20 +73,22 @@ public struct Anatomy: Sendable {
         let watched = Graha.allCases.map { g in (g, looks.filter { $0.to == g }) }.max { $0.1.count < $1.1.count }!
         let kind = ChartAnalysis.glances(.jupiter).map { (analysis[.jupiter].house + $0 - 2) % 12 }
         pieces.append(Piece(kind: .glances, title: looks.isEmpty ? "Nobody is looking at anybody." : "Who is looking at whom.", text: [
-            "A planet acts where it stands, and also where it looks. Each one looks straight across the chart. Mars, Jupiter and Saturn look two more ways each. A thread on the model is a look that lands on another planet.",
-            looks.isEmpty ? "Yours has no threads, so each planet mostly minds its own business." :
-                "Yours has \(looks.count) \(looks.count == 1 ? "thread" : "threads"). \(Self.the(watched.0, true)) gets the most attention, from \(Self.list(watched.1.map(\.from)))."],
+            "A planet acts where it stands, and also where it looks. Each one looks straight across the chart. Mars, Jupiter and Saturn look two more ways each. A look can land on another planet.",
+            looks.isEmpty ? "In yours none do, so each planet mostly minds its own business." :
+                "Yours has \(looks.count) \(looks.count == 1 ? "look" : "looks") like that. \(Self.the(watched.0, true)) gets the most attention, from \(Self.list(watched.1.map(\.from)))."],
             life: "Jupiter's look is taken as help. Yours falls on \(kind.map { $0 == 0 ? "yourself" : HouseName.all[$0].short.lowercased() }.formatted(.list(type: .and))), so those are places to expect a hand.",
             reasons: [Self.rule("All planets look at the seventh sign from their own. Mars adds the fourth and eighth, Jupiter the fifth and ninth, Saturn the third and tenth.", Library.bphs),
                       Self.rule("Rahu and Ketu are given no looks here, because the books disagree about theirs.", Self.common, false)]
                 + looks.map { Self.rule("\($0.from.english) sees \(Self.the($0.to)), \($0.across) signs along counting its own as one.", "This chart") }))
 
         // Strength
-        let ranked = strength.sorted { ($0.value, $1.key.rawValue) > ($1.value, $0.key.rawValue) }, top = ranked.first!.key, low = ranked.last!.key
-        pieces.append(Piece(kind: .strength, title: "\(Self.the(top, true)) stands tallest.", text: [
-            "Now the stems grow. The taller a planet stands, the more strength the old measures give it: how near it is to its highest point, which side of the sky it's on, how it does in sixteen finer charts, how many others back it, and how bright it is.",
-            "Strong doesn't mean good, and weak doesn't mean bad. It means loud or quiet."],
-            life: "Lean on your \(Self.gift[top.rawValue]). Give your \(Self.gift[low.rawValue]) more time, because \(Self.the(low)) has the quietest voice here.",
+        let ranked = strength.sorted { ($0.value, $1.key.rawValue) > ($1.value, $0.key.rawValue) }, top = ranked.first!.key
+        // Two that read the same in the picture are both the quietest.
+        let quiet = ranked.filter { Int(($0.value * 100).rounded()) == Int((ranked.last!.value * 100).rounded()) && $0.key != top }.map(\.key)
+        pieces.append(Piece(kind: .strength, title: "\(Self.the(top, true)) is loudest.", text: [
+            "Taller means louder. The old measures ask five things: how near it is to its highest point, which side of the sky it's on, how it does in sixteen finer charts, how many others back it, and how bright it is.",
+            "Loud doesn't mean good, and quiet doesn't mean bad."],
+            life: "Lean on your \(Self.gift[top.rawValue]). Give your \(quiet.map { Self.gift[$0.rawValue] }.formatted(.list(type: .and))) more time, because \(Self.list(quiet)) \(quiet.count == 1 ? "has the quietest voice" : "have the quietest voices") here.",
             reasons: [Self.rule("Height, direction and brightness follow the book's own arithmetic, out of 60.", Library.bphs),
                       Self.rule("Support counts the points other planets give each one, out of 8.", "\(Library.jataka) 9"),
                       Self.rule("Averaging the five into one height is our own shortcut, so it fits in a picture.", Self.common, false)]))
@@ -100,8 +97,8 @@ public struct Anatomy: Sendable {
         if let rising = chart.lagnaSign, let ascendant = chart.ascendant {
             let row = library.sign(rising), degree = Int(ascendant) % 30, sign = Names.signsEnglish[rising]
             pieces.append(Piece(kind: .signs, title: "\(sign) was rising.", text: [
-                "This ring is the Sun's yearly path, cut into twelve signs. As the Earth turns, the signs climb over the eastern horizon one after another, a new one about every two hours. The bar across the ring is your horizon.",
-                "At your birth it was at \(degree) degrees of \(sign). That sets everything else: the rising sign becomes your first part of life, and the other eleven follow from it."],
+                "The Sun's yearly path is cut into twelve signs. As the Earth turns, the signs climb over the eastern horizon one after another, a new one about every two hours.",
+                "At your birth the horizon was at \(degree) degrees of \(sign). That sets everything else: the rising sign becomes your first part of life, and the other eleven follow from it."],
                 life: "This is the side of you people meet first. \(sign) is read as \(Self.element[rising % 4]), and as a sign that \(Self.mode[rising % 3]).",
                 reasons: [Self.rule("The rising point is worked out from your birth minute and place. Four minutes move it by about one degree.", Self.sky)]
                     + [library.risingText(rising)].compactMap { $0 }
@@ -109,7 +106,7 @@ public struct Anatomy: Sendable {
         } else {
             let sign = Names.signsEnglish[chart.moonSign]
             pieces.append(Piece(kind: .signs, title: "The rising sign is missing.", text: [
-                "This ring is the Sun's yearly path, cut into twelve signs. As the Earth turns, a new sign climbs over the eastern horizon about every two hours. Without your birth time nobody can say which one it was.",
+                "The Sun's yearly path is cut into twelve signs. As the Earth turns, a new sign climbs over the eastern horizon about every two hours. Without your birth time nobody can say which one it was.",
                 "So this chart counts from the Moon instead, which was in \(sign). Astrologers do this too. It's a softer reading, and it gets sharper the day you find the time."],
                 life: "\(sign) is read as \(Self.element[chart.moonSign % 4]), and as a sign that \(Self.mode[chart.moonSign % 3]).",
                 reasons: [Self.rule("Without a birth time, houses are counted from the Moon's sign.", Library.phala)] + [library.moonText(chart.moonSign)].compactMap { $0 }))
@@ -118,38 +115,11 @@ public struct Anatomy: Sendable {
         // Stars
         let star = Names.nakshatras[chart.nakshatra], ruler = Names.dashaOrder[chart.nakshatra % 9], symbol = library.star(chart.nakshatra)["symbol"] ?? ""
         pieces.append(Piece(kind: .stars, title: "The Moon was beside \(star).", text: [
-            "The sky is cut a second way: twenty-seven stars, one stud each. The Moon passes one in about a day, so this is a finer mark than any sign. Yours was \(star), number \(chart.nakshatra + 1), in its \(["first", "second", "third", "fourth"][chart.pada - 1]) quarter.\(symbol.isEmpty || symbol.contains("omb") ? "" : " Its picture is \(Self.article(symbol.lowercased())).")",
+            "The sky is cut a second way: twenty-seven stars. The Moon passes one in about a day, so this is a finer mark than any sign. Yours was \(star), number \(chart.nakshatra + 1)\(chart.isMoonCertain ? ", in its \(["first", "second", "third", "fourth"][chart.pada - 1]) quarter" : "").\(symbol.isEmpty || symbol.contains("omb") ? "" : " Its picture is \(symbol.hasPrefix("Front legs") ? "the " + symbol.lowercased() : Self.article(symbol.lowercased())).")",
             "The star has a second job. Its ruler, \(Self.the(ruler)), was handed the clock when you were born."],
             life: "This is the star an Indian family would ask for first. Each day's reading in the notch is counted from it.",
-            reasons: [library.starText(chart.nakshatra), Self.rule("Nine rulers take the 27 stars in turn, three each.", Library.bphs),
-                      chart.isMoonCertain ? nil : Self.rule("Without a birth time the Moon could have been beside another star that day. This is the likeliest.", Self.sky)].compactMap { $0 }))
+            reasons: [library.starText(chart.nakshatra), Self.rule("Nine rulers take the 27 stars in turn, three each.", Library.bphs)].compactMap { $0 }))
 
-        // Houses
-        let best = analysis.houses.max { $0.fill < $1.fill }!, worst = analysis.houses.min { $0.fill < $1.fill }!
-        pieces.append(Piece(kind: .houses, title: "Twelve parts of a life.", text: [
-            "Each block is one part of life, counted from your \(analysis.countsFromMoon ? "Moon" : "rising") sign: you, money, courage, home, ideas, obstacles, partners, change, luck, work, gains, rest.",
-            "A taller block has more help: a settled ruler, kind guests, friendly looks. Your tallest is \(Self.part(best.number)). Your lowest is \(Self.part(worst.number))."],
-            life: "What tends to carry you: \(Self.covers(best.number)) What asks for more care: \(Self.covers(worst.number)) More care isn't the same as going wrong.",
-            reasons: [Self.rule("What each part covers.", "\(Library.bphs), on the houses")]
-                + best.reasons.map { Self.rule("\(HouseName.all[best.number - 1].short): \($0.text) (\($0.points > 0 ? "+" : "")\($0.points)).", "This chart") }
-                + worst.reasons.map { Self.rule("\(HouseName.all[worst.number - 1].short): \($0.text) (\($0.points > 0 ? "+" : "")\($0.points)).", "This chart") }
-                + [Self.rule("Adding these up into a height is our own shortcut.", Self.common, false)]))
-
-        // Clock
-        let year = Date.FormatStyle.dateTime.year(), lord = now.lord, place = analysis[lord]
-        let good = place.dignity.weight >= 2 || place.house == 1, hard = !good && (place.dignity.weight < 0 || [6, 8, 12].contains(place.house))
-        pieces.append(Piece(kind: .clock, title: "\(Self.the(lord, true)) has the clock.", text: [
-            "The base is a dial of 120 years. Nine planets share it, always in the same order, and the needle is you, today. Your birth star decided who went first and how much of that turn was already used up.",
-            "\(Self.the(lord, true)) has it from \(now.window.start.formatted(year)) to \(now.window.end.formatted(year)).\(next.map { " Then it goes to \(Self.the($0.lord))." } ?? "")"],
-            life: "These are the years when \(Self.gift[lord.rawValue]) and \(Self.part(place.house)) sit in front. \(good ? "It stands strong in your chart, so the books expect a generous turn." : hard ? "It has a harder seat in your chart, so the books expect gains that take work." : "It stands in between in your chart, so expect some of both.")",
-            reasons: [Self.rule("The order and length of the nine turns, from the Moon's place in its star.", Library.bphs)]
-                + (library.period(lord).map { good ? [$0.strong] : hard ? [$0.weak] : [$0.strong, $0.weak] } ?? [])))
-
-        // Whole
-        pieces.append(Piece(kind: .whole, title: "Put back together.", text: [
-            "That's the whole machine. Nothing in it was hidden, and every line above can be checked in its toggle."],
-            life: "\(chart.lagnaSign.map { "\(Names.signsEnglish[$0]) rising. " } ?? "")The Moon beside \(star). \(Self.the(top, true)) loudest. \(HouseName.all[best.number - 1].title) best supported. \(Self.the(lord, true)) in charge until \(now.window.end.formatted(year)).",
-            reasons: [Self.rule("There is no scientific evidence that a birth chart predicts a life. These are the meanings the tradition gives.", "Our own note")]))
         self.pieces = pieces
     }
 
@@ -220,13 +190,14 @@ public struct Anatomy: Sendable {
         case .exalted, .moolatrikona, .own: return "It comes easily, so use it."
         case .friend: return "It mostly helps, with little pushing."
         case .neutral: return "It gives back about what you put in."
-        case .enemy: return "It comes with effort, and the effort counts."
+        // One way of being made to work for it, for each of the seven.
+        case .enemy: return ["Pride gets in the way here, so let the work speak.", "Moods swing here, so give them time.", "It takes a few tries here, so pace yourself.", "Slips are easy here, so check things twice.",
+                             "Help comes late here, so don't wait for it.", "Ease has to be made here, not found.", "It goes slower than you'd like, and then it holds."][p.graha.rawValue]
         case .debilitated: return "The books treat this as something you learn, not something you're given."
         }
     }
 
     static func part(_ house: Int) -> String { house == 1 ? "yourself" : HouseName.all[house - 1].title.lowercased() }
-    static func covers(_ house: Int) -> String { let text = HouseName.all[house - 1].covers; return text.prefix(1).lowercased() + text.dropFirst() }
     /// "the Sun", "the Moon", then plain names.
     static func the(_ graha: Graha, _ opens: Bool = false) -> String { graha.rawValue < 2 ? (opens ? "The " : "the ") + graha.english : graha.english }
     static func list(_ grahas: [Graha]) -> String { grahas.map { the($0) }.formatted(.list(type: .and)) }

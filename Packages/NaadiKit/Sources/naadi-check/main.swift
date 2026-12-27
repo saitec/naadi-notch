@@ -110,6 +110,8 @@ do {
     near("karana end", p.karanas[0].end, 24, 17, 1)
     near("Rahu start", muhurta(.rahu)?.start, 24, 13, 38)
     near("Rahu end", muhurta(.rahu)?.end, 24, 14, 56)
+    let clear = p.clearHours, avoid = clear.filter { [.rahu, .bhadra].contains($0.kind) }
+    check(clear.filter(\.kind.isGood).allSatisfy { good in avoid.allSatisfy { good.window.end <= $0.window.start || good.window.start >= $0.window.end } }, "a good hour shown never overlaps one to avoid")
     near("Gulika start", muhurta(.gulika)?.start, 24, 9, 46)
     near("Gulika end", muhurta(.gulika)?.end, 24, 11, 3)
     near("Abhijit start", muhurta(.abhijit)?.start, 24, 12, 0)
@@ -297,7 +299,7 @@ for offset in 0..<366 {
     check(p.tamil != nil, "Tamil date \(clock(day, chennai))")
 }
 
-// MARK: 8. The deep half of the report
+// MARK: 8. The deep half of Life
 
 if CommandLine.arguments.contains("divisions") {
     // One line per division, for comparing with other software.
@@ -326,7 +328,7 @@ for chart in births {
     let anatomy = Anatomy(a, d, now: deepNow), count = anatomy.pieces.map(\.words).reduce(0, +)
     wordCounts.append(count)
     check((1000...2000).contains(count), "anatomy is \(count) words for \(chart.details.year)")
-    check(anatomy.pieces.count == 18 && Set(anatomy.pieces.map(\.id)).count == 18, "anatomy pieces")
+    check(anatomy.pieces.count == 15 && Set(anatomy.pieces.map(\.id)).count == 15, "anatomy pieces")
     for piece in anatomy.pieces {
         check(!piece.reasons.isEmpty && piece.reasons.allSatisfy { !$0.source.isEmpty && !$0.text.isEmpty }, "no source for \(piece.title)")
         check((piece.text + [piece.title, piece.life]).allSatisfy { $0.unicodeScalars.allSatisfy { $0.value < 0x250 || $0.value == 0x202F } && !$0.contains("  ") && !$0.contains("..") }, "words of \(piece.title)")

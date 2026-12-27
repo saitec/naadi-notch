@@ -357,4 +357,141 @@ fragment Light planet(Out in [[stage_in]], constant Uniforms &u [[buffer(0)]]) {
     for (int i = 0; i < count; i++) sum += min(planetAt(in.position.xy + spread(i, count), u), 5.0);
     return split(sum / float(count));
 }
+
+// ---- The board. A field of heights: twelve raised tiles, brass between them, and a soft lamp up on the left.
+// u[0]: size, unit, samples. u[1]: lean, distance, zoom, turn. u[2]: middle, southern or not, how far the tiles are up.
+// u[3]: how far two tiles are lifted. u[4...7]: their corners. u[8...16]: the planets, for their shadows.
+static float slab(float a, float b) {
+    const float k = 0.045;
+    float h = max(k - abs(a - b), 0.0) / k;
+    return min(a, b) - h * h * k * 0.25;
+}
+// How far a spot is from the nearest line of the chart.
+static float lines(float2 p, float south) {
+    float2 q = abs(p);
+    float o = slab(1.0 - q.x, 1.0 - q.y);
+    if (south > 0.5) return slab(o, slab(slab(abs(q.x - 0.5), abs(q.y - 0.5)), slab(q.y > 0.5 ? q.x : 1.0, q.x > 0.5 ? q.y : 1.0)));
+    return slab(o, slab(abs(q.x - q.y) * 0.7071, abs(q.x + q.y - 1.0) * 0.7071));
+}
+static float within(float2 p, float4 a, float4 b) {
+    float2 c[4] = { a.xy, a.zw, b.xy, b.zw };
+    float t = 1.0;
+    for (int i = 0; i < 4; i++) {
+        float2 e = c[(i + 1) % 4] - c[i], w = p - c[i];
+        if (dot(e, e) > 1e-6) t *= step(0.0, e.x * w.y - e.y * w.x);
+    }
+    return t;
+}
+static float rim(float2 p) {
+    float2 q = abs(p) - 0.98;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.09;
+}
+static float bevel(float x) { x = saturate(x); return sqrt(max(1.0 - (1.0 - x) * (1.0 - x), 0.0)); }
+static float tall(float2 p, constant float4 *u) {
+    float s = rim(p);
+    if (s > 0.0) return -0.17;
+    float h = -0.17 + 0.17 * bevel(-s / 0.02 + 0.25);
+    if (max(abs(p.x), abs(p.y)) < 1.0) {
+        float up = 0.030 * u[2].w + 0.105 * (u[3].x * within(p, u[4], u[5]) + u[3].y * within(p, u[6], u[7]));
+        h += bevel((lines(p, u[2].z) - 0.0068) / 0.020) * up;
+    }
+    return h;
+}
+static float3 boardAt(float2 pixel, constant float4 *u, texture2d<float> ink) {
+    constexpr sampler soft(filter::linear, mip_filter::linear, address::clamp_to_edge);
+    float2 a = (pixel - u[2].xy * u[0].xy) / u[0].z;
+    a.y = -a.y;
+    float t = u[1].x, yaw = u[1].w;
+    float3 eye = u[1].y * float3(sin(yaw) * cos(t), sin(t), -cos(yaw) * cos(t));
+    float3 f = normalize(-eye), right = normalize(cross(float3(0, 1, 0), f)), up = cross(f, right);
+    float3 ray = normalize(f * u[1].z + right * a.x + up * a.y);
+    float t0 = (0.17 - eye.y) / ray.y, t1 = (-0.17 - eye.y) / ray.y, k = t0, stride = (t1 - t0) / 32.0;
+    float3 q = eye + ray * t1;
+    // Off the board altogether there is only the table.
+    bool near = rim((eye + ray * t0).xz) < 0.0 || rim(q.xz) < 0.0 || rim((eye + ray * (t0 + t1) * 0.5).xz) < 0.0;
+    for (int i = 0; near && i < 32; i++) {
+        k += stride;
+        float3 at = eye + ray * k;
+        if (at.y < tall(at.xz, u)) {
+            float lo = k - stride, hi = k;
+            for (int j = 0; j < 6; j++) {
+                float m = 0.5 * (lo + hi);
+                at = eye + ray * m;
+                if (at.y < tall(at.xz, u)) hi = m; else lo = m;
+            }
+            q = eye + ray * hi;
+            break;
+        }
+    }
+    const float3 L = normalize(float3(-0.55, 0.75, 0.35));
+    float2 lamp0 = q.xz - float2(-0.25, 0.25);
+    float pool = exp(-dot(lamp0, lamp0) * 0.42);
+    if (rim(q.xz) > 0.0 && q.y < -0.165)
+        return float3(0.030, 0.031, 0.035) * pool * smoothstep(-0.02, 0.26, rim(q.xz + float2(-0.12, 0.08)));
+    // The planets' shadows, thrown away from the lamp and gathered at their feet.
+    float shade = 1.0;
+    for (int i = 8; i < 17; i++) {
+        float3 c = u[i].xyz - q;
+        float along = dot(c, L), r = max(u[i].w, 0.001), foot = length(q.xz - u[i].xz) / r;
+        // One standing on a raised tile throws its shadow on that tile, which hides it from the ones below.
+        float above = within(u[i].xz, u[4], u[5]) * u[3].x + within(u[i].xz, u[6], u[7]) * u[3].y - within(q.xz, u[4], u[5]) * u[3].x - within(q.xz, u[6], u[7]) * u[3].y;
+        float lit = 1.0 - smoothstep(0.2, 0.7, above);
+        if (along > 0.0) shade *= 1.0 - lit * 0.88 * (1.0 - smoothstep(r * 0.6, r * 1.35, length(c - L * along)));
+        shade *= 1.0 - lit * 0.5 * exp(-foot * foot * 1.5);
+    }
+    const float2 e = float2(0.0016, 0);
+    float3 n = normalize(float3(tall(q.xz - e.xy, u) - tall(q.xz + e.xy, u), 2.0 * e.x, tall(q.xz - e.yx, u) - tall(q.xz + e.yx, u)));
+    float edge = max(abs(q.x), abs(q.z)), l = edge < 1.02 ? lines(q.xz, u[2].z) : 9.0;
+    float chosen = within(q.xz, u[4], u[5]) * u[3].x + within(q.xz, u[6], u[7]) * u[3].y;
+    bool frame = edge > 1.0;
+    float brass = frame ? 0.0 : (1.0 - smoothstep(0.0062, 0.0095, l)) * u[2].w * (1.0 - smoothstep(0.016, 0.034, q.y));
+    // And the shadow a raised tile throws on its neighbours.
+    float cast = 1.0;
+    for (int i = 1; i <= 7; i++) {
+        float3 w = q + L * (0.012 * float(i) + 0.004);
+        cast = min(cast, 1.0 - smoothstep(0.0, 0.012, tall(w.xz, u) - w.y));
+    }
+    float3 bounce = reflect(ray, n);
+    float grain = (noise(float3(q.xz * 620.0, 0)) - 0.5) * 0.35, mottle = noise(float3(q.xz * 3.0, 5)) - 0.5;
+    float box = smoothstep(0.62, 1.0, dot(normalize(bounce + float3(0, 0, grain * 0.10)), normalize(float3(-0.62, 0.62, 0.52))));
+    float graze = pow(1.0 - max(dot(n, -ray), 0.0), 4.0);
+    float3 base = frame ? float3(0.030, 0.031, 0.036) : mix(float3(0.034, 0.036, 0.044), float3(0.050, 0.050, 0.053), chosen);
+    float facing = max(dot(n, L), 0.0);
+    float3 lamp = float3(1.0, 0.95, 0.88) * (0.35 + 0.9 * pool);
+    float3 c = base * (facing * 1.9 * shade * cast + 0.10) * lamp;
+    c += float3(0.95, 0.93, 0.92) * box * 0.085 * (1.0 + grain * 0.8 + mottle * 0.25) * shade * mix(0.35, 1.0, cast) * pool;
+    c += float3(0.16, 0.19, 0.26) * graze * 0.35;
+    const float3 metal = float3(0.95, 0.62, 0.27);
+    c = mix(c, metal * ((facing * 0.42 * shade + 0.05) * lamp + box * 0.75 * shade + 0.10), brass);
+    c += metal * chosen * (1.0 - smoothstep(0.0, 0.075, q.y)) * 0.80 * (frame ? 0.0 : 1.0);
+    if (!frame && n.y > 0.97) {
+        float4 word = ink.sample(soft, float2(0.5 + q.x * 0.5, 0.5 - q.z * 0.5), level(0));
+        c = mix(c, word.rgb / max(word.a, 0.001) * (facing * 0.95 * shade + 0.10) * lamp, word.a * saturate(u[2].w));
+    }
+    return c;
+}
+fragment float4 board(Out in [[stage_in]], constant float4 *u [[buffer(0)]], texture2d<float> ink [[texture(0)]]) {
+    int count = max(int(u[0].w), 1);
+    float3 sum = float3(0.0);
+    for (int i = 0; i < count; i++) sum += min(boardAt(in.position.xy + spread(i, count), u, ink), 2.0);
+    float3 c = sum / float(count);
+    c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14);
+    // In the notch the light dies away before the edge of the picture.
+    float2 edge = min(in.position.xy, u[0].xy - in.position.xy) / u[0].z;
+    c *= mix(1.0, smoothstep(0.0, 0.2, edge.x) * smoothstep(0.0, 0.10, edge.y), u[3].z);
+    // In the window it is fully black before the words begin, so no seam shows beside them.
+    float calm = mix(smoothstep(0.0, 0.12, (u[0].x - in.position.x) / u[0].z), 1.0, u[3].z);
+    return float4((pow(max(c, 0.0), float3(1.0 / 1.6)) + dither(in.position.xy) * (1.0 - u[3].z)) * calm, 1.0);
+}
+
+// A planet's picture, stood on the board.
+struct Spot { float4 position [[position]]; float2 uv; };
+vertex Spot stand(uint id [[vertex_id]], constant float4 &at [[buffer(0)]]) {
+    float2 c = float2(id & 1, id >> 1) * 2.0 - 1.0;
+    return { float4(at.xy + c * at.zw, 0, 1), float2(0.5 + c.x * 0.5, 0.5 - c.y * 0.5) };
+}
+fragment float4 ball(Spot in [[stage_in]], texture2d<float> face [[texture(0)]]) {
+    constexpr sampler soft(filter::linear, mip_filter::linear);
+    return face.sample(soft, in.uv);
+}
 """

@@ -2,68 +2,13 @@
 //  Studio.swift
 //  NaadiUI
 //
-//  The room Settings lives in. Three layers and no more: a sky at the back with
-//  the real Moon in it, panes of glass floating over it, and one large sheet
-//  that grows out of whichever pane was pressed and shrinks back into it.
+//  The room the window is. Two layers and no more: the menu on its wall of light,
+//  and one large sheet that grows out of the picture that was opened and shrinks
+//  back into it.
 //
 
 import NaadiKit
 import SwiftUI
-
-// MARK: - The sky
-
-/// The same Moon on every page. It crosses the room when the page changes, so the pages feel like one place.
-struct StudioSky: View {
-    let page: SettingsPage
-    let elongation: Double
-    let light: Color
-    @Environment(\.accessibilityReduceTransparency) private var solid
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private static let side: CGFloat = 640
-
-    /// Where the Moon stands, in parts of the window, and how large.
-    private var spot: (x: CGFloat, y: CGFloat, scale: CGFloat, dim: Double) {
-        switch page {
-        case .home: return (0.79, 0.31, 0.66, 1)
-        case .discover: return (0.95, 0.80, 0.40, 0.4)
-        case .awards: return (0.94, 0.92, 0.56, 0.5)
-        case .notch: return (0.50, 1.10, 1.30, 0.7)
-        case .extras: return (0.04, 0.88, 0.78, 0.7)
-        case .you: return (0.90, 0.24, 0.46, 0.9)
-        }
-    }
-
-    var body: some View {
-        GeometryReader { geo in
-            let spot = spot
-            ZStack {
-                Ink.page.opacity(solid ? 1 : 0.84)
-                Stars(seed: 11, count: 110, size: 0.6, area: geo.size)
-                Stars(seed: 29, count: 26, size: 1.0, area: geo.size)
-                ZStack {
-                    // Today's colour, as light falling on the haze round the Moon.
-                    Circle().fill(RadialGradient(colors: [light.opacity(0.34), light.opacity(0.10), .clear], center: .center, startRadius: 0, endRadius: Self.side * 0.85))
-                        .frame(width: Self.side * 1.7, height: Self.side * 1.7)
-                    Sphere(elongation: elongation, stars: false).frame(width: Self.side, height: Self.side)
-                }
-                .opacity(spot.dim).scaleEffect(spot.scale)
-                .position(x: geo.size.width * spot.x, y: geo.size.height * spot.y)
-                .animation(reduceMotion ? nil : Glide.drift, value: page)
-            }
-        }
-        .allowsHitTesting(false).accessibilityHidden(true).ignoresSafeArea()
-    }
-}
-
-/// The page fades as it nears an edge that something floats on, so words never run into the bar or the window's own buttons.
-struct EdgeShade: View {
-    let edge: VerticalEdge
-    var body: some View {
-        LinearGradient(colors: [Ink.page.opacity(0.88), .clear], startPoint: edge == .top ? .top : .bottom, endPoint: edge == .top ? .bottom : .top)
-            .frame(height: edge == .top ? 56 : 120).allowsHitTesting(false).accessibilityHidden(true).ignoresSafeArea()
-    }
-}
 
 // MARK: - Panes
 
@@ -110,8 +55,8 @@ enum Room: Equatable {
 
     var size: CGSize {
         switch self {
-        case .birth: return CGSize(width: 600, height: 416)
-        case .stars: return CGSize(width: 640, height: 640)
+        case .birth: return CGSize(width: 632, height: 432)
+        case .stars: return CGSize(width: 688, height: 680)
         case .science: return CGSize(width: 824, height: 896)
         case .tour: return CGSize(width: 896, height: 640)
         case .award: return CGSize(width: 864, height: 600)
@@ -133,20 +78,6 @@ extension EnvironmentValues {
     var openRoom: (Room, CGRect) -> Void {
         get { self[OpenRoomKey.self] }
         set { self[OpenRoomKey.self] = newValue }
-    }
-}
-
-/// Anything that opens a room. It remembers where it sits without redrawing as the page scrolls.
-struct Door<Label: View>: View {
-    private final class Spot { var frame = CGRect.zero }
-    let room: Room
-    @ViewBuilder let label: Label
-    @State private var spot = Spot()
-    @Environment(\.openRoom) private var open
-
-    var body: some View {
-        Button { open(room, spot.frame) } label: { label }
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Studio<EmptyView, EmptyView>.space)) } action: { spot.frame = $0 }
     }
 }
 
@@ -179,7 +110,8 @@ struct Studio<Page: View, Sheet: View>: View {
                     let to = place(opening.room, in: geo.size)
                     ZStack(alignment: .topTrailing) {
                         sheet(opening.room, close)
-                        CloseButton(act: close).padding(16)
+                        // Cancel and Save already say how to leave.
+                        if opening.room != .birth { CloseButton(act: close).padding(16) }
                     }
                     .modifier(Zoom(t: grown ? 1 : 0, from: reduceMotion || opening.from.width < 1 ? to : opening.from, to: to))
                     .allowsHitTesting(grown).accessibilityElement(children: .contain).accessibilityAddTraits(.isModal)
@@ -280,36 +212,9 @@ struct QuietFace<Label: View>: View {
     var body: some View {
         label.type(.body, .semibold).lineLimit(1)
             .padding(.horizontal, round ? 0 : 16).frame(minWidth: 32, minHeight: 32)
-            .foregroundStyle(main ? Color.black : .white)
-            .background(main ? Color.white.opacity(over ? 1 : 0.96) : over ? .white.opacity(0.24) : Ink.raised, in: .capsule)
+            .foregroundStyle(.white)
+            .background(main ? Ink.accent.opacity(over ? 1 : 0.9) : over ? .white.opacity(0.24) : Ink.raised, in: .capsule)
             .contentShape(.capsule)
-    }
-}
-
-/// A preference as something to press, the way Control Centre does it: the whole pane is the switch.
-struct SwitchTile: View {
-    let icon: String
-    let title: String
-    let line: String
-    var colour = Ink.accent
-    @Binding var isOn: Bool
-
-    var body: some View {
-        Button { withAnimation(Glide.quick) { isOn.toggle() } } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top) {
-                    Lamp(icon: icon, colour: colour, isOn: isOn)
-                    Spacer(minLength: 0)
-                    Text(isOn ? "On" : "Off").type(.note, .semibold).foregroundStyle(isOn ? Ink.words : Ink.soft).contentTransition(.opacity)
-                }
-                Spacer(minLength: 16)
-                Text(title).type(.lead, .semibold).foregroundStyle(Ink.words).lineLimit(1).minimumScaleFactor(0.8)
-                Text(line).type(.note).foregroundStyle(Ink.soft).lineLimit(2, reservesSpace: true).padding(.top, 4)
-            }
-            .multilineTextAlignment(.leading).pane(16, presses: true)
-        }
-        .buttonStyle(Press(card: true))
-        .accessibilityRepresentation { Toggle(isOn: $isOn) { Text(title); Text(line) } }
     }
 }
 
@@ -321,50 +226,9 @@ struct Lamp: View {
     var size: CGFloat = 40
 
     var body: some View {
-        Image(systemName: icon).type(size > 48 ? .title : size > 40 ? .heading : .lead, .semibold).foregroundStyle(isOn ? .white : Ink.soft)
+        Image(systemName: icon).type(size > 128 ? .giant : size > 88 ? .large : size > 48 ? .title : size > 40 ? .heading : .lead, .semibold).foregroundStyle(isOn ? .white : Ink.soft)
             .frame(width: size, height: size)
             .background(isOn ? AnyShapeStyle(colour) : AnyShapeStyle(Ink.wash), in: Circle())
             .bloom(colour, 8, isOn ? 0.7 : 0)
     }
 }
-
-/// The large words at the head of a page.
-struct PageTitle: View {
-    let title: String
-    let line: String
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).type(.hero, .bold).accessibilityAddTraits(.isHeader)
-            Text(line).type(.lead).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: 520, alignment: .leading).padding(.top, 24).padding(.bottom, 16)
-    }
-}
-
-/// The name of a pane, and what it says.
-struct PaneTitle: View {
-    let title: String
-    var line: String?
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).type(.heading, .bold).foregroundStyle(Ink.words)
-            if let line { Text(line).type(.body).foregroundStyle(Ink.soft).fixedSize(horizontal: false, vertical: true) }
-        }
-        .multilineTextAlignment(.leading)
-    }
-}
-
-/// Panes come up once, one after another, and can be pressed from the first frame.
-struct Settle: ViewModifier {
-    let turn: Int
-    @State private var here = false
-    @Environment(\.naadiStill) private var still
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        let done = here || still
-        content.opacity(done ? 1 : 0).offset(y: done || reduceMotion ? 0 : 16)
-            .onAppear { withAnimation(Glide.turn.delay([0, 0.05, 0.09, 0.12, 0.14, 0.15][min(turn, 5)])) { here = true } }
-    }
-}
-extension View { func settles(_ turn: Int) -> some View { modifier(Settle(turn: turn)) } }

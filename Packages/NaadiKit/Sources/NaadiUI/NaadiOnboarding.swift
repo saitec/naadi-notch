@@ -122,7 +122,7 @@ public struct NaadiOnboarding: View {
                     }
                     .padding(step == .place ? 32 : 0)
                     .background { if step == .place { Color.clear.glass(RoundedRectangle.corner(Corner.sheet), .sheet).transition(.opacity) } }
-                    .frame(width: 560, height: min(space.size.height - 152, step == .date || step == .time ? 440 : step == .star ? 480 : 640))
+                    .frame(width: 560, height: min(space.size.height - 152, step == .date || step == .time ? 440 : step == .star ? 720 : place == nil ? 640 : 440))
                     .padding(.leading, max(56, space.size.width * 0.075) - (step == .place ? 32 : 0))
                 }
                 VStack {
@@ -204,8 +204,8 @@ public struct NaadiOnboarding: View {
 
     private var dateScreen: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title(tamil ? "பிறந்த நாள்" : "जन्म", "Your birthday", note: birthday == nil ? "It finds the Moon you were born under." : "Your Moon that day.")
             Spacer()
+            title(tamil ? "பிறந்த நாள்" : "जन्म", "Your birthday", note: birthday == nil ? "It finds the Moon you were born under." : "Your Moon that day.").padding(.bottom, 40)
             HStack(spacing: 8) {
                 NumberTile(label: "Day", prompt: "12", text: $day, range: 1...31).frame(width: 96).focused($focus, equals: .day)
                 Tile(label: "Month") {
@@ -235,8 +235,8 @@ public struct NaadiOnboarding: View {
 
     private var timeScreen: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title(tamil ? "நேரம்" : "समय", "Your birth time", note: "It sets your rising sign.")
             Spacer()
+            title(tamil ? "நேரம்" : "समय", "Your birth time", note: "It sets your rising sign.").padding(.bottom, 40)
             HStack(spacing: 8) {
                 NumberTile(label: "Hour", prompt: "06", text: $clock, range: Self.is12 ? 1...12 : 0...23) { focus = .minute }.focused($focus, equals: .hour)
                 NumberTile(label: "Minute", prompt: "00", text: $minute, range: 0...59).focused($focus, equals: .minute)
@@ -287,6 +287,16 @@ public struct NaadiOnboarding: View {
                 } else {
                     title(store.tradition.sign(chart.moonSign), "Your Moon is in \(Names.signsEnglish[chart.moonSign])", 110, note: "From now on your day waits at the top of your screen. Point at it.")
                 }
+                Text("How is your chart drawn?").type(.heading, .semibold).padding(.top, 40)
+                HStack(spacing: 24) {
+                    ForEach([ChartStyle.north, .south], id: \.self) { style in
+                        Pick(title: style == .north ? "North Indian" : "South Indian", picked: store.chartStyle == style) { store.pick(style) } picture: {
+                            KundliChart(style: style, first: chart.lagnaSign ?? chart.moonSign, hasLagna: chart.lagnaSign != nil, places: Graha.allCases.map { ($0, Int(chart.longitudes[$0]! / 30)) }, dots: true)
+                                .frame(width: 168, height: 168).padding(16).frame(maxWidth: .infinity).background(Ink.card).allowsHitTesting(false)
+                        }
+                    }
+                }
+                .frame(width: 440).padding(.top, 16).padding(.bottom, 24)
                 row("Send my day at sunrise", isOn: Binding(get: { store.morningNote }, set: { on in Task { noteRefused = await !store.setMorningNote(on) } }))
                     .padding(.top, 8)
                 if noteRefused {
@@ -306,7 +316,7 @@ public struct NaadiOnboarding: View {
                     .accessibilityHidden(true).modifier(Reveal(line: 0))
             }
             Text(english).type(store.tradition.isPlain ? .hero : .large, .bold).fixedSize(horizontal: false, vertical: true).modifier(Reveal(line: 1))
-            if let note { Text(note).type(.lead).foregroundStyle(Ink.soft).padding(.top, 8).modifier(Reveal(line: 2)) }
+            if let note { Text(note).type(.heading, .regular).foregroundStyle(Ink.soft).padding(.top, 8).modifier(Reveal(line: 2)) }
         }
         .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
     }

@@ -12,6 +12,8 @@ struct PlaceField: View {
     let label: String
     @Binding var place: Place?
     var fallback: Place?
+    /// On a page it is a row like the others. In a form it follows the form.
+    var icon: String?
 
     @State private var query = ""
     @State private var matches: [Place] = []
@@ -22,20 +24,31 @@ struct PlaceField: View {
     var body: some View {
         if let shown = place ?? fallback, !editing {
             HStack(spacing: 16) {
-                Text(label)
+                if let icon {
+                    Image(systemName: icon).type(.lead, .semibold).frame(width: 32)
+                    VStack(alignment: .leading, spacing: 4) { Text(shown.name).type(.lead, .semibold); Text(label).type(.body).foregroundStyle(Ink.soft) }
+                    Spacer()
+                } else {
+                    Text(label)
                 Spacer()
                 VStack(alignment: .trailing) {
                     Text(shown.name)
                     Text("\(shown.coordinates) · \(shown.timeZoneID)")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .type(.note).foregroundStyle(Ink.soft)
                 }
-                Button("Change") { editing = true }
+                }
+                Button("Change") { editing = true }.buttonStyle(Quiet())
             }
         } else {
             HStack {
-                TextField(label, text: $query, prompt: Text("City, or latitude, longitude")).onSubmit(search)
-                if searching { ProgressView().controlSize(.small) } else { Button("Find", action: search).disabled(query.isEmpty) }
-                if editing { Button("Cancel") { reset() } }
+                if icon == nil {
+                    TextField(label, text: $query, prompt: Text("City, or latitude, longitude")).onSubmit(search)
+                } else {
+                    TextField(label, text: $query, prompt: Text("City, or latitude, longitude").foregroundStyle(Ink.soft)).textFieldStyle(.plain).type(.lead).onSubmit(search)
+                        .padding(.horizontal, 16).frame(height: 40).background(Ink.raised, in: .rect(cornerRadius: 16, style: .continuous))
+                }
+                if searching { ProgressView().controlSize(.small) } else { Button("Find", action: search).buttonStyle(Quiet()).disabled(query.isEmpty) }
+                if editing { Button("Cancel") { reset() }.buttonStyle(Quiet()) }
             }
                 .task(id: query) {
                     guard query.count > 2, (try? await Task.sleep(for: .milliseconds(350))) != nil else { return }

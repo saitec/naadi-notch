@@ -54,17 +54,32 @@ public struct Sphere: View {
     }
 }
 
+private struct BirthMoonKey: EnvironmentKey { static let defaultValue = 110.0 }
+extension EnvironmentValues {
+    /// How far the Moon stood from the Sun at birth, for every small Moon drawn without a date of its own.
+    var birthMoon: Double {
+        get { self[BirthMoonKey.self] }
+        set { self[BirthMoonKey.self] = newValue }
+    }
+}
+
+extension BirthChart {
+    var moonAngle: Double { (longitudes[.moon]! - longitudes[.sun]! + 360).truncatingRemainder(dividingBy: 360) }
+}
+
 /// A small sphere drawn once and kept as a picture. For charts and marks.
 struct SmallSphere: View {
     let graha: Graha
-    var elongation: Double = 110
+    /// The Moon's angle from the Sun. Left out, it is the Moon of the chart being read.
+    var elongation: Double?
     let size: CGFloat
+    @Environment(\.birthMoon) private var birthMoon
 
     var body: some View {
         // The drawings leave room in their frame for glow, stars and rings.
         // A small Saturn is measured across its rings, so it keeps to its place in a list.
         let frame = size / (graha == .saturn ? (size > 48 ? 0.56 : 0.80) : graha == .sun ? 0.72 : 0.80)
-        Sphere(graha, elongation: elongation).environment(\.naadiStill, true)
+        Sphere(graha, elongation: elongation ?? birthMoon).environment(\.naadiStill, true)
             .frame(width: frame, height: frame).frame(width: size, height: size)
             .allowsHitTesting(false)
     }

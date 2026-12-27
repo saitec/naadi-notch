@@ -104,7 +104,7 @@ struct MockMac<Page: View>: View {
                 Text("File"); Text("Edit")
                 Spacer()
                 Image(systemName: "wifi"); Image(systemName: "battery.75percent")
-                Text("9:30")
+                Text("9:30").opacity(open ? 0 : 1)
             }
             .type(.caption).foregroundStyle(.white.opacity(0.8)).padding(.horizontal, 16).frame(height: 24)
             UnevenRoundedRectangle(bottomLeadingRadius: open ? 20 : 8, bottomTrailingRadius: open ? 20 : 8, style: .continuous)
@@ -143,7 +143,7 @@ struct MockMac<Page: View>: View {
 
     private var header: some View {
         HStack(spacing: 16) {
-            ForEach(["moon.stars.fill", "square.split.diagonal.2x2.fill", "tray.fill", "music.note"], id: \.self) { Image(systemName: $0) }
+            ForEach(["moon.stars.fill", "square.split.diagonal.2x2.fill", "clock.fill", "music.note"], id: \.self) { Image(systemName: $0) }
             Spacer()
             Image(systemName: "gearshape.fill")
         }

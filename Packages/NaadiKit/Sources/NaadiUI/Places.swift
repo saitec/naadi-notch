@@ -129,8 +129,9 @@ struct PlacePicker: View {
         VStack(spacing: 8) {
             field
             list
+            // Under the field it is about. While there are answers to pick from, they have the room.
+            if place != nil || message != nil || matches.isEmpty { HStack { status; Spacer() } }
             Spacer(minLength: 0).allowsHitTesting(false)
-            HStack { Spacer(); status }
         }
         .onChange(of: place) { if let place, query != place.shortName { (query, matches) = (place.shortName, []) } }
         .onAppear {
@@ -159,7 +160,7 @@ struct PlacePicker: View {
             Image(systemName: "mappin.and.ellipse").type(.lead, .medium).foregroundStyle(Ink.soft)
             TextField("Birthplace", text: $query, prompt: Text(""))
                 .background(alignment: .leading) {
-                    if query.isEmpty { Text("City, or latitude, longitude").foregroundStyle(.white.opacity(0.32)).allowsHitTesting(false).accessibilityHidden(true) }
+                    if query.isEmpty { Text("City, or latitude, longitude").foregroundStyle(.white.opacity(0.48)).allowsHitTesting(false).accessibilityHidden(true) }
                 }
                 .textFieldStyle(.plain).labelsHidden()
                 .type(.heading, .semibold).focused($focused)
@@ -196,7 +197,7 @@ struct PlacePicker: View {
     }
 
     private var status: some View {
-        VStack(alignment: .trailing, spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             if let place {
                 Text(place.coordinates).type(.note, .semibold).monospacedDigit().textSelection(.enabled)
                 Text(place.region.isEmpty ? place.timeZoneID : place.region).type(.caption).foregroundStyle(Ink.soft)

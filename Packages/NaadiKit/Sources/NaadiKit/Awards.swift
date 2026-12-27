@@ -118,7 +118,7 @@ extension Award {
                 case .ahead(let start): line = "Saturn comes close to your birth Moon in \(y(start)) and stays about seven years. Slow, and worth being ready for."
                 }
                 add("saturn-long", .chapters, "Saturn survivor", line, .graha(.saturn), .saturn, state, times: times, [
-                    why("Saturn in the signs before, on and after your Moon.", "Phaladeepika 26.22 to 26.23"), why("Often called Sade Sati, seven and a half.", "Common practice today, not from a page we opened")])
+                    why("Saturn in the signs before, on and after your Moon.", "Phaladeepika 26.22 to 26.23"), why("Often called Sade Sati, seven and a half.", "Common practice, not from a book")])
             }
             if let (state, times) = standing(depth.saturn.filter { $0.kind == .eighth && $0.window.start < last }.map(\.window)) {
                 let line: String
@@ -170,7 +170,7 @@ extension Award {
         // MARK: Gifts
         if chart.possibleNakshatras.count == 1 {
             let star = Tradition.english.star(chart.nakshatra)
-            add("star", .gifts, "Born under \(star)", "The Moon was in \(star) when you were born, one of 27 stars on its road.", .graha(.moon), .moon, .earned(birth), [library.starText(chart.nakshatra), why("The Moon stood in \(star).", sky)])
+            add("star", .gifts, "Born under \(star)", "The Moon was in \(star) when you were born, one of 27 stars on its road.", .graha(.moon), .moon, .earned(birth), [library.starText(chart.nakshatra), why("Worked out from where the Moon stood at your birth.", sky)])
         }
         let from = analysis.countsFromMoon ? " Counted from your Moon, as your birth time isn't known." : ""
         for house in analysis.houses.filter({ $0.level == .strong }).sorted(by: { $0.fill > $1.fill }).prefix(4) {

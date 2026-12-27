@@ -9,6 +9,7 @@
 
 import AppKit
 import CoreText
+import Metal
 import NaadiKit
 import SceneKit
 import SwiftUI
@@ -268,10 +269,10 @@ struct MedalDesign: Hashable {
         return look
     }
 
-    fileprivate func scene() -> (SCNScene, SCNNode) {
+    fileprivate func scene(_ room: CGImage = MedalDesign.studio()) -> (SCNScene, SCNNode) {
         let scene = SCNScene(), medal = node(), stand = SCNNode()
         scene.background.contents = NSColor.clear
-        scene.lightingEnvironment.contents = Self.studio
+        scene.lightingEnvironment.contents = room
         scene.lightingEnvironment.intensity = isDark ? 0.9 : 1.7
         stand.addChildNode(medal)
         scene.rootNode.addChildNode(stand)
@@ -289,8 +290,8 @@ struct MedalDesign: Hashable {
         return (scene, medal)
     }
 
-    /// A dark studio with a few soft lamps: what the metal has to reflect.
-    private static let studio: CGImage = {
+    /// A dark studio with a few soft lamps: what the metal has to reflect. The small ones share one, which is quicker. The large one has another camera, so it gets its own.
+    fileprivate static func studio() -> CGImage {
         let w = 1024, h = 512
         let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
         func fill(_ g: CGFloat) { c.setFillColor(CGColor(gray: g, alpha: 1)) }
@@ -303,7 +304,7 @@ struct MedalDesign: Hashable {
             c.fillPath()
         }
         return c.makeImage()!
-    }()
+    }
 }
 
 // MARK: - Small ones, photographed once
@@ -311,6 +312,7 @@ struct MedalDesign: Hashable {
 /// Takes each design's picture once and keeps it. Off the main thread.
 actor Mint {
     static let shared = Mint()
+    private static let room = MedalDesign.studio()
     private var kept: [MedalDesign: CGImage] = [:]
     private lazy var camera = MTLCreateSystemDefaultDevice().map { SCNRenderer(device: $0) }
 
@@ -323,7 +325,7 @@ actor Mint {
 
     static func shoot(_ design: MedalDesign, _ camera: SCNRenderer?, turned: Double = 0) -> CGImage? {
         guard let camera else { return nil }
-        let (scene, medal) = design.scene()
+        let (scene, medal) = design.scene(room)
         // Turned a touch, so the thickness shows.
         medal.eulerAngles = SCNVector3(-0.10, 0.24 + turned, 0)
         camera.scene = scene
@@ -430,26 +432,50 @@ struct LargeMedal: View {
         let design: MedalDesign
         let live: Live
 
-        func makeNSView(context: Context) -> SCNView {
-            let view = Still(), (scene, medal) = design.scene()
-            view.scene = scene
-            view.backgroundColor = .clear
-            view.antialiasingMode = .multisampling4X
-            view.rendersContinuously = false
+        func makeNSView(context: Context) -> Plate {
+            let (scene, medal) = design.scene()
             live.medal = medal
-            return view
+            return Plate(scene)
         }
-        func updateNSView(_ view: SCNView, context: Context) {
+        func updateNSView(_ view: Plate, context: Context) {
             live.angle = angle
             SCNTransaction.begin()
             SCNTransaction.disableActions = true
-            live.medal?.eulerAngles = SCNVector3(tilt - 0.04, angle + 0.10, 0)
+            live.medal?.eulerAngles = SCNVector3(tilt - 0.10, angle + 0.24, 0)
             SCNTransaction.commit()
+            view.needsDisplay = true
         }
-        /// SwiftUI has the drag; the scene must not take it.
-        private final class Still: SCNView { override func hitTest(_ point: NSPoint) -> NSView? { nil } }
+    }
+
+    /// Photographs the medal whenever it turns, the way `Mint` does. Drawn straight to the screen, its metal loses the studio's light and goes black.
+    private final class Plate: NSView, Pictured {
+        private let camera = MTLCreateSystemDefaultDevice().map { SCNRenderer(device: $0) }
+
+        init(_ scene: SCNScene) {
+            super.init(frame: .zero)
+            camera?.scene = scene
+            wantsLayer = true
+            layerContentsRedrawPolicy = .onSetNeedsDisplay
+            layer?.contentsGravity = .resizeAspect
+        }
+        required init?(coder: NSCoder) { fatalError("Made in code") }
+
+        override var wantsUpdateLayer: Bool { true }
+        override func updateLayer() { layer?.contents = picture()?.cgImage(forProposedRect: nil, context: nil, hints: nil) }
+        override func layout() { super.layout(); needsDisplay = true }
+
+        func picture() -> NSImage? {
+            // Twice the points on any screen, so the thin wires stay smooth.
+            let side = min(max(min(bounds.width, bounds.height) * 2, 64), 1200)
+            return camera?.snapshot(atTime: 0, with: CGSize(width: side, height: side), antialiasingMode: .multisampling4X)
+        }
+        /// SwiftUI has the drag; the medal must not take it.
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
     }
 }
+
+/// A view that can hand over what it shows, for the button test.
+public protocol Pictured: NSView { func picture() -> NSImage? }
 
 /// Every medal side by side, for looking at them together. Pictures only.
 public struct MedalWall: View {

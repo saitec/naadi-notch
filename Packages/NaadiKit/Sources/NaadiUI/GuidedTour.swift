@@ -13,16 +13,16 @@ public enum TourStop: Int, CaseIterable, Identifiable, Sendable {
     case day, chart, hours, planets, report, extras, sunrise
     public var id: Int { rawValue }
 
-    var title: String { ["Your day", "Your chart", "Good hours", "Nine planets", "The report", "Extras", "At sunrise"][rawValue] }
-    var icon: String { ["moon.stars.fill", "square.split.diagonal.2x2.fill", "clock.fill", "circle.hexagongrid.fill", "book.pages.fill", "square.grid.2x2.fill", "sunrise.fill"][rawValue] }
+    var title: String { ["Your day", "Your chart", "Good hours", "Nine planets", "Your life", "Extras", "At sunrise"][rawValue] }
+    var icon: String { ["moon.stars.fill", "square.split.diagonal.2x2.fill", "clock.fill", "circle.hexagongrid.fill", "circle.grid.3x3.fill", "square.grid.2x2.fill", "sunrise.fill"][rawValue] }
     var headline: String {
         ["Point at the notch. Your day is there.", "The sky you were born under.", "Know when to go, and when to wait.", "Pick one up and turn it.",
-         "Everything your chart says, in one scroll.", "It can do more, if you want.", "One line, as your day begins."][rawValue]
+         "Everything your chart says, in one place.", "It can do more, if you want.", "One line, as your day begins."][rawValue]
     }
     var line: String {
         ["A fresh reading every sunrise: a score, your colours and your numbers.", "Twelve houses and nine planets, drawn from real astronomy.",
          "Green is good for starting. Red is worth sitting out.", "Turn any of them. The Moon is lit the way it is right now.",
-         "\(ReportChapter.allCases.count) chapters of charts, in plain words, each with its source.", "Music, AirPlay, battery, a shelf for files. All off until you ask.",
+         "Twelve parts of life and nine planets, in plain words, each with its source.", "Music, AirPlay, battery, a shelf for files. All off until you ask.",
          "A quiet note with the day's colours and the hour to avoid."][rawValue]
     }
     fileprivate var inNotch: Bool { rawValue < 3 }
@@ -42,6 +42,7 @@ struct GuidedTour: View {
     @State private var icons: Set<String> = ["music.note"]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.naadiStill) private var still
+    @Environment(\.chartStyle) private var style
 
     init(stop: TourStop, reading: DayReading?, analysis: ChartAnalysis?, now: Date, done: @escaping () -> Void) {
         (self.reading, self.analysis, self.now, self.done) = (reading, analysis, now, done)
@@ -50,7 +51,7 @@ struct GuidedTour: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            stage.frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
+            stage.environment(\.birthMoon, reading?.panchang.elongation(at: now) ?? 110).frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
             VStack(alignment: .leading, spacing: 8) {
                 Text(stop.headline).type(.large, .bold).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
                 Text(stop.line).type(.lead).foregroundStyle(Ink.soft).lineLimit(2, reservesSpace: false)
@@ -111,12 +112,21 @@ struct GuidedTour: View {
             Group {
                 switch stop {
                 case .planets: planets
-                case .report: PageFan(analysis: analysis ?? Self.example, now: now, side: 248, spread: true)
+                case .report: life
                 case .extras: extras
                 default: sunrise
                 }
             }
             .padding(.top, stop == .sunrise ? 0 : 48).frame(maxWidth: .infinity, maxHeight: .infinity).transition(slide(80))
+        }
+    }
+
+    /// The window itself, as it looks: the board, with one part of life standing up.
+    @ViewBuilder private var life: some View {
+        if let analysis = analysis ?? Self.example {
+            Board(BoardChart(analysis), style: style, picked: analysis.houses.max { $0.fill < $1.fill }.map { $0.number - 1 })
+                .frame(width: 560, height: 352).background(.black).clipShape(.corner(Corner.large))
+                .allowsHitTesting(false).accessibilityHidden(true)
         }
     }
 
@@ -173,42 +183,6 @@ struct GuidedTour: View {
 }
 
 // MARK: - Pictures the tour and the pages share
-
-/// Three pages of the report, held like a hand of cards. They spread when you point at them.
-struct PageFan: View {
-    let analysis: ChartAnalysis?
-    let now: Date
-    let side: CGFloat
-    var spread = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.chartStyle) private var style
-
-    var body: some View {
-        if let analysis {
-            let lean = spread ? 9.0 : 5.0, far = side * (spread ? 0.78 : 0.42)
-            ZStack {
-                leaf("A whole life") { LifeRing(periods: analysis.periods, now: now) }.rotationEffect(.degrees(-lean), anchor: .bottom).offset(x: -far, y: side * 0.05)
-                leaf("Twelve houses") { PetalWheel(houses: analysis.houses, picked: .constant(nil)) }.rotationEffect(.degrees(lean), anchor: .bottom).offset(x: far, y: side * 0.05)
-                leaf("Your chart") {
-                    KundliChart(style: style, first: analysis.first, hasLagna: !analysis.countsFromMoon, places: analysis.placements.map { ($0.graha, $0.sign) })
-                }
-            }
-            .animation(reduceMotion ? nil : Glide.quick, value: spread)
-            .allowsHitTesting(false).accessibilityHidden(true).environment(\.isBehind, true)
-        }
-    }
-
-    private func leaf(_ title: String, @ViewBuilder picture: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: side * 0.05) {
-            Text(title).font(.system(size: max(11, side * 0.062), weight: .bold)).foregroundStyle(Ink.words)
-            picture().frame(width: side * 0.84, height: side * 0.84)
-        }
-        .padding(side * 0.08).frame(width: side, height: side * 1.14, alignment: .top)
-        .background(Ink.card, in: .rect(cornerRadius: side * 0.09, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: side * 0.09, style: .continuous).strokeBorder(Ink.raised, lineWidth: 1) }
-        .lifts()
-    }
-}
 
 /// The note that comes at sunrise, as macOS shows it.
 struct SunriseNote: View {

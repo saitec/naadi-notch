@@ -5,6 +5,7 @@
 //  Created by Harsh Vardhan  Goswami  on 04/08/24.
 //
 
+import NaadiUI
 import SwiftUI
 
 struct BoringLargeButtons: View {
@@ -55,7 +56,7 @@ struct BoringExtrasMenu : View {
     var settings: some View {
         Button(action: {
             DispatchQueue.main.async {
-                SettingsWindowController.shared.showWindow()
+                SettingsWindowController.shared.show(.you)
             }
         }) {
             ZStack {
