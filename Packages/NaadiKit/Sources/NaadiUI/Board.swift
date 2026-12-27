@@ -170,7 +170,7 @@ final class BoardScene {
         chart.signs.indices.map { k in
             if let close, chart.signs[k] == chart.signs[close] {
                 let tile = BoardPlan.tile(chart.house(k), style, first: chart.first)
-                if k == close { return (BoardPlan.middle(tile), close == Graha.saturn.rawValue ? 1 : 1.15) }
+                if k == close { return (BoardPlan.middle(tile), (close == Graha.saturn.rawValue ? 1 : 1.15) * (tile.count == 3 ? 0.8 : 1)) }
                 let others = chart.signs.indices.filter { $0 != close && chart.signs[$0] == chart.signs[close] }
                 return (BoardPlan.aside(others.firstIndex(of: k)!, tile), 0.46)
             }

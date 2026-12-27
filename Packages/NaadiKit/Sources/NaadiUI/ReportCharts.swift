@@ -448,7 +448,7 @@ struct Ahead: View {
                                 RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Ink.raised)
                                     .overlay(alignment: .bottom) { Capsule().fill(Library.passesWell(graha, stay.house) ? Ink.good : Ink.mild).frame(height: 4).padding(4) }
                                     .overlay {
-                                        if width > 28 {
+                                        if width > 36 {
                                             VStack(spacing: 0) {
                                                 Text(roomy ? Names.signsEnglish[stay.sign] : String(Names.signsEnglish[stay.sign].prefix(3))).type(.caption, .bold)
                                                 if width > 56 { Text(HouseName.all[stay.house - 1].short).type(.caption, .medium).foregroundStyle(Ink.soft) }

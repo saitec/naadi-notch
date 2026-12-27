@@ -9,7 +9,7 @@
 
 import AppKit
 import CoreText
-import MetalKit
+import Metal
 import NaadiKit
 import SceneKit
 import SwiftUI
@@ -272,7 +272,7 @@ struct MedalDesign: Hashable {
     fileprivate func scene() -> (SCNScene, SCNNode) {
         let scene = SCNScene(), medal = node(), stand = SCNNode()
         scene.background.contents = NSColor.clear
-        scene.lightingEnvironment.contents = Self.studio
+        scene.lightingEnvironment.contents = Self.studio()
         scene.lightingEnvironment.intensity = isDark ? 0.9 : 1.7
         stand.addChildNode(medal)
         scene.rootNode.addChildNode(stand)
@@ -290,8 +290,8 @@ struct MedalDesign: Hashable {
         return (scene, medal)
     }
 
-    /// A dark studio with a few soft lamps: what the metal has to reflect.
-    private static let studio: CGImage = {
+    /// A dark studio with a few soft lamps: what the metal has to reflect. A new one for each scene: shared, it may light only the first camera that used it.
+    private static func studio() -> CGImage {
         let w = 1024, h = 512
         let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
         func fill(_ g: CGFloat) { c.setFillColor(CGColor(gray: g, alpha: 1)) }
@@ -304,7 +304,7 @@ struct MedalDesign: Hashable {
             c.fillPath()
         }
         return c.makeImage()!
-    }()
+    }
 }
 
 // MARK: - Small ones, photographed once
@@ -425,7 +425,6 @@ struct LargeMedal: View {
         var body: some View { Stand(angle: angle, tilt: tilt, design: design, live: live) }
     }
 
-    /// Drawn by the same camera as the small ones, so both have the same light on their metal.
     private struct Stand: NSViewRepresentable {
         let angle: Double
         let tilt: Double
@@ -447,47 +446,34 @@ struct LargeMedal: View {
         }
     }
 
-    /// Draws only when the medal turns.
-    private final class Plate: MTKView, MTKViewDelegate, Pictured {
-        private let camera: SCNRenderer?
-        private let queue: MTLCommandQueue?
+    /// Photographs the medal whenever it turns, the way `Mint` does. Drawn straight to the screen, its metal loses the studio's light and goes black.
+    private final class Plate: NSView, Pictured {
+        private let camera = MTLCreateSystemDefaultDevice().map { SCNRenderer(device: $0) }
 
         init(_ scene: SCNScene) {
-            let device = MTLCreateSystemDefaultDevice()
-            camera = device.map { SCNRenderer(device: $0) }
-            queue = device?.makeCommandQueue()
-            super.init(frame: .zero, device: device)
+            super.init(frame: .zero)
             camera?.scene = scene
-            camera?.pointOfView = scene.rootNode.childNodes.first { $0.camera != nil }
-            (colorPixelFormat, depthStencilPixelFormat, sampleCount) = (.bgra8Unorm_srgb, .depth32Float, 4)
-            (isPaused, enableSetNeedsDisplay, autoResizeDrawable) = (true, true, false)
-            clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
-            layer?.isOpaque = false
-            delegate = self
+            wantsLayer = true
+            layerContentsRedrawPolicy = .onSetNeedsDisplay
+            layer?.contentsGravity = .resizeAspect
         }
-        required init(coder: NSCoder) { fatalError("Made in code") }
+        required init?(coder: NSCoder) { fatalError("Made in code") }
 
-        override func layout() {
-            super.layout()
+        override var wantsUpdateLayer: Bool { true }
+        override func updateLayer() { layer?.contents = picture()?.cgImage(forProposedRect: nil, context: nil, hints: nil) }
+        override func layout() { super.layout(); needsDisplay = true }
+
+        func picture() -> NSImage? {
             // Twice the points on any screen, so the thin wires stay smooth.
-            let scale = max(2, window?.backingScaleFactor ?? 2)
-            drawableSize = CGSize(width: bounds.width * scale, height: bounds.height * scale)
-            needsDisplay = true
+            let side = min(max(min(bounds.width, bounds.height) * 2, 64), 1200)
+            return camera?.snapshot(atTime: 0, with: CGSize(width: side, height: side), antialiasingMode: .multisampling4X)
         }
-        func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
-        func draw(in view: MTKView) {
-            guard drawableSize.width > 0, let camera, let pass = currentRenderPassDescriptor, let drawable = currentDrawable, let buffer = queue?.makeCommandBuffer() else { return }
-            camera.render(atTime: 0, viewport: CGRect(origin: .zero, size: drawableSize), commandBuffer: buffer, passDescriptor: pass)
-            buffer.present(drawable)
-            buffer.commit()
-        }
-        func picture() -> NSImage? { camera?.snapshot(atTime: 0, with: CGSize(width: 420, height: 420), antialiasingMode: .multisampling4X) }
         /// SwiftUI has the drag; the medal must not take it.
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
     }
 }
 
-/// A view on the graphics card that can hand over what it shows, for the button test.
+/// A view that can hand over what it shows, for the button test.
 public protocol Pictured: NSView { func picture() -> NSImage? }
 
 /// Every medal side by side, for looking at them together. Pictures only.
