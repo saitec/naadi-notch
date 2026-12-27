@@ -313,11 +313,11 @@ public struct ChartPage: View {
     private var items: [BarItem] {
         let chart = reading.chart
         var out = [
-            BarItem("chart", .symbol("square.split.diagonal.2x2.fill"), chart.lagnaSign.map { "\(tradition.sign($0)) rising" } ?? "Your birth chart",
-                    chart.isMoonCertain ? "Moon in \(tradition.sign(chart.moonSign)), beside \(tradition.star(chart.nakshatra))" : "Add your birth time to be sure of the star", group: "chart") { picture(nil, birth) },
+            BarItem("chart", .symbol("square.split.diagonal.2x2.fill"), chart.lagnaSign.map { tradition.isPlain ? "\(tradition.sign($0)) rising" : "Rising: \(tradition.sign($0))" } ?? "Your birth chart",
+                    chart.isMoonCertain ? (tradition.isPlain ? "Moon in \(tradition.sign(chart.moonSign)), beside \(tradition.star(chart.nakshatra))" : "Moon: \(tradition.sign(chart.moonSign)) · \(tradition.star(chart.nakshatra))") : "Add your birth time to be sure of the star", group: "chart") { picture(nil, birth) },
         ]
         for (graha, sign) in birth {
-            out.append(BarItem(graha.english, .planet(graha), "\(tradition.graha(graha)) in \(tradition.sign(sign))", HouseName.all[(sign - first + 12) % 12].title, group: "chart") { picture(graha, birth) })
+            out.append(BarItem(graha.english, .planet(graha), "\(tradition.graha(graha))\(tradition.isPlain ? " in " : " · ")\(tradition.sign(sign))", HouseName.all[(sign - first + 12) % 12].title, group: "chart") { picture(graha, birth) })
         }
         out.append(BarItem("now", .symbol("globe.asia.australia.fill"), "The sky today", "Today's planets, your chart", group: "chart") { picture(nil, reading.transits.map { ($0.graha, $0.sign) }) })
         if let period = reading.dashas.first {

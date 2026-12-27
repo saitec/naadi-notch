@@ -240,7 +240,6 @@ public struct HomeWindow: View {
         case .today: return store.reading.flatMap { $0.moonHouse(from: analysis.first) }
         case .time: return analysis.periods.first { $0.window.contains(store.now) }.map { analysis[$0.lord].house - 1 }
         case .year: return read?.depth.year.munthaHouse.map { $0 - 1 }
-        case .numbers: return analysis[Names.signLords[analysis.first]].house - 1
         case .birthday: return analysis[.moon].house - 1
         case .life: return analysis.strongest.number - 1
         default: return nil

@@ -82,11 +82,13 @@ public struct Anatomy: Sendable {
                 + looks.map { Self.rule("\($0.from.english) sees \(Self.the($0.to)), \($0.across) signs along counting its own as one.", "This chart") }))
 
         // Strength
-        let ranked = strength.sorted { ($0.value, $1.key.rawValue) > ($1.value, $0.key.rawValue) }, top = ranked.first!.key, low = ranked.last!.key
+        let ranked = strength.sorted { ($0.value, $1.key.rawValue) > ($1.value, $0.key.rawValue) }, top = ranked.first!.key
+        // Two that read the same in the picture are both the quietest.
+        let quiet = ranked.filter { Int(($0.value * 100).rounded()) == Int((ranked.last!.value * 100).rounded()) && $0.key != top }.map(\.key)
         pieces.append(Piece(kind: .strength, title: "\(Self.the(top, true)) is loudest.", text: [
             "Taller means louder. The old measures ask five things: how near it is to its highest point, which side of the sky it's on, how it does in sixteen finer charts, how many others back it, and how bright it is.",
             "Loud doesn't mean good, and quiet doesn't mean bad."],
-            life: "Lean on your \(Self.gift[top.rawValue]). Give your \(Self.gift[low.rawValue]) more time, because \(Self.the(low)) has the quietest voice here.",
+            life: "Lean on your \(Self.gift[top.rawValue]). Give your \(quiet.map { Self.gift[$0.rawValue] }.formatted(.list(type: .and))) more time, because \(Self.list(quiet)) \(quiet.count == 1 ? "has the quietest voice" : "have the quietest voices") here.",
             reasons: [Self.rule("Height, direction and brightness follow the book's own arithmetic, out of 60.", Library.bphs),
                       Self.rule("Support counts the points other planets give each one, out of 8.", "\(Library.jataka) 9"),
                       Self.rule("Averaging the five into one height is our own shortcut, so it fits in a picture.", Self.common, false)]))

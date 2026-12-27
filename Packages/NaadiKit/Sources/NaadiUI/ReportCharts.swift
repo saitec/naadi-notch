@@ -303,7 +303,7 @@ struct FriendTable: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 0) { Spacer(); Text("From \(graha.english)").frame(width: 112, alignment: .leading); Text("In return").frame(width: 112, alignment: .leading) }.type(.body).foregroundStyle(Ink.soft)
+            HStack(spacing: 0) { Spacer(); Text("From \(graha.the)").frame(width: 112, alignment: .leading); Text("In return").frame(width: 112, alignment: .leading) }.type(.body).foregroundStyle(Ink.soft)
             ForEach(Graha.allCases.prefix(7).filter { $0 != graha }, id: \.self) { other in
                 HStack(spacing: 16) {
                     SmallSphere(graha: other, size: 24).frame(width: 32)
@@ -429,17 +429,21 @@ struct PartsBar: View {
     var body: some View {
         let middle = period.window.start + period.window.end.timeIntervalSince(period.window.start) / 2, whole = period.window.end.timeIntervalSince(period.window.start)
         let parts = chart.parts(at: middle).filter { $0.window.end > period.window.start }, live = period.window.contains(now)
-        GeometryReader { geo in
-            ForEach(parts, id: \.window.start) { part in
-                let from = max(part.window.start, period.window.start).timeIntervalSince(period.window.start) / whole, to = part.window.end.timeIntervalSince(period.window.start) / whole, here = part.window.contains(now)
-                RoundedRectangle(cornerRadius: 4, style: .continuous).fill(part.lord.tint.opacity(here || !live ? 1 : 0.5))
-                    .frame(width: max(2, geo.size.width * (to - from) - 2), height: 24).offset(x: geo.size.width * from)
-                    .help("\(part.lord.english) part: \(part.window.start.formatted(.dateTime.month(.abbreviated).year())) to \(part.window.end.formatted(.dateTime.month(.abbreviated).year()))")
-                SmallSphere(graha: part.lord, size: 16).opacity(here || !live ? 1 : 0.64).position(x: geo.size.width * (from + to) / 2, y: 40)
+        VStack(alignment: .leading, spacing: 8) {
+            GeometryReader { geo in
+                ForEach(parts, id: \.window.start) { part in
+                    let from = max(part.window.start, period.window.start).timeIntervalSince(period.window.start) / whole, to = part.window.end.timeIntervalSince(period.window.start) / whole, here = part.window.contains(now)
+                    RoundedRectangle(cornerRadius: 4, style: .continuous).fill(.white.opacity(here ? 0.96 : 0.24))
+                        .frame(width: max(2, geo.size.width * (to - from) - 2), height: 24).offset(x: geo.size.width * from)
+                        .help("\(part.lord.english) part: \(part.window.start.formatted(.dateTime.month(.abbreviated).year())) to \(part.window.end.formatted(.dateTime.month(.abbreviated).year()))")
+                    SmallSphere(graha: part.lord, size: 16).opacity(here || !live ? 1 : 0.64).position(x: geo.size.width * (from + to) / 2, y: 40)
+                }
+                // Now is a dark cut in the one bright block.
+                if live { Rectangle().fill(.black).frame(width: 3, height: 24).offset(x: geo.size.width * now.timeIntervalSince(period.window.start) / whole - 1.5) }
             }
-            if live { Capsule().fill(.white).frame(width: 3, height: 32).offset(x: geo.size.width * now.timeIntervalSince(period.window.start) / whole - 1.5, y: -4) }
+            .frame(height: 48).accessibilityHidden(true)
+            if live, let one = parts.first(where: { $0.window.contains(now) }) { Text("\(one.lord.english)'s turn, until \(one.window.end.formatted(.dateTime.month(.wide).year()))").type(.body).foregroundStyle(Ink.soft) }
         }
-        .frame(height: 48).accessibilityHidden(true)
     }
 }
 
@@ -469,23 +473,20 @@ struct Ahead: View {
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             ForEach(mine) { stay in
-                                let from = stay.window.start.timeIntervalSince(now) / whole, width = geo.size.width * (min(stay.window.end, now + whole).timeIntervalSince(stay.window.start)) / whole, roomy = width > 72
+                                let from = stay.window.start.timeIntervalSince(now) / whole, width = geo.size.width * (min(stay.window.end, now + whole).timeIntervalSince(stay.window.start)) / whole, roomy = width > 80
                                 RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Ink.raised)
                                     .overlay(alignment: .bottom) { 
                                         if Library.passesWell(graha, stay.house) { Capsule().fill(Ink.good).frame(height: 4).padding(4) }
                                         else if width > 24 { HStack(spacing: 4) { ForEach(0..<3, id: \.self) { _ in Circle().fill(Ink.mild).frame(width: 4, height: 4) } }.padding(4) }
                                     }
                                     .overlay {
-                                        if width > 36 {
-                                            VStack(spacing: 0) {
-                                                Text(roomy ? Names.signsEnglish[stay.sign] : String(Names.signsEnglish[stay.sign].prefix(3))).type(.caption, .bold)
-                                                if width > 56 { Text(HouseName.all[(stay.sign - first + 12) % 12].short).type(.caption, .medium).foregroundStyle(Ink.soft) }
-                                            }
+                                        if width > 30 {
+                                                Text(roomy ? Names.signsEnglish[stay.sign] : String(Names.signsEnglish[stay.sign].prefix(3))).type(.note, .semibold)
                                             .foregroundStyle(Ink.words).lineLimit(1).fixedSize().padding(.bottom, 8)
                                         }
                                     }
                                     .frame(width: max(2, width * progress - 3)).offset(x: geo.size.width * from).opacity(width < 8 ? 0 : 1)
-                                    .help("\(graha.english) in \(Names.signsEnglish[stay.sign]), the \(stay.house.ordinal) from your Moon, until \(stay.window.end.formatted(.dateTime.day().month().year()))")
+                                    .help("\(graha.english) in \(Names.signsEnglish[stay.sign]), in \(HouseName.all[(stay.sign - first + 12) % 12].title.lowercased()), the \(stay.house.ordinal) from your Moon, until \(stay.window.end.formatted(.dateTime.day().month().year()))")
                             }
                         }
                     }

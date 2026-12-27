@@ -269,10 +269,10 @@ struct MedalDesign: Hashable {
         return look
     }
 
-    fileprivate func scene() -> (SCNScene, SCNNode) {
+    fileprivate func scene(_ room: CGImage = MedalDesign.studio()) -> (SCNScene, SCNNode) {
         let scene = SCNScene(), medal = node(), stand = SCNNode()
         scene.background.contents = NSColor.clear
-        scene.lightingEnvironment.contents = Self.studio()
+        scene.lightingEnvironment.contents = room
         scene.lightingEnvironment.intensity = isDark ? 0.9 : 1.7
         stand.addChildNode(medal)
         scene.rootNode.addChildNode(stand)
@@ -290,8 +290,8 @@ struct MedalDesign: Hashable {
         return (scene, medal)
     }
 
-    /// A dark studio with a few soft lamps: what the metal has to reflect. A new one for each scene: shared, it may light only the first camera that used it.
-    private static func studio() -> CGImage {
+    /// A dark studio with a few soft lamps: what the metal has to reflect. The small ones share one, which is quicker. The large one has another camera, so it gets its own.
+    fileprivate static func studio() -> CGImage {
         let w = 1024, h = 512
         let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
         func fill(_ g: CGFloat) { c.setFillColor(CGColor(gray: g, alpha: 1)) }
@@ -312,6 +312,7 @@ struct MedalDesign: Hashable {
 /// Takes each design's picture once and keeps it. Off the main thread.
 actor Mint {
     static let shared = Mint()
+    private static let room = MedalDesign.studio()
     private var kept: [MedalDesign: CGImage] = [:]
     private lazy var camera = MTLCreateSystemDefaultDevice().map { SCNRenderer(device: $0) }
 
@@ -324,7 +325,7 @@ actor Mint {
 
     static func shoot(_ design: MedalDesign, _ camera: SCNRenderer?, turned: Double = 0) -> CGImage? {
         guard let camera else { return nil }
-        let (scene, medal) = design.scene()
+        let (scene, medal) = design.scene(room)
         // Turned a touch, so the thickness shows.
         medal.eulerAngles = SCNVector3(-0.10, 0.24 + turned, 0)
         camera.scene = scene

@@ -160,7 +160,7 @@ struct PlacePicker: View {
             Image(systemName: "mappin.and.ellipse").type(.lead, .medium).foregroundStyle(Ink.soft)
             TextField("Birthplace", text: $query, prompt: Text(""))
                 .background(alignment: .leading) {
-                    if query.isEmpty { Text("City, or latitude, longitude").foregroundStyle(.white.opacity(0.32)).allowsHitTesting(false).accessibilityHidden(true) }
+                    if query.isEmpty { Text("City, or latitude, longitude").foregroundStyle(.white.opacity(0.48)).allowsHitTesting(false).accessibilityHidden(true) }
                 }
                 .textFieldStyle(.plain).labelsHidden()
                 .type(.heading, .semibold).focused($focused)
