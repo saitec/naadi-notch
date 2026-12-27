@@ -65,7 +65,7 @@ Publishers' own pages could not be opened, so these were read through open proje
 
 ## Left out on purpose
 
-Lines about death, lifespan, illness, caste, sex, crime and a partner's character. Where part of a verse was dropped, the source line says "shortened". "From memory" marks a line written from general knowledge of a book, without its page open.
+Lines about death, lifespan, illness, caste, sex, crime and a partner's character. Where part of a verse was dropped, the source line says "shortened". "From memory" marks a line written from general knowledge of a book, not checked against its page.
 
 ## The science page
 

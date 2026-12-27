@@ -252,9 +252,9 @@ struct SourceWords: View {
         }
         points("How the words were made", ["Each line is a short paraphrase of a verse, written for this app. Nothing is made up by an AI while you read.",
                                            "The English translations were read, not the Sanskrit, and from scans that have errors."])
-        points("What was left out", ["Lines about death, lifespan, illness, caste, sex, crime and a partner's character. Wherever that happened, the source line says “shortened”. “From memory” marks a line written from general knowledge of a book, without its page open.",
+        points("What was left out", ["Lines about death, lifespan, illness, caste, sex, crime and a partner's character. Wherever that happened, the source line says “shortened”. “From memory” marks a line written from general knowledge of a book, not checked against its page.",
                                      "Paid rituals and health remedies. Stones are listed, never advised.",
-                                     "Saravali. No readable English copy could be opened."])
+                                     "Saravali. No readable English copy was found."])
         points("Where the books disagree", ["Gajakesari: Phaladeepika asks only for Jupiter in an angle from the Moon, and this app follows it. Parashara adds more conditions.",
                                             "Kemadruma: Parashara cancels it more easily than Phaladeepika.",
                                             "Rahu and Ketu: their strong and weak signs differ from book to book, so they get no strength shape.",

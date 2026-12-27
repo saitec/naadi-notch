@@ -97,7 +97,7 @@ enum BoardPlan {
 
     /// Where the nth of `count` planets stands on its tile, and how large it is there.
     static func seat(_ n: Int, of count: Int, _ tile: [Point]) -> (Point, Float) {
-        let middle = Self.middle(tile), size: Float = [1.28, 1.28, 0.98, 0.90, 0.80, tile.count == 3 ? 0.70 : 0.72][min(count, 5)] * (count > 5 ? 0.66 : 1)
+        let middle = Self.middle(tile), size: Float = [1.28, 1.28, 0.98, 0.84, 0.74, 0.64][min(count, 5)] * (count > 5 ? 0.66 : 1)
         guard count > 1 else { return (middle, size) }
         if tile.count == 3 {
             // Along the outer edge first, then in toward the point.
@@ -172,7 +172,7 @@ final class BoardScene {
                 let tile = BoardPlan.tile(chart.house(k), style, first: chart.first)
                 if k == close { return (BoardPlan.middle(tile), (close == Graha.saturn.rawValue ? 1 : 1.15) * (tile.count == 3 ? 0.8 : 1)) }
                 let others = chart.signs.indices.filter { $0 != close && chart.signs[$0] == chart.signs[close] }
-                return (BoardPlan.aside(others.firstIndex(of: k)!, tile), 0.46)
+                return (BoardPlan.aside(others.firstIndex(of: k)!, tile), 0.38)
             }
             let together = chart.signs.indices.filter { chart.signs[$0] == chart.signs[k] }
             let seat = BoardPlan.seat(together.firstIndex(of: k)!, of: together.count, BoardPlan.tile(chart.house(k), style, first: chart.first))

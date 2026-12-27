@@ -242,6 +242,7 @@ public struct HomeWindow: View {
         case .year: return read?.depth.year.munthaHouse.map { $0 - 1 }
         case .birthday: return analysis[.moon].house - 1
         case .life: return analysis.strongest.number - 1
+        case .patterns: return analysis.combinations.first?.grahas.first.map { analysis[$0].house - 1 }
         default: return nil
         }
     }

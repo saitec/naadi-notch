@@ -110,6 +110,8 @@ do {
     near("karana end", p.karanas[0].end, 24, 17, 1)
     near("Rahu start", muhurta(.rahu)?.start, 24, 13, 38)
     near("Rahu end", muhurta(.rahu)?.end, 24, 14, 56)
+    let clear = p.clearHours, avoid = clear.filter { [.rahu, .bhadra].contains($0.kind) }
+    check(clear.filter(\.kind.isGood).allSatisfy { good in avoid.allSatisfy { good.window.end <= $0.window.start || good.window.start >= $0.window.end } }, "a good hour shown never overlaps one to avoid")
     near("Gulika start", muhurta(.gulika)?.start, 24, 9, 46)
     near("Gulika end", muhurta(.gulika)?.end, 24, 11, 3)
     near("Abhijit start", muhurta(.abhijit)?.start, 24, 12, 0)

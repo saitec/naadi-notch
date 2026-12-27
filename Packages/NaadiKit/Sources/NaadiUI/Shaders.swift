@@ -433,8 +433,11 @@ static float3 boardAt(float2 pixel, constant float4 *u, texture2d<float> ink) {
     for (int i = 8; i < 17; i++) {
         float3 c = u[i].xyz - q;
         float along = dot(c, L), r = max(u[i].w, 0.001), foot = length(q.xz - u[i].xz) / r;
-        if (along > 0.0) shade *= 1.0 - 0.88 * (1.0 - smoothstep(r * 0.6, r * 1.35, length(c - L * along)));
-        shade *= 1.0 - 0.5 * exp(-foot * foot * 1.5);
+        // One standing on a raised tile throws its shadow on that tile, which hides it from the ones below.
+        float above = within(u[i].xz, u[4], u[5]) * u[3].x + within(u[i].xz, u[6], u[7]) * u[3].y - within(q.xz, u[4], u[5]) * u[3].x - within(q.xz, u[6], u[7]) * u[3].y;
+        float lit = 1.0 - smoothstep(0.2, 0.7, above);
+        if (along > 0.0) shade *= 1.0 - lit * 0.88 * (1.0 - smoothstep(r * 0.6, r * 1.35, length(c - L * along)));
+        shade *= 1.0 - lit * 0.5 * exp(-foot * foot * 1.5);
     }
     const float2 e = float2(0.0016, 0);
     float3 n = normalize(float3(tall(q.xz - e.xy, u) - tall(q.xz + e.xy, u), 2.0 * e.x, tall(q.xz - e.yx, u) - tall(q.xz + e.yx, u)));

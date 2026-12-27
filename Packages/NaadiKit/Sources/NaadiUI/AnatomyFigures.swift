@@ -33,7 +33,7 @@ struct AnatomyFigure: View {
         case .glances: VStack(spacing: 16) { GlanceWeb(analysis: analysis, depth: depth, progress: progress).frame(height: 376); Text("The colour is what the first thinks of the second.").type(.body).foregroundStyle(Ink.soft); RegardKey() }
         case .strength: Lollipops(strength: anatomy.strength, progress: progress)
         case .signs: SlideRule(sign: chart.lagnaSign ?? chart.moonSign, degrees: (chart.ascendant ?? chart.longitudes[.moon]!).truncatingRemainder(dividingBy: 30), progress: progress)
-        case .stars: StarStrip(star: chart.nakshatra, pada: chart.pada)
+        case .stars: StarStrip(star: chart.nakshatra, pada: chart.isMoonCertain ? chart.pada : nil)
         }
     }
 
@@ -41,16 +41,14 @@ struct AnatomyFigure: View {
     private func height(_ graha: Graha) -> Double { depth.measures[graha]?.first { $0.kind == .height }?.value ?? 0 }
 }
 
-/// Which letter is which planet.
+/// Which ball is which planet.
 private struct LetterKey: View {
-    @Environment(\.tradition) private var words
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3), spacing: 16) {
             ForEach(Graha.allCases, id: \.self) { g in
                 HStack(spacing: 8) {
                     SmallSphere(graha: g, size: 24)
-                    Text(words.letter(g)).type(.body, .bold).frame(minWidth: 24, alignment: .leading)
-                    Text(g.english).type(.note).foregroundStyle(Ink.soft)
+                    Text(g.english).type(.body, .semibold)
                 }
             }
         }
@@ -162,12 +160,14 @@ private struct Tether: View {
 private struct GiftFan: View {
     let house: Int
     let progress: Double
+    @Environment(\.chartStyle) private var style
     var body: some View {
-        let seen = ChartAnalysis.glances(.jupiter).map { (house + $0 - 2) % 12 + 1 }
+        // The South Indian board runs clockwise, the North Indian one the other way.
+        let way: Double = style == .north ? -1 : 1, seen = ChartAnalysis.glances(.jupiter).map { (house + $0 - 2) % 12 + 1 }
         HStack(spacing: 24) {
             Canvas { context, size in
                 let c = CGPoint(x: size.width / 2, y: size.height / 2), r = size.width / 2 - 12
-                func spot(_ n: Int) -> CGPoint { let a = Double(n - 1) * 30 * .pi / 180; return CGPoint(x: c.x - sin(a) * r, y: c.y - cos(a) * r) }
+                func spot(_ n: Int) -> CGPoint { let a = Double(n - 1) * 30 * .pi / 180; return CGPoint(x: c.x + way * sin(a) * r, y: c.y - cos(a) * r) }
                 for n in seen {
                     let a = spot(house), b = spot(n), end = CGPoint(x: a.x + (b.x - a.x) * progress, y: a.y + (b.y - a.y) * progress)
                     context.stroke(Path { p in p.move(to: a); p.addLine(to: end) }, with: .color(Graha.jupiter.tint.opacity(0.75)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
@@ -320,18 +320,20 @@ private struct SlideRule: View {
 
 /// The Moon's month as a strip of 27 frames.
 private struct StarStrip: View {
-    let star, pada: Int
+    let star: Int
+    /// Nil when the birth time is unknown.
+    let pada: Int?
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 4) {
                 ForEach(0..<27, id: \.self) { i in RoundedRectangle(cornerRadius: 4, style: .continuous).fill(i == star ? Ink.moon : Ink.raised).frame(height: i == star ? 52 : 28) }
             }
             .frame(height: 56)
-            HStack(spacing: 8) {
+            if let pada { HStack(spacing: 8) {
                 Text("Quarter").type(.note).foregroundStyle(Ink.soft)
                 ForEach(1...4, id: \.self) { q in Text("\(q)").type(.note, .bold).frame(width: 32, height: 24).background(q == pada ? Ink.moon : Ink.wash, in: .rect(cornerRadius: 8)).foregroundStyle(q == pada ? .black : .white.opacity(0.48)) }
-            }
+            } }
         }
-        .accessibilityElement(children: .ignore).accessibilityLabel("Star \(star + 1) of 27, quarter \(pada)")
+        .accessibilityElement(children: .ignore).accessibilityLabel("Star \(star + 1) of 27\(pada.map { ", quarter \($0)" } ?? "")")
     }
 }

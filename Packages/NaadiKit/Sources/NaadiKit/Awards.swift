@@ -118,7 +118,7 @@ extension Award {
                 case .ahead(let start): line = "Saturn comes close to your birth Moon in \(y(start)) and stays about seven years. Slow, and worth being ready for."
                 }
                 add("saturn-long", .chapters, "Saturn survivor", line, .graha(.saturn), .saturn, state, times: times, [
-                    why("Saturn in the signs before, on and after your Moon.", "Phaladeepika 26.22 to 26.23"), why("Often called Sade Sati, seven and a half.", "Common practice today, not from a page we opened")])
+                    why("Saturn in the signs before, on and after your Moon.", "Phaladeepika 26.22 to 26.23"), why("Often called Sade Sati, seven and a half.", "Common practice, not from a book")])
             }
             if let (state, times) = standing(depth.saturn.filter { $0.kind == .eighth && $0.window.start < last }.map(\.window)) {
                 let line: String

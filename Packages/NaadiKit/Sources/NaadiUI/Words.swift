@@ -212,7 +212,7 @@ private struct LifeWords: View {
                 Fold {
                     VStack(alignment: .leading, spacing: 24) { ruled(rising); PassageView(label: "When this sign rises", passage: library.risingText(rising)); PieceView(kind: .signs, analysis: analysis, read: read, now: now, said: [library.risingText(rising)]) }
                 } label: { name("sunrise.fill", words.sign(rising), "Rising sign") }
-            } else { Label("Add your birth time in You to find your rising sign.", systemImage: "clock.badge.questionmark").type(.body).foregroundStyle(Ink.mild).padding(.vertical, 8) }
+            } else { RoomWay("clock.badge.questionmark", "Add your birth time", "It finds your rising sign", .birth) }
             Fold {
                 VStack(alignment: .leading, spacing: 24) { ruled(chart.moonSign); PassageView(label: "When the Moon is here", passage: library.moonText(chart.moonSign)) }
             } label: { name("moon.fill", words.sign(chart.moonSign), "Moon sign") }
@@ -220,7 +220,7 @@ private struct LifeWords: View {
                 VStack(alignment: .leading, spacing: 24) {
                     Facts([("Ruler", Names.dashaOrder[chart.nakshatra % 9].english), ("Deity", star["deity"] ?? ""), ("Symbol", star["symbol"] ?? ""),
                            ("Temper", star["gana"] ?? ""), ("Animal", star["yoni"] ?? ""), ("Constitution", star["nadi"] ?? "")])
-                        .help("Temper, animal and constitution are used when two charts are matched. They come from the common almanac list, not from a page that was opened.")
+                        .help("Temper, animal and constitution are used when two charts are matched. They come from the common almanac list, not from a book.")
                     PassageView(label: "Born under this star", passage: library.starText(chart.nakshatra))
                     if !chart.isMoonCertain { Text("Without a birth time the Moon could also have been in another star that day. This is the likeliest answer.").type(.body).foregroundStyle(Ink.mild).fixedSize(horizontal: false, vertical: true) }
                     PieceView(kind: .stars, analysis: analysis, read: read, now: now, said: [library.starText(chart.nakshatra)])
@@ -293,7 +293,7 @@ private struct TogetherWords: View {
 
     var body: some View {
         let depth = read.depth
-        Top(title: "Your planets, together", line: "No planet works alone. These five show how yours pull.")
+        Top(title: "Your planets, together", line: "No planet works alone.")
         Text("Who is loudest").type(.heading, .bold).padding(.bottom, 16)
         PieceView(kind: .strength, analysis: analysis, read: read, now: now, isBrief: true)
         VStack(alignment: .leading, spacing: 0) {
@@ -335,9 +335,13 @@ private struct TogetherWords: View {
                 HStack(spacing: 8) {
                     Text(["Fire", "Earth", "Air", "Water"][i]).type(.lead, .semibold).frame(width: 80, alignment: .leading)
                     if depth.elements[i].isEmpty { Text("Nobody").type(.body).foregroundStyle(Ink.soft) }
-                    ForEach(depth.elements[i], id: \.self) { SmallSphere(graha: $0, size: 32).help($0.english) }
+                    HStack(spacing: 0) {
+                        ForEach(depth.elements[i], id: \.self) { one in
+                            VStack(spacing: 4) { SmallSphere(graha: one, size: 24).frame(height: 24); Text(one.english).type(.caption).foregroundStyle(Ink.soft).lineLimit(1).minimumScaleFactor(0.8) }.frame(maxWidth: 52)
+                        }
+                    }
                 }
-                .frame(height: 40)
+                .frame(height: 48)
             }
         }
     }
@@ -353,7 +357,7 @@ private struct PatternWords: View {
     }
 
     var body: some View {
-        Top(title: Self.title(analysis), line: "When planets stand in certain ways the old books give the shape a name. This app checks 34.")
+        Top(title: Self.title(analysis), line: "When planets stand in certain ways the old books give the shape a name. This app checks 34.\(analysis.combinations.isEmpty ? "" : " The raised tile holds the first one here.")")
         VStack(alignment: .leading, spacing: 0) { ForEach(analysis.combinations) { PatternFold(one: $0) } }
         Say("The old texts speak of kings and ministers. Read them as praise in the style of their time.\(analysis.countsFromMoon ? " Patterns that need a rising sign can't be checked without a birth time." : "")").padding(.top, 16)
     }
@@ -429,7 +433,7 @@ private struct PartWords: View {
         Text(verdict)
             .type(.lead, .semibold).lineSpacing(4).fixedSize(horizontal: false, vertical: true).help("From the tally under Why").padding(.bottom, 24)
         Facts([("Sign", words.signLatin(house.sign)), ("Living there", house.occupants.isEmpty ? "Nobody" : house.occupants.map(\.english).joined(separator: ", "))])
-        Block("Why") {
+        Fold("Why we say this") { VStack(alignment: .leading, spacing: 16) {
             if house.reasons.isEmpty { Say("Nothing here helps or hinders much.", .lead) }
             ForEach(house.reasons, id: \.self) { reason in
                 HStack(alignment: .firstTextBaseline, spacing: 16) {
@@ -439,7 +443,7 @@ private struct PartWords: View {
                 .accessibilityElement(children: .combine)
             }
             Say("The rules are from the books. Adding them up is this app's own simple tally.")
-        }
+        } }.padding(.top, 16)
         Block("What the books say") {
             ForEach(house.occupants, id: \.self) { PassageView(label: "\($0.english) sits here", passage: library.planet($0, in: house.number)) }
             PassageView(label: "Its ruler, \(house.lord.english), sits in house \(house.lordHouse)", passage: library.ruler(of: house.number, in: house.lordHouse))
@@ -536,6 +540,7 @@ private struct SadeBlock: View {
                         .opacity(part.window.end < now ? 0.5 : 1)
                 }
             }
+            Say("Saturn in the fourth or eighth sign from your Moon is called a smaller hard spell. Common practice, not from a book.")
             Say(Checked.note)
         }
     }
@@ -668,7 +673,7 @@ private struct YearWords: View {
                     .foregroundStyle(part.window.end < now ? Ink.soft : Ink.words).frame(height: 40)
                 }
             }
-            Say("The annual chart comes from the Tajika school, cast for your birthplace. Some astrologers use where you live. These rules are from general knowledge, not from a page that was opened.")
+            Say("The annual chart comes from the Tajika school, cast for your birthplace. Some astrologers use where you live. Common practice, not checked against a book.")
         }
     }
 }
@@ -694,7 +699,7 @@ private struct SkyWords: View {
     }
 
     @ViewBuilder private func group(_ title: String, _ all: [Transit]) -> some View {
-        if !all.isEmpty { Block(title) { VStack(spacing: 0) {
+        if !all.isEmpty { Block(title, "With the part of life each one is in.") { VStack(spacing: 0) {
             ForEach(all, id: \.graha) { one in
                 HStack(spacing: 16) {
                     SmallSphere(graha: one.graha, elongation: reading.panchang.elongation(at: now), size: 24).frame(width: 32)

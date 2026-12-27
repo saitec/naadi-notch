@@ -377,7 +377,7 @@ struct Moment {
     let left: Double
 
     init(_ reading: DayReading, at now: Date) {
-        let key = reading.panchang.muhurtas.filter(\.kind.isOnDial), active = key.filter { $0.window.contains(now) }
+        let key = reading.panchang.clearHours.filter(\.kind.isOnDial), active = key.filter { $0.window.contains(now) }
         running = active.first { !$0.kind.isGood } ?? active.first
         next = key.filter { !$0.kind.isGood && $0.window.start > now }.min { $0.window.start < $1.window.start }
         until = running?.window.end ?? next?.window.start ?? reading.panchang.nextSunrise
@@ -409,11 +409,11 @@ struct DayDial<Center: View>: View {
         ZStack {
             arc(0, part(p.sunset), .white.opacity(0.32))
             arc(part(p.sunset), 1, .white.opacity(0.16))
-            ForEach(p.muhurtas.filter(\.kind.isOnDial).sorted { !$0.kind.isGood && $1.kind.isGood }) { one in
+            ForEach(p.clearHours.filter(\.kind.isOnDial)) { one in
                 arc(part(one.window.start), part(one.window.end), one.kind.isGood ? Ink.good : Ink.bad).opacity(chosen == nil || chosen == one.id ? 1 : 0.4)
                     .help("\(one.kind.name), \(Clock(p).range(one.window))\n\(one.kind.advice)")
             }
-            Circle().fill(.white).overlay { Circle().stroke(.black.opacity(0.4), lineWidth: 1) }.frame(width: line * 1.6, height: line * 1.6)
+            Circle().fill(.white).overlay { Circle().stroke(.black.opacity(0.4), lineWidth: 1) }.frame(width: line * 1.6, height: line * 1.6).scaleEffect(0.8)
                 .offset(y: -(size - line * 1.6) / 2).rotationEffect(.degrees(part(now) * 360))
             center.padding(line * 2.5)
         }
@@ -438,7 +438,7 @@ struct TacticalPage: View {
         var out = [BarItem("now", .symbol(moment.symbol), "\(moment.word) until \(clock.time(moment.until))", moment.said, group: "dial") {
             dial(nil, moment.word, Self.span(moment.until.timeIntervalSince(now)))
         }]
-        for one in p.muhurtas.filter({ $0.kind.isOnDial && $0.window.end > now && $0.id != moment.running?.id }).sorted(by: { $0.window.start < $1.window.start }) {
+        for one in p.clearHours.filter({ $0.kind.isOnDial && $0.window.end > now && $0.id != moment.running?.id }).sorted(by: { $0.window.start < $1.window.start }) {
             let live = one.window.contains(now)
             out.append(BarItem(one.id, .symbol(one.kind.isGood ? "checkmark.circle.fill" : "hand.raised.fill"), one.kind.name, clock.range(one.window), group: "dial") {
                 dial(one.id, live ? "Now" : "Starts in", Self.span((live ? one.window.end : one.window.start).timeIntervalSince(now)))

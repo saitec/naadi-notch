@@ -51,6 +51,22 @@ public struct Muhurta: Hashable, Sendable, Identifiable {
     public var id: String { "\(kind.rawValue)-\(window.start.timeIntervalSince1970)" }
 }
 
+extension Panchang {
+    /// The hours as they are shown. Where a good one runs into Rahu Kaal or Bhadra, avoiding wins: only the longest clear stretch of it is left, or nothing.
+    public var clearHours: [Muhurta] {
+        let avoid = muhurtas.filter { [.rahu, .bhadra].contains($0.kind) }.map(\.window)
+        return muhurtas.compactMap { one in
+            guard one.kind.isGood else { return one }
+            var left = [one.window]
+            for bad in avoid {
+                left = left.flatMap { [TimeWindow(start: $0.start, end: min($0.end, bad.start)), TimeWindow(start: max($0.start, bad.end), end: $0.end)] }.filter { $0.end.timeIntervalSince($0.start) >= 60 }
+            }
+            return left.max { $0.end.timeIntervalSince($0.start) < $1.end.timeIntervalSince($1.start) }.map { Muhurta(kind: one.kind, window: $0) }
+        }
+        .sorted { $0.window.start < $1.window.start }
+    }
+}
+
 public struct Choghadiya: Hashable, Sendable {
     public enum Quality: Sendable { case good, neutral, bad }
     public let name: String

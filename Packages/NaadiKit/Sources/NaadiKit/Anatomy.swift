@@ -53,7 +53,7 @@ public struct Anatomy: Sendable {
         clock.timeZone = details.place.timeZone; day.timeZone = details.place.timeZone
         let birth = details.instant(), when = details.timeKnown ? "At \(birth.formatted(clock)) on \(birth.formatted(day))" : "On \(birth.formatted(day))"
         pieces.append(Piece(kind: .chart, title: "This is your chart.", text: [
-            "\(when), the sky over \(details.place.name) stood like this. The twelve spaces are twelve equal slices of the path the Sun takes through the year. The letters are the Sun, the Moon, five planets and two crossing points, each in the slice it was in.",
+            "\(when), the sky over \(details.place.name) stood like this. The twelve spaces are twelve equal slices of the path the Sun takes through the year. The balls are the Sun, the Moon, five planets and two crossing points, each in the slice it was in. In the small charts a dot is one of them, and the lighter square is where the count starts.",
             "The places are astronomy. What they mean is tradition: old books, read closely, with no proof that they predict a life."],
             life: "Use it as a way to think about yourself, not as a verdict.",
             reasons: [Self.rule("Every position is worked out for your minute and place from the data astronomers use.", Self.sky),
@@ -115,11 +115,10 @@ public struct Anatomy: Sendable {
         // Stars
         let star = Names.nakshatras[chart.nakshatra], ruler = Names.dashaOrder[chart.nakshatra % 9], symbol = library.star(chart.nakshatra)["symbol"] ?? ""
         pieces.append(Piece(kind: .stars, title: "The Moon was beside \(star).", text: [
-            "The sky is cut a second way: twenty-seven stars. The Moon passes one in about a day, so this is a finer mark than any sign. Yours was \(star), number \(chart.nakshatra + 1), in its \(["first", "second", "third", "fourth"][chart.pada - 1]) quarter.\(symbol.isEmpty || symbol.contains("omb") ? "" : " Its picture is \(symbol.hasPrefix("Front legs") ? "the " + symbol.lowercased() : Self.article(symbol.lowercased())).")",
+            "The sky is cut a second way: twenty-seven stars. The Moon passes one in about a day, so this is a finer mark than any sign. Yours was \(star), number \(chart.nakshatra + 1)\(chart.isMoonCertain ? ", in its \(["first", "second", "third", "fourth"][chart.pada - 1]) quarter" : "").\(symbol.isEmpty || symbol.contains("omb") ? "" : " Its picture is \(symbol.hasPrefix("Front legs") ? "the " + symbol.lowercased() : Self.article(symbol.lowercased())).")",
             "The star has a second job. Its ruler, \(Self.the(ruler)), was handed the clock when you were born."],
             life: "This is the star an Indian family would ask for first. Each day's reading in the notch is counted from it.",
-            reasons: [library.starText(chart.nakshatra), Self.rule("Nine rulers take the 27 stars in turn, three each.", Library.bphs),
-                      chart.isMoonCertain ? nil : Self.rule("Without a birth time the Moon could have been beside another star that day. This is the likeliest.", Self.sky)].compactMap { $0 }))
+            reasons: [library.starText(chart.nakshatra), Self.rule("Nine rulers take the 27 stars in turn, three each.", Library.bphs)].compactMap { $0 }))
 
         self.pieces = pieces
     }

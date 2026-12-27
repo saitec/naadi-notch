@@ -303,7 +303,7 @@ struct FriendTable: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 0) { Spacer(); Text("From \(graha.the)").frame(width: 112, alignment: .leading); Text("In return").frame(width: 112, alignment: .leading) }.type(.body).foregroundStyle(Ink.soft)
+            HStack(spacing: 0) { Spacer(); Text("Its view").frame(width: 112, alignment: .leading); Text("Their view").frame(width: 112, alignment: .leading) }.type(.body).foregroundStyle(Ink.soft)
             ForEach(Graha.allCases.prefix(7).filter { $0 != graha }, id: \.self) { other in
                 HStack(spacing: 16) {
                     SmallSphere(graha: other, size: 24).frame(width: 32)
@@ -454,6 +454,7 @@ struct Ahead: View {
     let first: Int
     let now: Date
     let progress: Double
+    @State private var pointed: Stay?
 
     /// A slow planet steps back over a border and returns. Each sign is shown once, from when it arrives to stay.
     static func settled(_ stays: [Stay]) -> [Stay] {
@@ -473,7 +474,7 @@ struct Ahead: View {
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             ForEach(mine) { stay in
-                                let from = stay.window.start.timeIntervalSince(now) / whole, width = geo.size.width * (min(stay.window.end, now + whole).timeIntervalSince(stay.window.start)) / whole, roomy = width > 80
+                                let from = stay.window.start.timeIntervalSince(now) / whole, width = geo.size.width * (min(stay.window.end, now + whole).timeIntervalSince(stay.window.start)) / whole
                                 RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Ink.raised)
                                     .overlay(alignment: .bottom) { 
                                         if Library.passesWell(graha, stay.house) { Capsule().fill(Ink.good).frame(height: 4).padding(4) }
@@ -481,12 +482,12 @@ struct Ahead: View {
                                     }
                                     .overlay {
                                         if width > 30 {
-                                                Text(roomy ? Names.signsEnglish[stay.sign] : String(Names.signsEnglish[stay.sign].prefix(3))).type(.note, .semibold)
+                                                Text(String(Names.signsEnglish[stay.sign].prefix(3))).type(.note, .semibold)
                                             .foregroundStyle(Ink.words).lineLimit(1).fixedSize().padding(.bottom, 8)
                                         }
                                     }
-                                    .frame(width: max(2, width * progress - 3)).offset(x: geo.size.width * from).opacity(width < 8 ? 0 : 1)
-                                    .help("\(graha.english) in \(Names.signsEnglish[stay.sign]), in \(HouseName.all[(stay.sign - first + 12) % 12].title.lowercased()), the \(stay.house.ordinal) from your Moon, until \(stay.window.end.formatted(.dateTime.day().month().year()))")
+                                    .frame(width: max(2, width * progress - 3)).offset(x: geo.size.width * from).opacity(width < 32 ? 0 : 1).onHover { pointed = $0 ? stay : pointed == stay ? nil : pointed }
+                                    .accessibilityLabel("\(graha.english) in \(Names.signsEnglish[stay.sign]), in \(HouseName.all[(stay.sign - first + 12) % 12].title.lowercased()), the \(stay.house.ordinal) from your Moon, until \(stay.window.end.formatted(.dateTime.day().month().year()))")
                             }
                         }
                     }
@@ -504,6 +505,11 @@ struct Ahead: View {
                 }
             }
             .frame(height: 16).padding(.leading, 128)
+            // The block under the pointer, or where Saturn is now.
+            if let one = pointed ?? Self.settled(stays.filter { $0.graha == .saturn }).first {
+                Text("\(one.graha.english) in \(Names.signsEnglish[one.sign]) until \(one.window.end.formatted(.dateTime.month(.wide).year())). \(HouseName.all[(one.sign - first + 12) % 12].title).")
+                    .type(.body, .semibold).lineLimit(2, reservesSpace: true).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
+            }
         }
     }
 }
